@@ -1,6 +1,7 @@
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
 import {
   assertCapabilityCommerciallyIncludable,
+  assertMarketStatusTransition,
   assertPublicationAllowed,
   assertSameProductOwnership,
   CommercialInclusionType,
@@ -83,6 +84,38 @@ export class ListCommercialMarketsUseCase {
   }
 }
 
+export class GetCommercialMarketUseCase {
+  constructor(private readonly commercial: CommercialRepositoryPort) {}
+  async execute(id: string) {
+    const market = await this.commercial.getMarket(id);
+    if (!market) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Commercial market not found');
+    }
+    return market;
+  }
+}
+
+export class TransitionCommercialMarketStatusUseCase {
+  constructor(private readonly commercial: CommercialRepositoryPort) {}
+
+  async execute(input: {
+    id: string;
+    actorId: string;
+    toStatus: string;
+  }) {
+    const current = await this.commercial.getMarket(input.id);
+    if (!current) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Commercial market not found');
+    }
+    assertMarketStatusTransition(current.marketStatus, input.toStatus);
+    return this.commercial.updateMarketStatus({
+      id: input.id,
+      marketStatus: input.toStatus,
+      updatedBy: input.actorId,
+    });
+  }
+}
+
 export class CreateIcpUseCase {
   constructor(
     private readonly commercial: CommercialRepositoryPort,
@@ -162,6 +195,54 @@ export class CreateSolutionPackageUseCase {
       ...input,
       verticalId: product.verticalId,
       createdBy: input.actorId,
+    });
+  }
+}
+
+/** Console: edit marketing metadata (profileSlugs, slug, recommendedPlanTier, …). */
+export class UpdateSolutionPackageUseCase {
+  constructor(private readonly commercial: CommercialRepositoryPort) {}
+
+  async execute(input: {
+    id: string;
+    name?: string;
+    description?: string | null;
+    packageType?: string | null;
+    metadata?: Record<string, unknown>;
+    replaceMetadata?: boolean;
+  }) {
+    const pkg = await this.commercial.getPackage(input.id);
+    if (!pkg) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Package not found');
+    return this.commercial.updatePackage(input.id, {
+      name: input.name,
+      description: input.description,
+      packageType: input.packageType,
+      metadata: input.metadata,
+      replaceMetadata: input.replaceMetadata,
+    });
+  }
+}
+
+/** Console: edit addon marketing metadata (marketingCode, pricingMethod, …). */
+export class UpdateCommercialAddonUseCase {
+  constructor(private readonly commercial: CommercialRepositoryPort) {}
+
+  async execute(input: {
+    id: string;
+    name?: string;
+    description?: string | null;
+    addonType?: string;
+    metadata?: Record<string, unknown>;
+    replaceMetadata?: boolean;
+  }) {
+    const addon = await this.commercial.getAddon(input.id);
+    if (!addon) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Addon not found');
+    return this.commercial.updateAddon(input.id, {
+      name: input.name,
+      description: input.description,
+      addonType: input.addonType,
+      metadata: input.metadata,
+      replaceMetadata: input.replaceMetadata,
     });
   }
 }

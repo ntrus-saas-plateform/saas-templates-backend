@@ -449,6 +449,63 @@ export class PgExperienceRepository implements ExperienceRepositoryPort {
     return rows[0] ? this.mapApplicationVersion(rows[0]) : null;
   }
 
+  async updateApplication(
+    id: string,
+    patch: {
+      name?: string;
+      description?: string | null;
+      productId?: string | null;
+      applicationKind?: string;
+      experienceProfileId?: string | null;
+      metadata?: Record<string, unknown>;
+      replaceMetadata?: boolean;
+      expectedVersion?: number;
+      actorId: string;
+    },
+    client?: unknown,
+  ): Promise<ExperienceApplicationRecord> {
+    const current = await this.getApplication(id);
+    if (!current) this.notFound('Experience application');
+    if (patch.expectedVersion != null && current.version !== patch.expectedVersion) {
+      this.conflict();
+    }
+    const nextMetadata = patch.metadata
+      ? patch.replaceMetadata
+        ? patch.metadata
+        : { ...current.metadata, ...patch.metadata }
+      : current.metadata;
+    const rows = await this.q(
+      `UPDATE edge_p7_experience_applications SET
+         name = $2,
+         description = $3,
+         product_id = $4,
+         application_kind = $5,
+         experience_profile_id = $6,
+         metadata = $7::jsonb,
+         version = version + 1,
+         updated_by = $8,
+         updated_at = NOW()
+       WHERE id = $1 AND ($9::int IS NULL OR version = $9)
+       RETURNING *`,
+      [
+        id,
+        patch.name ?? current.name,
+        patch.description !== undefined ? patch.description : current.description,
+        patch.productId !== undefined ? patch.productId : current.productId,
+        patch.applicationKind ?? current.applicationKind,
+        patch.experienceProfileId !== undefined
+          ? patch.experienceProfileId
+          : current.experienceProfileId,
+        JSON.stringify(nextMetadata),
+        patch.actorId,
+        patch.expectedVersion ?? null,
+      ],
+      client,
+    );
+    if (!rows[0]) this.conflict();
+    return this.mapApplication(rows[0]!);
+  }
+
   async publishApplicationVersion(
     applicationId: string,
     versionNumber: number,

@@ -240,6 +240,30 @@ function createFakeRepo(store: Store): AcquisitionRepositoryPort {
     getFormPublicationBySlug: async (slug) =>
       [...store.formPublications.values()].find((p) => p.publicSlug === slug) ?? null,
     getFormPublication: async (id) => store.formPublications.get(id) ?? null,
+    listFormPublications: async (filter) =>
+      [...store.formPublications.values()].filter((p) => {
+        if (filter?.formSchemaId && p.formSchemaId !== filter.formSchemaId) return false;
+        if (filter?.channel && p.channel !== filter.channel) return false;
+        if (filter?.status && p.status !== filter.status) return false;
+        return true;
+      }),
+    updateFormPublication: async (id, patch) => {
+      const current = store.formPublications.get(id);
+      if (!current) throw new Error('Form publication not found');
+      const next: FormPublication = {
+        ...current,
+        publicSlug: patch.publicSlug !== undefined ? patch.publicSlug : current.publicSlug,
+        status: patch.status ?? current.status,
+        expiresAt: patch.expiresAt !== undefined ? patch.expiresAt : current.expiresAt,
+        metadata: patch.metadata
+          ? patch.replaceMetadata
+            ? patch.metadata
+            : { ...current.metadata, ...patch.metadata }
+          : current.metadata,
+      };
+      store.formPublications.set(id, next);
+      return next;
+    },
     createApplication: async (input) => {
       const app: Application = {
         id: rid('app'),

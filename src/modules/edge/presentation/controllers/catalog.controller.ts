@@ -9,9 +9,10 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { EdgeRoute, RequireEdgePermissions } from '../../../../shared/auth/decorators.js';
 import { EdgeAuthGuard } from '../../../../shared/auth/edge-auth.guard.js';
+import { EdgeOptionalWorkspaceGuard } from '../../../../shared/auth/edge-optional-workspace.guard.js';
 import { EdgePermissionGuard } from '../../../../shared/auth/edge-permission.guard.js';
 import {
   CreateOperatingModelUseCase,
@@ -23,6 +24,7 @@ import {
   ListOperatingModelsUseCase,
   ListProfilesUseCase,
   ListSegmentsByVerticalUseCase,
+  UpdateProfileUseCase,
   UpdateSegmentUseCase,
 } from '../../application/market/market.use-cases.js';
 import {
@@ -47,7 +49,7 @@ import { CapabilityDependencyKind } from '../../domain/capability/technical-capa
 @ApiTags('edge-market-segments')
 @ApiBearerAuth()
 @EdgeRoute()
-@UseGuards(EdgeAuthGuard, EdgePermissionGuard)
+@UseGuards(EdgeAuthGuard, EdgeOptionalWorkspaceGuard, EdgePermissionGuard)
 @Controller('edge/market-segments')
 export class EdgeMarketSegmentsController {
   constructor(
@@ -106,13 +108,14 @@ export class EdgeMarketSegmentsController {
 @ApiTags('edge-business-profiles')
 @ApiBearerAuth()
 @EdgeRoute()
-@UseGuards(EdgeAuthGuard, EdgePermissionGuard)
+@UseGuards(EdgeAuthGuard, EdgeOptionalWorkspaceGuard, EdgePermissionGuard)
 @Controller('edge/business-profiles')
 export class EdgeBusinessProfilesController {
   constructor(
     private readonly create: CreateProfileUseCase,
     private readonly list: ListProfilesUseCase,
     private readonly get: GetProfileUseCase,
+    private readonly update: UpdateProfileUseCase,
   ) {}
 
   @Get()
@@ -144,12 +147,35 @@ export class EdgeBusinessProfilesController {
   async getProfile(@Param('id', ParseUUIDPipe) id: string) {
     return { data: await this.get.execute(id) };
   }
+
+  @Patch(':id')
+  @RequireEdgePermissions('platform:profiles:manage')
+  @ApiOperation({
+    summary:
+      'Update business profile (incl. get-started metadata: slug, labels, getStartedActivity)',
+  })
+  async updateProfile(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body()
+    body: {
+      name?: string;
+      description?: string | null;
+      segmentId?: string | null;
+      status?: string;
+      attributesSchema?: Record<string, unknown>;
+      metadata?: Record<string, unknown>;
+      replaceMetadata?: boolean;
+      expectedVersion?: number;
+    },
+  ) {
+    return { data: await this.update.execute({ id, ...body }) };
+  }
 }
 
 @ApiTags('edge-operating-models')
 @ApiBearerAuth()
 @EdgeRoute()
-@UseGuards(EdgeAuthGuard, EdgePermissionGuard)
+@UseGuards(EdgeAuthGuard, EdgeOptionalWorkspaceGuard, EdgePermissionGuard)
 @Controller('edge/operating-models')
 export class EdgeOperatingModelsController {
   constructor(
@@ -191,7 +217,7 @@ export class EdgeOperatingModelsController {
 @ApiTags('edge-capabilities')
 @ApiBearerAuth()
 @EdgeRoute()
-@UseGuards(EdgeAuthGuard, EdgePermissionGuard)
+@UseGuards(EdgeAuthGuard, EdgeOptionalWorkspaceGuard, EdgePermissionGuard)
 @Controller('edge/capabilities')
 export class EdgeCapabilitiesController {
   constructor(
@@ -256,7 +282,7 @@ export class EdgeCapabilitiesController {
 @ApiTags('edge-backends')
 @ApiBearerAuth()
 @EdgeRoute()
-@UseGuards(EdgeAuthGuard, EdgePermissionGuard)
+@UseGuards(EdgeAuthGuard, EdgeOptionalWorkspaceGuard, EdgePermissionGuard)
 @Controller('edge/backends')
 export class EdgeBackendsController {
   constructor(
@@ -302,7 +328,7 @@ export class EdgeBackendsController {
 @ApiTags('edge-integration-contracts')
 @ApiBearerAuth()
 @EdgeRoute()
-@UseGuards(EdgeAuthGuard, EdgePermissionGuard)
+@UseGuards(EdgeAuthGuard, EdgeOptionalWorkspaceGuard, EdgePermissionGuard)
 @Controller('edge/integration-contracts')
 export class EdgeIntegrationContractsController {
   constructor(
@@ -354,7 +380,7 @@ export class EdgeIntegrationContractsController {
 @ApiTags('edge-readiness-evaluations')
 @ApiBearerAuth()
 @EdgeRoute()
-@UseGuards(EdgeAuthGuard, EdgePermissionGuard)
+@UseGuards(EdgeAuthGuard, EdgeOptionalWorkspaceGuard, EdgePermissionGuard)
 @Controller('edge/readiness-evaluations')
 export class EdgeReadinessEvaluationsController {
   constructor(private readonly list: ListReadinessEvaluationsUseCase) {}

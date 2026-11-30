@@ -68,7 +68,7 @@
 | `EdgeAuthorizationController` | `edge` | 6 | `authorization.controller.ts` |
 | `EdgeBillingController` | `edge/billing` | 70 | `billing.controller.ts` |
 | `EdgeBackendsController` | `edge/backends` | 3 | `catalog.controller.ts` |
-| `EdgeBusinessProfilesController` | `edge/business-profiles` | 3 | `catalog.controller.ts` |
+| `EdgeBusinessProfilesController` | `edge/business-profiles` | 4 | `catalog.controller.ts` |
 | `EdgeCapabilitiesController` | `edge/capabilities` | 4 | `catalog.controller.ts` |
 | `EdgeIntegrationContractsController` | `edge/integration-contracts` | 3 | `catalog.controller.ts` |
 | `EdgeMarketSegmentsController` | `edge/market-segments` | 4 | `catalog.controller.ts` |
@@ -153,6 +153,8 @@
 | `POST` | `/api/v1/edge/acquisition/forms/from-contract` | `template` | `AcquisitionController` |
 | `POST` | `/api/v1/edge/acquisition/forms/:id/versions` | `postFormVersion` | `AcquisitionController` |
 | `POST` | `/api/v1/edge/acquisition/forms/versions/:versionId/publish` | `postPublishFormVersion` | `AcquisitionController` |
+| `GET` | `/api/v1/edge/acquisition/form-publications` | `getFormPublications` | `AcquisitionController` |
+| `PATCH` | `/api/v1/edge/acquisition/form-publications/:id` | `patchFormPublication` | `AcquisitionController` |
 | `GET` | `/api/v1/edge/acquisition/applications` | `getApplications` | `AcquisitionController` |
 | `POST` | `/api/v1/edge/acquisition/applications` | `postApplication` | `AcquisitionController` |
 | `POST` | `/api/v1/edge/acquisition/applications/:id/answers` | `postApplicationAnswers` | `AcquisitionController` |
@@ -316,6 +318,7 @@
 | `GET` | `/api/v1/edge/business-profiles` | `listProfiles` | `EdgeBusinessProfilesController` |
 | `POST` | `/api/v1/edge/business-profiles` | `createProfile` | `EdgeBusinessProfilesController` |
 | `GET` | `/api/v1/edge/business-profiles/:id` | `getProfile` | `EdgeBusinessProfilesController` |
+| `PATCH` | `/api/v1/edge/business-profiles/:id` | `updateProfile` | `EdgeBusinessProfilesController` |
 | `GET` | `/api/v1/edge/operating-models` | `listModels` | `EdgeOperatingModelsController` |
 | `POST` | `/api/v1/edge/operating-models` | `createModel` | `EdgeOperatingModelsController` |
 | `GET` | `/api/v1/edge/operating-models/:id` | `getModel` | `EdgeOperatingModelsController` |
@@ -358,6 +361,7 @@
 | `GET` | `/api/v1/edge/commercial/packages` | `packages` | `EdgeCommercialController` |
 | `GET` | `/api/v1/edge/commercial/packages/:id` | `getPackageEndpoint` | `EdgeCommercialController` |
 | `POST` | `/api/v1/edge/commercial/packages` | `createPackageEndpoint` | `EdgeCommercialController` |
+| `PATCH` | `/api/v1/edge/commercial/packages/:id` | `updatePackageEndpoint` | `EdgeCommercialController` |
 | `POST` | `/api/v1/edge/commercial/packages/:id/capabilities` | `addPackageCap` | `EdgeCommercialController` |
 | `GET` | `/api/v1/edge/commercial/plans` | `plans` | `EdgeCommercialController` |
 | `GET` | `/api/v1/edge/commercial/plans/:id` | `getPlanEndpoint` | `EdgeCommercialController` |
@@ -368,6 +372,7 @@
 | `GET` | `/api/v1/edge/commercial/addons` | `addons` | `EdgeCommercialController` |
 | `GET` | `/api/v1/edge/commercial/addons/:id` | `getAddonEndpoint` | `EdgeCommercialController` |
 | `POST` | `/api/v1/edge/commercial/addons` | `createAddonEndpoint` | `EdgeCommercialController` |
+| `PATCH` | `/api/v1/edge/commercial/addons/:id` | `updateAddonEndpoint` | `EdgeCommercialController` |
 | `POST` | `/api/v1/edge/commercial/addons/:id/plans` | `linkAddonEndpoint` | `EdgeCommercialController` |
 | `POST` | `/api/v1/edge/commercial/addons/:id/capabilities` | `addAddonCap` | `EdgeCommercialController` |
 | `GET` | `/api/v1/edge/commercial/price-books` | `priceBooks` | `EdgeCommercialController` |
@@ -477,6 +482,7 @@
 | `GET` | `/api/v1/edge/experience/applications` | `listApplications` | `EdgeExperienceController` |
 | `GET` | `/api/v1/edge/experience/applications/:id` | `getApplication` | `EdgeExperienceController` |
 | `POST` | `/api/v1/edge/experience/applications` | `createApplicationEndpoint` | `EdgeExperienceController` |
+| `PATCH` | `/api/v1/edge/experience/applications/:id` | `updateApplicationEndpoint` | `EdgeExperienceController` |
 | `POST` | `/api/v1/edge/experience/applications/:id/publish` | `publishApplicationEndpoint` | `EdgeExperienceController` |
 | `GET` | `/api/v1/edge/experience/assignments` | `listAssignments` | `EdgeExperienceController` |
 | `GET` | `/api/v1/edge/experience/assignments/:id` | `getAssignment` | `EdgeExperienceController` |

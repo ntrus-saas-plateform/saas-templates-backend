@@ -109,6 +109,54 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     };
   }
 
+  /** Workspace scope: rows whose product_id belongs to the active vertical. */
+  private pushProductVerticalScope(
+    where: string[],
+    params: unknown[],
+    verticalId: string | undefined,
+    column = 'product_id',
+  ): void {
+    if (!verticalId) return;
+    params.push(verticalId);
+    where.push(
+      `${column} IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length})`,
+    );
+  }
+
+  /** Workspace scope via prospect → product → vertical. */
+  private pushProspectVerticalScope(
+    where: string[],
+    params: unknown[],
+    verticalId: string | undefined,
+    column = 'prospect_id',
+  ): void {
+    if (!verticalId) return;
+    params.push(verticalId);
+    where.push(
+      `${column} IN (
+         SELECT id FROM edge_p10_prospects
+         WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length})
+       )`,
+    );
+  }
+
+  /** Workspace scope via application → product → vertical. */
+  private pushApplicationVerticalScope(
+    where: string[],
+    params: unknown[],
+    verticalId: string | undefined,
+    column = 'application_id',
+  ): void {
+    if (!verticalId) return;
+    params.push(verticalId);
+    where.push(
+      `${column} IN (
+         SELECT id FROM edge_p10_applications
+         WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length})
+       )`,
+    );
+  }
+
   private async throwTransitionMiss(
     table: string,
     id: string,
@@ -713,6 +761,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       params.push(filter.productId);
       where.push(`product_id = $${params.length}`);
     }
+    this.pushProductVerticalScope(where, params, filter?.verticalId);
     if (filter?.q?.trim()) {
       params.push(`%${filter.q.trim()}%`);
       where.push(`(title ILIKE $${params.length} OR code ILIKE $${params.length} OR slug ILIKE $${params.length})`);
@@ -960,6 +1009,45 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     return rows[0] ? this.mapPlanPresentation(rows[0]) : null;
   }
 
+  async publishPlanPresentation(
+    id: string,
+    actorId: string,
+    client?: unknown,
+  ): Promise<PlanPresentation> {
+    const existing = await this.q(
+      `SELECT * FROM edge_p10_plan_presentations WHERE id = $1`,
+      [id],
+      client,
+    );
+    if (!existing[0]) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Plan presentation not found');
+    }
+    const current = this.mapPlanPresentation(existing[0]);
+    if (current.status !== 'DRAFT' && current.status !== 'REVIEW') {
+      throw new DomainError(
+        ErrorCode.CONFLICT,
+        `Plan presentation status ${current.status} cannot be published`,
+        [{ code: 'PLAN_PRESENTATION_NOT_PUBLISHABLE', status: current.status }],
+      );
+    }
+    const rows = await this.q(
+      `UPDATE edge_p10_plan_presentations
+       SET status = 'PUBLISHED',
+           updated_by = $2,
+           updated_at = NOW(),
+           version = version + 1
+       WHERE id = $1
+         AND status IN ('DRAFT', 'REVIEW')
+       RETURNING *`,
+      [id, actorId],
+      client,
+    );
+    if (!rows[0]) {
+      throw new DomainError(ErrorCode.CONFLICT, 'Plan presentation publish conflict');
+    }
+    return this.mapPlanPresentation(rows[0]!);
+  }
+
   async listPlanPresentations(
     filter?: AcquisitionListFilter,
   ): Promise<{ items: PlanPresentation[]; total: number }> {
@@ -973,6 +1061,15 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     if (filter?.productPresentationId) {
       params.push(filter.productPresentationId);
       where.push(`product_presentation_id = $${params.length}`);
+    }
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      where.push(
+        `product_presentation_id IN (
+           SELECT id FROM edge_p10_product_presentations
+           WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length})
+         )`,
+      );
     }
     if (filter?.q?.trim()) {
       params.push(`%${filter.q.trim()}%`);
@@ -1050,6 +1147,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       params.push(filter.productId);
       where.push(`product_id = $${params.length}`);
     }
+    this.pushProductVerticalScope(where, params, filter?.verticalId);
     if (filter?.emailNormalized) {
       params.push(filter.emailNormalized);
       where.push(`email_normalized = $${params.length}`);
@@ -1188,6 +1286,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       params.push(filter.prospectId);
       where.push(`prospect_id = $${params.length}`);
     }
+    this.pushProspectVerticalScope(where, params, filter?.verticalId);
     if (filter?.emailNormalized) {
       params.push(filter.emailNormalized);
       where.push(`email_normalized = $${params.length}`);
@@ -1362,6 +1461,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       params.push(filter.productId);
       where.push(`product_id = $${params.length}`);
     }
+    this.pushProductVerticalScope(where, params, filter?.verticalId);
     if (filter?.q?.trim()) {
       params.push(`%${filter.q.trim()}%`);
       where.push(`(name ILIKE $${params.length} OR code ILIKE $${params.length})`);
@@ -1541,6 +1641,46 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     return rows.map((r) => this.mapFormPublication(r));
   }
 
+  async updateFormPublication(
+    id: string,
+    patch: {
+      publicSlug?: string | null;
+      status?: string;
+      expiresAt?: Date | null;
+      metadata?: Record<string, unknown>;
+      replaceMetadata?: boolean;
+    },
+    client?: unknown,
+  ): Promise<FormPublication> {
+    const current = await this.getFormPublication(id);
+    if (!current) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Form publication not found');
+    }
+    const nextMetadata = patch.metadata
+      ? patch.replaceMetadata
+        ? patch.metadata
+        : { ...current.metadata, ...patch.metadata }
+      : current.metadata;
+    const rows = await this.q(
+      `UPDATE edge_p10_form_publications
+       SET public_slug = $2,
+           status = $3,
+           expires_at = $4,
+           metadata = $5::jsonb
+       WHERE id = $1
+       RETURNING *`,
+      [
+        id,
+        patch.publicSlug !== undefined ? patch.publicSlug : current.publicSlug,
+        patch.status !== undefined ? patch.status : current.status,
+        patch.expiresAt !== undefined ? patch.expiresAt : current.expiresAt,
+        JSON.stringify(nextMetadata),
+      ],
+      client,
+    );
+    return this.mapFormPublication(rows[0]!);
+  }
+
   async createDocumentRequirement(
     input: Omit<DocumentRequirement, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
     client?: unknown,
@@ -1642,6 +1782,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       params.push(filter.productId);
       where.push(`product_id = $${params.length}`);
     }
+    this.pushProductVerticalScope(where, params, filter?.verticalId);
     if (filter?.q?.trim()) {
       params.push(`%${filter.q.trim()}%`);
       where.push(`application_number ILIKE $${params.length}`);
@@ -1838,6 +1979,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       params.push(filter.applicationId);
       where.push(`application_id = $${params.length}`);
     }
+    this.pushApplicationVerticalScope(where, params, filter?.verticalId);
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const countRows = await this.q(
       `SELECT COUNT(*)::int AS c FROM edge_p10_document_references ${clause}`,
@@ -2125,6 +2267,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       params.push(filter.applicationId);
       where.push(`application_id = $${params.length}`);
     }
+    this.pushProspectVerticalScope(where, params, filter?.verticalId);
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const countRows = await this.q(
       `SELECT COUNT(*)::int AS c FROM edge_p10_quote_requests ${clause}`,
@@ -2394,6 +2537,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       params.push(filter.applicationId);
       where.push(`application_id = $${params.length}`);
     }
+    this.pushProspectVerticalScope(where, params, filter?.verticalId);
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const countRows = await this.q(
       `SELECT COUNT(*)::int AS c FROM edge_p10_subscription_handoffs ${clause}`,
@@ -2429,6 +2573,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       params.push(filter.applicationId);
       where.push(`application_id = $${params.length}`);
     }
+    this.pushProspectVerticalScope(where, params, filter?.verticalId);
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const countRows = await this.q(
       `SELECT COUNT(*)::int AS c FROM edge_p10_checkout_sessions ${clause}`,

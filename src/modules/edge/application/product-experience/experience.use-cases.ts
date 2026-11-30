@@ -725,6 +725,77 @@ export class CreateExperienceApplicationUseCase {
   }
 }
 
+/** Console: edit experience application marketing fields (slug/family metadata for get-started). */
+export class UpdateExperienceApplicationUseCase {
+  constructor(
+    private readonly repo: ExperienceRepositoryPort,
+    private readonly outbox: ControlPlaneOutboxTransactionService,
+    private readonly audit: AuditEventRepositoryPort,
+  ) {}
+
+  async execute(input: {
+    actorId: string;
+    applicationId: string;
+    name?: string;
+    description?: string | null;
+    productId?: string | null;
+    applicationKind?: string;
+    experienceProfileId?: string | null;
+    metadata?: Record<string, unknown>;
+    replaceMetadata?: boolean;
+    expectedVersion?: number;
+  }) {
+    const application = await this.repo.getApplication(input.applicationId);
+    if (!application) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Experience application not found');
+    }
+    if (input.metadata) {
+      assertNoPlaintextSecrets(input.metadata);
+    }
+    return this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client) => {
+      const updated = await this.repo.updateApplication(
+        input.applicationId,
+        {
+          name: input.name,
+          description: input.description,
+          productId: input.productId,
+          applicationKind: input.applicationKind,
+          experienceProfileId: input.experienceProfileId,
+          metadata: input.metadata,
+          replaceMetadata: input.replaceMetadata,
+          expectedVersion: input.expectedVersion,
+          actorId: input.actorId,
+        },
+        client,
+      );
+      await this.repo.appendHistory(
+        {
+          resourceType: 'EXPERIENCE_APPLICATION',
+          resourceId: updated.id,
+          action: 'UPDATE',
+          actorId: input.actorId,
+          fromStatus: String(application.applicationStatus),
+          toStatus: String(updated.applicationStatus),
+          details: { code: updated.code },
+        },
+        client,
+      );
+      await requireAudit(
+        this.audit,
+        {
+          eventType: 'p7.experience.application.updated',
+          actorId: input.actorId,
+          subjectType: 'EXPERIENCE_APPLICATION',
+          subjectId: updated.id,
+          details: { code: updated.code },
+        },
+        client,
+      );
+      return updated;
+    });
+  }
+}
+
 export class PublishExperienceApplicationUseCase {
   constructor(
     private readonly repo: ExperienceRepositoryPort,

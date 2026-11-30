@@ -32,6 +32,10 @@ import {
   PublicCreateCheckoutUseCase,
   PublicSubmitApplicationUseCase,
 } from '../../application/acquisition/public-acquire.use-cases.js';
+import {
+  GetPublicEcosystemBundleUseCase,
+  GetPublicGetStartedCatalogUseCase,
+} from '../../application/acquisition/public-ecosystem.use-cases.js';
 import { GetCommercialCatalogViewUseCase } from '../../application/commercial/commercial.use-cases.js';
 import { AcquisitionPublicRateLimiter } from '../../infrastructure/acquisition/acquisition-rate-limiter.js';
 import type { SubmittedConsent } from '../../domain/marketing/marketing-consent.js';
@@ -39,6 +43,8 @@ import {
   AcquisitionListQueryDto,
   CaptureLeadDto,
   PublicCreateCheckoutDto,
+  PublicEcosystemQueryDto,
+  PublicGetStartedCatalogQueryDto,
   PublicPlansQueryDto,
   PublicSubmitApplicationDto,
   RecordAnalyticsDto,
@@ -86,6 +92,8 @@ export class AcquisitionPublicController {
     private readonly publicCreateCheckout: PublicCreateCheckoutUseCase,
     private readonly listPublicSegments: ListPublicSegmentPresentationsUseCase,
     private readonly catalogView: GetCommercialCatalogViewUseCase,
+    private readonly ecosystemBundle: GetPublicEcosystemBundleUseCase,
+    private readonly getStartedCatalog: GetPublicGetStartedCatalogUseCase,
   ) {}
 
   private async guard(
@@ -177,6 +185,46 @@ export class AcquisitionPublicController {
         verticalId: verticalId?.trim() || undefined,
       }),
     };
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Get('edge/acquisition/public/ecosystem')
+  @ApiOperation({
+    summary:
+      'Public ecosystem bundle: profiles, applications, products, relationships (marketing discovery)',
+  })
+  async publicEcosystem(
+    @Query() query: PublicEcosystemQueryDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.guard(req, res, 'ecosystem', 60);
+    return {
+      data: await this.ecosystemBundle.execute({
+        verticalId: query.verticalId?.trim() || undefined,
+      }),
+    };
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Get('edge/acquisition/public/get-started-catalog')
+  @ApiOperation({
+    summary:
+      'Public get-started activity catalog (profiles → products → applications) for business wizard',
+  })
+  async publicGetStartedCatalog(
+    @Query() query: PublicGetStartedCatalogQueryDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.guard(req, res, 'get-started-catalog', 60);
+    const result = await this.getStartedCatalog.execute({
+      locale: query.locale?.trim() || 'en',
+      verticalId: query.verticalId?.trim() || undefined,
+    });
+    return { data: result.activities, locale: result.locale, source: result.source };
   }
 
   @Public()

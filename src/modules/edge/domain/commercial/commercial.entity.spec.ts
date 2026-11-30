@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
 import {
   assertCapabilityCommerciallyIncludable,
+  assertMarketStatusTransition,
   assertSameProductOwnership,
+  canTransitionMarketStatus,
   CommercialInclusionType,
   CommercialReadinessResult,
   evaluateCommercialReadiness,
@@ -23,6 +25,25 @@ describe('commercial ownership', () => {
         context: 'addon-plan',
       }),
     ).toThrow(DomainError);
+  });
+});
+
+describe('commercial market lifecycle', () => {
+  it('allows DRAFT → RESEARCHING and ACTIVE → SUSPENDED', () => {
+    expect(canTransitionMarketStatus('DRAFT', 'RESEARCHING')).toBe(true);
+    expect(canTransitionMarketStatus('ACTIVE', 'SUSPENDED')).toBe(true);
+  });
+
+  it('rejects ACTIVE → DRAFT', () => {
+    expect(() => assertMarketStatusTransition('ACTIVE', 'DRAFT')).toThrow(
+      DomainError,
+    );
+    try {
+      assertMarketStatusTransition('ACTIVE', 'DRAFT');
+    } catch (e) {
+      expect(e).toBeInstanceOf(DomainError);
+      expect((e as DomainError).code).toBe(ErrorCode.INVALID_STATE_TRANSITION);
+    }
   });
 });
 

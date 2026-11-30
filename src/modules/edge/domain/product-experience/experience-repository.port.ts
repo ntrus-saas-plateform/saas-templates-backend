@@ -76,6 +76,21 @@ export interface ExperienceRepositoryPort {
     productId?: string;
     experienceProfileId?: string;
   }): Promise<{ items: ExperienceApplicationRecord[]; total: number }>;
+  updateApplication(
+    id: string,
+    patch: {
+      name?: string;
+      description?: string | null;
+      productId?: string | null;
+      applicationKind?: string;
+      experienceProfileId?: string | null;
+      metadata?: Record<string, unknown>;
+      replaceMetadata?: boolean;
+      expectedVersion?: number;
+      actorId: string;
+    },
+    client?: unknown,
+  ): Promise<ExperienceApplicationRecord>;
   getApplicationVersion(
     applicationId: string,
     versionNumber: number,

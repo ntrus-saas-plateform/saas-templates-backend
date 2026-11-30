@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -24,6 +25,7 @@ import {
   PublishExperienceProfileUseCase,
   RequestExperienceDeactivateUseCase,
   RequestExperienceProvisionUseCase,
+  UpdateExperienceApplicationUseCase,
 } from '../../application/product-experience/experience.use-cases.js';
 import {
   AssignTenantExperienceDto,
@@ -35,6 +37,7 @@ import {
   PublishExperienceProfileDto,
   RequestExperienceDeactivateDto,
   RequestExperienceProvisionDto,
+  UpdateExperienceApplicationDto,
 } from '../dto/experience.dto.js';
 
 type EdgeRequest = { user?: { sub?: string; id?: string } };
@@ -58,6 +61,7 @@ export class EdgeExperienceController {
     private readonly createProfile: CreateExperienceProfileUseCase,
     private readonly publishProfile: PublishExperienceProfileUseCase,
     private readonly createApplication: CreateExperienceApplicationUseCase,
+    private readonly updateApplication: UpdateExperienceApplicationUseCase,
     private readonly publishApplication: PublishExperienceApplicationUseCase,
     private readonly assign: AssignTenantExperienceUseCase,
     private readonly bindDomain: BindExperienceDomainUseCase,
@@ -163,6 +167,31 @@ export class EdgeExperienceController {
       configurationBundleCode: body.configurationBundleCode,
       entitlementSnapshotVersion: body.entitlementSnapshotVersion,
       metadata: body.metadata,
+    });
+  }
+
+  @Patch('edge/experience/applications/:id')
+  @RequireEdgePermissions('platform:experience:manage')
+  @ApiOperation({
+    summary:
+      'Update experience application (name/description/product/metadata for get-started catalog)',
+  })
+  async updateApplicationEndpoint(
+    @Param('id') id: string,
+    @Body() body: UpdateExperienceApplicationDto,
+    @Req() req: EdgeRequest,
+  ) {
+    return this.updateApplication.execute({
+      actorId: actorId(req),
+      applicationId: id,
+      name: body.name,
+      description: body.description,
+      productId: body.productId,
+      applicationKind: body.applicationKind,
+      experienceProfileId: body.experienceProfileId,
+      metadata: body.metadata,
+      replaceMetadata: body.replaceMetadata,
+      expectedVersion: body.expectedVersion,
     });
   }
 

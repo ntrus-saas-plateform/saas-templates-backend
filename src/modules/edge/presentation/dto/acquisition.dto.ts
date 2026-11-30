@@ -40,6 +40,13 @@ export class AcquisitionListQueryDto {
   @IsUUID()
   applicationId?: string;
 
+  @ApiPropertyOptional({
+    description: 'Workspace switch scope — filter rows linked to products of this vertical',
+  })
+  @IsOptional()
+  @IsUUID()
+  verticalId?: string;
+
   @ApiPropertyOptional({ default: 50 })
   @IsOptional()
   @Type(() => Number)
@@ -1304,6 +1311,25 @@ export class PublicPlansQueryDto {
   @IsInt()
   @Min(0)
   offset?: number;
+}
+
+export class PublicEcosystemQueryDto {
+  @ApiPropertyOptional({ description: 'Filter profiles/products by vertical' })
+  @IsOptional()
+  @IsUUID()
+  verticalId?: string;
+}
+
+export class PublicGetStartedCatalogQueryDto {
+  @ApiPropertyOptional({ default: 'en', description: 'Locale for labels (en|fr|sw)' })
+  @IsOptional()
+  @IsString()
+  locale?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by vertical when composing catalog' })
+  @IsOptional()
+  @IsUUID()
+  verticalId?: string;
 }
 
 export class PublicSubmitApplicationDto {

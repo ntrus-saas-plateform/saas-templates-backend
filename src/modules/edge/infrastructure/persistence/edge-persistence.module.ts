@@ -32,6 +32,7 @@ import { PUBLICATION_REPOSITORY_PORT } from '../../domain/ports/publication-repo
 import { VERTICAL_LIFECYCLE_REPOSITORY_PORT } from '../../domain/ports/vertical-lifecycle-repository.port.js';
 import { COMMERCIAL_REPOSITORY_PORT } from '../../domain/ports/commercial-repository.port.js';
 import { MARKETING_REPOSITORY_PORT } from '../../domain/ports/marketing-repository.port.js';
+import { SITE_REPOSITORY_PORT } from '../../domain/ports/site-repository.port.js';
 import { SALES_REPOSITORY_PORT } from '../../domain/ports/sales-repository.port.js';
 import { SALES_COMMERCE_REPOSITORY_PORT } from '../../domain/ports/sales-commerce-repository.port.js';
 import { SALES_PLATFORM_REPOSITORY_PORT } from '../../domain/ports/sales-platform-repository.port.js';
@@ -100,7 +101,11 @@ import { PgReadinessRepository } from './pg-readiness.repository.js';
 import { PgPublicationRepository } from './pg-publication.repository.js';
 import { PgVerticalLifecycleRepository } from './pg-vertical-lifecycle.repository.js';
 import { PgCommercialRepository } from './pg-commercial.repository.js';
+import { PgProductMarketRepository } from './pg-product-market.repository.js';
+import { PRODUCT_MARKET_REPOSITORY_PORT } from '../../domain/ports/product-market-repository.port.js';
 import { PgMarketingRepository } from './pg-marketing.repository.js';
+import { PgSiteRepository } from './pg-site.repository.js';
+import { SITE_ASSET_STORAGE_PORT, SiteAssetStorage } from '../site/site-asset-storage.js';
 import { PgSalesRepository } from './pg-sales.repository.js';
 import { PgSalesCommerceRepository } from './pg-sales-commerce.repository.js';
 import { PgSalesPlatformRepository } from './pg-sales-platform.repository.js';
@@ -137,7 +142,10 @@ const providers = [
   { provide: PUBLICATION_REPOSITORY_PORT, useClass: PgPublicationRepository },
   { provide: VERTICAL_LIFECYCLE_REPOSITORY_PORT, useClass: PgVerticalLifecycleRepository },
   { provide: COMMERCIAL_REPOSITORY_PORT, useClass: PgCommercialRepository },
+  { provide: PRODUCT_MARKET_REPOSITORY_PORT, useClass: PgProductMarketRepository },
   { provide: MARKETING_REPOSITORY_PORT, useClass: PgMarketingRepository },
+  { provide: SITE_REPOSITORY_PORT, useClass: PgSiteRepository },
+  { provide: SITE_ASSET_STORAGE_PORT, useClass: SiteAssetStorage },
   { provide: SALES_REPOSITORY_PORT, useClass: PgSalesRepository },
   { provide: SALES_COMMERCE_REPOSITORY_PORT, useClass: PgSalesCommerceRepository },
   { provide: SALES_PLATFORM_REPOSITORY_PORT, useClass: PgSalesPlatformRepository },

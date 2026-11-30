@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
+import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
 import type {
   CommercialAddon,
@@ -103,6 +104,27 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       [id],
     );
     return result.rows[0] ? this.mapMarket(result.rows[0]) : null;
+  }
+
+  async updateMarketStatus(input: {
+    id: string;
+    marketStatus: string;
+    updatedBy?: string | null;
+  }): Promise<CommercialMarket> {
+    const result = await this.pool.query(
+      `UPDATE edge_commercial_markets
+       SET market_status = $2,
+           updated_at = NOW(),
+           updated_by = COALESCE($3, updated_by),
+           row_version = row_version + 1
+       WHERE id = $1
+       RETURNING *`,
+      [input.id, input.marketStatus, input.updatedBy ?? null],
+    );
+    if (!result.rows[0]) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Commercial market not found');
+    }
+    return this.mapMarket(result.rows[0]);
   }
 
   async createIcp(input: {
@@ -1763,6 +1785,86 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       [id, status],
     );
     return this.mapPackage(result.rows[0]);
+  }
+
+  async updatePackage(
+    id: string,
+    patch: {
+      name?: string;
+      description?: string | null;
+      packageType?: string | null;
+      metadata?: Record<string, unknown>;
+      replaceMetadata?: boolean;
+    },
+  ): Promise<SolutionPackage> {
+    const current = await this.getPackage(id);
+    if (!current) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Package not found');
+    }
+    const nextMetadata = patch.metadata
+      ? patch.replaceMetadata
+        ? patch.metadata
+        : { ...current.metadata, ...patch.metadata }
+      : current.metadata;
+    const result = await this.pool.query(
+      `UPDATE edge_solution_packages
+       SET name = $2,
+           description = $3,
+           package_type = COALESCE($4, package_type),
+           metadata = $5::jsonb,
+           updated_at = NOW(),
+           version = version + 1
+       WHERE id = $1
+       RETURNING *`,
+      [
+        id,
+        patch.name ?? current.name,
+        patch.description !== undefined ? patch.description : current.description,
+        patch.packageType !== undefined ? patch.packageType : null,
+        JSON.stringify(nextMetadata),
+      ],
+    );
+    return this.mapPackage(result.rows[0]);
+  }
+
+  async updateAddon(
+    id: string,
+    patch: {
+      name?: string;
+      description?: string | null;
+      addonType?: string;
+      metadata?: Record<string, unknown>;
+      replaceMetadata?: boolean;
+    },
+  ): Promise<CommercialAddon> {
+    const current = await this.getAddon(id);
+    if (!current) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Addon not found');
+    }
+    const nextMetadata = patch.metadata
+      ? patch.replaceMetadata
+        ? patch.metadata
+        : { ...current.metadata, ...patch.metadata }
+      : current.metadata;
+    const result = await this.pool.query(
+      `UPDATE edge_commercial_addons
+       SET name = $2,
+           description = $3,
+           addon_type = COALESCE($4, addon_type),
+           metadata = $5::jsonb,
+           updated_at = NOW(),
+           version = version + 1
+       WHERE id = $1
+       RETURNING *`,
+      [
+        id,
+        patch.name ?? current.name,
+        patch.description !== undefined ? patch.description : current.description,
+        patch.addonType !== undefined ? patch.addonType : null,
+        JSON.stringify(nextMetadata),
+      ],
+    );
+    return this.mapAddon(result.rows[0]);
   }
 
   async updatePriceBookStatus(id: string, status: string): Promise<PriceBook> {

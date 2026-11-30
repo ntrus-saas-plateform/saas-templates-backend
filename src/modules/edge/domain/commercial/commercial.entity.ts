@@ -209,3 +209,61 @@ export function assertPublicationAllowed(result: CommercialReadinessResult): voi
     );
   }
 }
+
+/** Commercial market lifecycle — matches edge_commercial_markets.market_status CHECK. */
+export enum CommercialMarketStatus {
+  DRAFT = 'DRAFT',
+  RESEARCHING = 'RESEARCHING',
+  ACTIVE = 'ACTIVE',
+  SUSPENDED = 'SUSPENDED',
+  DEPRECATED = 'DEPRECATED',
+  ARCHIVED = 'ARCHIVED',
+}
+
+const MARKET_TRANSITIONS: Readonly<
+  Record<CommercialMarketStatus, readonly CommercialMarketStatus[]>
+> = {
+  [CommercialMarketStatus.DRAFT]: [
+    CommercialMarketStatus.RESEARCHING,
+    CommercialMarketStatus.ARCHIVED,
+  ],
+  [CommercialMarketStatus.RESEARCHING]: [
+    CommercialMarketStatus.DRAFT,
+    CommercialMarketStatus.ACTIVE,
+    CommercialMarketStatus.ARCHIVED,
+  ],
+  [CommercialMarketStatus.ACTIVE]: [
+    CommercialMarketStatus.SUSPENDED,
+    CommercialMarketStatus.DEPRECATED,
+  ],
+  [CommercialMarketStatus.SUSPENDED]: [
+    CommercialMarketStatus.ACTIVE,
+    CommercialMarketStatus.DEPRECATED,
+  ],
+  [CommercialMarketStatus.DEPRECATED]: [CommercialMarketStatus.ARCHIVED],
+  [CommercialMarketStatus.ARCHIVED]: [],
+};
+
+export function canTransitionMarketStatus(
+  from: string,
+  to: string,
+): boolean {
+  if (from === to) return true;
+  const allowed = MARKET_TRANSITIONS[from as CommercialMarketStatus];
+  if (!allowed) return false;
+  return allowed.includes(to as CommercialMarketStatus);
+}
+
+export function assertMarketStatusTransition(from: string, to: string): void {
+  if (!canTransitionMarketStatus(from, to)) {
+    throw new DomainError(
+      ErrorCode.INVALID_STATE_TRANSITION,
+      `Illegal commercial market status transition: ${from} → ${to}`,
+      [{ from, to }],
+    );
+  }
+}
+
+export function allowedMarketStatusTargets(from: string): CommercialMarketStatus[] {
+  return [...(MARKET_TRANSITIONS[from as CommercialMarketStatus] ?? [])];
+}

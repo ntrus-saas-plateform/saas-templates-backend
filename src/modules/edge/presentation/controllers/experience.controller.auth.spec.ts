@@ -12,6 +12,7 @@ describe('EdgeExperienceController authz', () => {
     { method: 'listApplications', permission: 'platform:experience:read' },
     { method: 'getApplication', permission: 'platform:experience:read' },
     { method: 'createApplicationEndpoint', permission: 'platform:experience:manage' },
+    { method: 'updateApplicationEndpoint', permission: 'platform:experience:manage' },
     { method: 'publishApplicationEndpoint', permission: 'platform:experience:manage' },
     { method: 'listAssignments', permission: 'platform:experience:read' },
     { method: 'getAssignment', permission: 'platform:experience:read' },

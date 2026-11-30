@@ -41,8 +41,10 @@ import {
   GetJourneyByApplicationUseCase,
   ListApplicationsUseCase,
   ListDocumentReferencesUseCase,
+  ListFormPublicationsUseCase,
   ListFormSchemasUseCase,
   ListLeadsUseCase,
+  UpdateFormPublicationUseCase,
   ListPlanPresentationsUseCase,
   ListProductPresentationsUseCase,
   ListProspectsUseCase,
@@ -55,6 +57,7 @@ import {
   ListSubscriptionHandoffsUseCase,
   PromoteLeadUseCase,
   PublishFormVersionUseCase,
+  PublishPlanPresentationUseCase,
   PublishProductContentUseCase,
   QueueAcquisitionCommunicationUseCase,
   RecordAnalyticsEventUseCase,
@@ -130,6 +133,7 @@ export class AcquisitionController {
     private readonly publishContent: PublishProductContentUseCase,
     private readonly listPlans: ListPlanPresentationsUseCase,
     private readonly createPlan: CreatePlanPresentationUseCase,
+    private readonly publishPlan: PublishPlanPresentationUseCase,
     private readonly listSegments: ListSegmentPresentationsUseCase,
     private readonly createSegment: CreateSegmentPresentationUseCase,
     private readonly listProspects: ListProspectsUseCase,
@@ -139,6 +143,8 @@ export class AcquisitionController {
     private readonly captureLead: CaptureAcquisitionLeadUseCase,
     private readonly promoteLead: PromoteLeadUseCase,
     private readonly listForms: ListFormSchemasUseCase,
+    private readonly listFormPublications: ListFormPublicationsUseCase,
+    private readonly updateFormPublication: UpdateFormPublicationUseCase,
     private readonly createForm: CreateFormSchemaUseCase,
     private readonly instantiateFromContract: InstantiateProductAcquisitionFormUseCase,
     private readonly createFormVersion: CreateFormVersionUseCase,
@@ -251,6 +257,25 @@ export class AcquisitionController {
       ...body,
       correlationId: body.correlationId?.trim() || randomUUID(),
     });
+  }
+
+  @Post('edge/acquisition/plans/:id/publish')
+  @RequireEdgePermissions('platform:acquisition:manage')
+  @ApiOperation({
+    summary: 'Publish plan presentation (DRAFT|REVIEW → PUBLISHED; commercial plan must be PUBLISHED)',
+  })
+  async publishPlanPresentation(
+    @Param('id') id: string,
+    @Body() body: { correlationId?: string },
+    @Req() req: EdgeRequest,
+  ) {
+    return {
+      data: await this.publishPlan.execute({
+        actorId: actorId(req),
+        planPresentationId: id,
+        correlationId: body?.correlationId?.trim() || randomUUID(),
+      }),
+    };
   }
 
   @Get('edge/acquisition/segments')
@@ -411,6 +436,62 @@ export class AcquisitionController {
       metadata: body.metadata,
       correlationId: body.correlationId?.trim() || randomUUID(),
     });
+  }
+
+  @Get('edge/acquisition/form-publications')
+  @RequireEdgePermissions('platform:acquisition:read')
+  @ApiOperation({
+    summary: 'List form publications (get-started public slugs, channel, status)',
+  })
+  async getFormPublications(
+    @Query('formSchemaId') formSchemaId?: string,
+    @Query('channel') channel?: string,
+    @Query('status') status?: string,
+  ) {
+    return {
+      data: await this.listFormPublications.execute({
+        formSchemaId,
+        channel,
+        status,
+      }),
+    };
+  }
+
+  @Patch('edge/acquisition/form-publications/:id')
+  @RequireEdgePermissions('platform:acquisition:forms:manage')
+  @ApiOperation({
+    summary: 'Update form publication (publicSlug, status, expiresAt, metadata)',
+  })
+  async patchFormPublication(
+    @Param('id') id: string,
+    @Body()
+    body: {
+      publicSlug?: string | null;
+      status?: string;
+      expiresAt?: string | null;
+      metadata?: Record<string, unknown>;
+      replaceMetadata?: boolean;
+      correlationId?: string;
+    },
+    @Req() req: EdgeRequest,
+  ) {
+    return {
+      data: await this.updateFormPublication.execute({
+        actorId: actorId(req),
+        id,
+        publicSlug: body.publicSlug,
+        status: body.status,
+        expiresAt:
+          body.expiresAt === undefined
+            ? undefined
+            : body.expiresAt === null
+              ? null
+              : new Date(body.expiresAt),
+        metadata: body.metadata,
+        replaceMetadata: body.replaceMetadata,
+        correlationId: body.correlationId?.trim() || randomUUID(),
+      }),
+    };
   }
 
   @Get('edge/acquisition/applications')

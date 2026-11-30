@@ -32,6 +32,7 @@ import {
   EdgeReadinessEvaluationsController,
 } from './presentation/controllers/catalog.controller.js';
 import { EdgeCommercialController } from './presentation/controllers/commercial.controller.js';
+import { EdgeProductMarketController } from './presentation/controllers/product-market.controller.js';
 import { EdgeMarketingController } from './presentation/controllers/marketing.controller.js';
 import { EdgeSalesController } from './presentation/controllers/sales.controller.js';
 import { EdgeSalesPlatformController } from './presentation/controllers/sales-platform.controller.js';
@@ -63,8 +64,11 @@ import { EdgeConnectivityAgentController } from './presentation/controllers/conn
 import { EdgeCertificationController } from './presentation/controllers/certification.controller.js';
 import { EdgeTenantManagementController } from './presentation/controllers/tenant-management.controller.js';
 import { EdgePlatformOperationsController } from './presentation/controllers/platform-operations.controller.js';
+import { EdgeRuntimeStatusController } from './presentation/controllers/runtime-status.controller.js';
 import { AcquisitionController } from './presentation/controllers/acquisition.controller.js';
 import { AcquisitionPublicController } from './presentation/controllers/acquisition-public.controller.js';
+import { EdgeSiteController } from './presentation/controllers/site.controller.js';
+import { EdgeSitePublicController } from './presentation/controllers/site-public.controller.js';
 import { EdgeRevenueOperationsController } from './presentation/controllers/revenue-operations.controller.js';
 import { EdgeLiveCompleteController } from './presentation/controllers/live-complete.controller.js';
 import { EdgeCustomerSuccessController } from './presentation/controllers/customer-success.controller.js';
@@ -97,6 +101,7 @@ import { WorkflowWorkerBootstrap } from './infrastructure/workflow/workflow-work
     EdgeIntegrationContractsController,
     EdgeReadinessEvaluationsController,
     EdgeCommercialController,
+    EdgeProductMarketController,
     EdgeMarketingController,
     EdgeSalesController,
     EdgeSalesPlatformController,
@@ -124,8 +129,11 @@ import { WorkflowWorkerBootstrap } from './infrastructure/workflow/workflow-work
     EdgeCertificationController,
     EdgeTenantManagementController,
     EdgePlatformOperationsController,
+    EdgeRuntimeStatusController,
     AcquisitionController,
     AcquisitionPublicController,
+    EdgeSiteController,
+    EdgeSitePublicController,
     EdgeRevenueOperationsController,
     EdgeLiveCompleteController,
     EdgeCustomerSuccessController,

@@ -8,14 +8,26 @@ loadEnvFile();
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+function buildSsl(): pg.PoolConfig['ssl'] {
+  if (process.env.CONTROL_PLANE_DB_SSL !== 'true') return undefined;
+  return {
+    rejectUnauthorized: process.env.CONTROL_PLANE_DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+  };
+}
+
 async function migrate(): Promise<void> {
-  const pool = new pg.Pool({
-    host: process.env.CONTROL_PLANE_DB_HOST ?? 'localhost',
-    port: Number(process.env.CONTROL_PLANE_DB_PORT ?? 5432),
-    database: process.env.CONTROL_PLANE_DB_NAME ?? 'platform_control',
-    user: process.env.CONTROL_PLANE_DB_USER ?? 'platform',
-    password: process.env.CONTROL_PLANE_DB_PASSWORD ?? 'platform',
-  });
+  // Prefer Neon direct URL for migrations (session features; not PgBouncer pooled).
+  const unpooled = process.env.DATABASE_URL_UNPOOLED?.trim();
+  const pool = unpooled
+    ? new pg.Pool({ connectionString: unpooled, ssl: buildSsl() ?? { rejectUnauthorized: true } })
+    : new pg.Pool({
+        host: process.env.CONTROL_PLANE_DB_HOST ?? 'localhost',
+        port: Number(process.env.CONTROL_PLANE_DB_PORT ?? 5432),
+        database: process.env.CONTROL_PLANE_DB_NAME ?? 'platform_control',
+        user: process.env.CONTROL_PLANE_DB_USER ?? 'platform',
+        password: process.env.CONTROL_PLANE_DB_PASSWORD ?? 'platform',
+        ssl: buildSsl(),
+      });
 
   const migrationsDir = join(__dirname, '..', 'migrations', 'control-plane');
   const files = readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();

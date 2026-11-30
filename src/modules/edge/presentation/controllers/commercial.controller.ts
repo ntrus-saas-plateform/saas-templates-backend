@@ -5,11 +5,12 @@ import {
   Get,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { EdgeRoute, RequireEdgePermissions } from '../../../../shared/auth/decorators.js';
 import { EdgeAuthGuard } from '../../../../shared/auth/edge-auth.guard.js';
 import { EdgePermissionGuard } from '../../../../shared/auth/edge-permission.guard.js';
@@ -32,6 +33,8 @@ import {
   CreateCommercialAddonUseCase,
   CreateCommercialMarketUseCase,
   CreateCommercialPlanUseCase,
+  GetCommercialMarketUseCase,
+  TransitionCommercialMarketStatusUseCase,
   CreateDiscountPolicyUseCase,
   CreateIcpUseCase,
   CreatePersonaUseCase,
@@ -39,6 +42,8 @@ import {
   CreatePricingUnitUseCase,
   CreateSolutionPackageUseCase,
   CreateValuePropositionUseCase,
+  UpdateCommercialAddonUseCase,
+  UpdateSolutionPackageUseCase,
   EvaluateCommercialOfferReadinessUseCase,
   EvaluateCommercialPlanReadinessUseCase,
   GetCommercialCatalogViewUseCase,
@@ -98,16 +103,20 @@ export class EdgeCommercialController {
   constructor(
     private readonly edgeContext: EdgeContextService,
     private readonly createMarket: CreateCommercialMarketUseCase,
+    private readonly getMarket: GetCommercialMarketUseCase,
+    private readonly transitionMarket: TransitionCommercialMarketStatusUseCase,
     private readonly listMarkets: ListCommercialMarketsUseCase,
     private readonly createIcp: CreateIcpUseCase,
     private readonly listIcps: ListIcpsUseCase,
     private readonly createPackage: CreateSolutionPackageUseCase,
+    private readonly updatePackage: UpdateSolutionPackageUseCase,
     private readonly listPackages: ListPackagesUseCase,
     private readonly addPackageCapability: AddPackageCapabilityUseCase,
     private readonly createPlan: CreateCommercialPlanUseCase,
     private readonly listPlans: ListCommercialPlansUseCase,
     private readonly addPlanCapability: AddPlanCapabilityUseCase,
     private readonly createAddon: CreateCommercialAddonUseCase,
+    private readonly updateAddon: UpdateCommercialAddonUseCase,
     private readonly listAddons: ListAddonsUseCase,
     private readonly addAddonCapability: AddAddonCapabilityUseCase,
     private readonly getPlan: GetCommercialPlanUseCase,
@@ -200,6 +209,28 @@ export class EdgeCommercialController {
     };
   }
 
+  @Get('markets/:id')
+  @RequireEdgePermissions('platform:commercial:markets:read')
+  async getMarketEndpoint(@Param('id', ParseUUIDPipe) id: string) {
+    return { data: await this.getMarket.execute(id) };
+  }
+
+  @Post('markets/:id/transition')
+  @RequireEdgePermissions('platform:commercial:markets:manage')
+  async transitionMarketEndpoint(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { toStatus: string },
+  ) {
+    const ctx = this.edgeContext.getOrThrow();
+    return {
+      data: await this.transitionMarket.execute({
+        id,
+        actorId: ctx.administratorId!,
+        toStatus: body.toStatus,
+      }),
+    };
+  }
+
   @Get('icps')
   @RequireEdgePermissions('platform:commercial:icp:manage')
   async icps(@Query('productId') productId?: string) {
@@ -261,6 +292,26 @@ export class EdgeCommercialController {
         ...body,
       }),
     };
+  }
+
+  @Patch('packages/:id')
+  @RequireEdgePermissions('platform:commercial:packages:manage')
+  @ApiOperation({
+    summary:
+      'Update package marketing fields/metadata (profileSlugs, slug, recommendedPlanTier, suggestedAddOnCodes)',
+  })
+  async updatePackageEndpoint(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body()
+    body: {
+      name?: string;
+      description?: string | null;
+      packageType?: string | null;
+      metadata?: Record<string, unknown>;
+      replaceMetadata?: boolean;
+    },
+  ) {
+    return { data: await this.updatePackage.execute({ id, ...body }) };
   }
 
   @Post('packages/:id/capabilities')
@@ -408,6 +459,26 @@ export class EdgeCommercialController {
         ...body,
       }),
     };
+  }
+
+  @Patch('addons/:id')
+  @RequireEdgePermissions('platform:commercial:addons:manage')
+  @ApiOperation({
+    summary:
+      'Update addon marketing fields/metadata (marketingCode, pricingMethod, suggestedForProfiles)',
+  })
+  async updateAddonEndpoint(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body()
+    body: {
+      name?: string;
+      description?: string | null;
+      addonType?: string;
+      metadata?: Record<string, unknown>;
+      replaceMetadata?: boolean;
+    },
+  ) {
+    return { data: await this.updateAddon.execute({ id, ...body }) };
   }
 
   @Post('addons/:id/plans')

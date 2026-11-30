@@ -2,9 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
+import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
 import type {
   CreateProfileParams,
   ProfileRepositoryPort,
+  UpdateProfileParams,
 } from '../../domain/ports/profile-repository.port.js';
 import type { BusinessProfileTemplate } from '../../domain/market/business-profile.entity.js';
 
@@ -80,6 +82,53 @@ export class PgProfileRepository implements ProfileRepositoryPort {
         JSON.stringify(params.metadata ?? {}),
       ],
     );
+    return this.map(result.rows[0]);
+  }
+
+  async update(id: string, params: UpdateProfileParams): Promise<BusinessProfileTemplate> {
+    const current = await this.findById(id);
+    if (!current) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Business profile not found');
+    }
+    if (
+      params.expectedVersion != null &&
+      params.expectedVersion !== current.version
+    ) {
+      throw new DomainError(ErrorCode.CONFLICT, 'Business profile version conflict');
+    }
+
+    const nextMetadata = params.metadata
+      ? params.replaceMetadata
+        ? params.metadata
+        : { ...current.metadata, ...params.metadata }
+      : current.metadata;
+
+    const result = await this.pool.query<Row>(
+      `UPDATE edge_business_profile_templates SET
+         name = $2,
+         description = $3,
+         segment_id = $4,
+         status = $5,
+         attributes_schema = $6::jsonb,
+         metadata = $7::jsonb,
+         version = version + 1,
+         updated_at = NOW()
+       WHERE id = $1 AND version = $8
+       RETURNING *`,
+      [
+        id,
+        params.name ?? current.name,
+        params.description !== undefined ? params.description : current.description,
+        params.segmentId !== undefined ? params.segmentId : current.segmentId,
+        params.status ?? current.status,
+        JSON.stringify(params.attributesSchema ?? current.attributesSchema),
+        JSON.stringify(nextMetadata),
+        current.version,
+      ],
+    );
+    if (!result.rows[0]) {
+      throw new DomainError(ErrorCode.CONFLICT, 'Business profile version conflict');
+    }
     return this.map(result.rows[0]);
   }
 

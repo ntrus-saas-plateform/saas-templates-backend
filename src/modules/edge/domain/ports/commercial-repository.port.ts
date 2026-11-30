@@ -147,6 +147,11 @@ export interface CommercialRepositoryPort {
     verticalId?: string;
   }): Promise<{ items: readonly CommercialMarket[]; total: number }>;
   getMarket(id: string): Promise<CommercialMarket | null>;
+  updateMarketStatus(input: {
+    id: string;
+    marketStatus: string;
+    updatedBy?: string | null;
+  }): Promise<CommercialMarket>;
 
   createIcp(input: {
     code: string;
@@ -173,6 +178,16 @@ export interface CommercialRepositoryPort {
   }): Promise<SolutionPackage>;
   listPackages(productId?: string): Promise<readonly SolutionPackage[]>;
   getPackage(id: string): Promise<SolutionPackage | null>;
+  updatePackage(
+    id: string,
+    patch: {
+      name?: string;
+      description?: string | null;
+      packageType?: string | null;
+      metadata?: Record<string, unknown>;
+      replaceMetadata?: boolean;
+    },
+  ): Promise<SolutionPackage>;
   addPackageCapability(input: {
     packageId: string;
     capabilityId: string;
@@ -258,6 +273,16 @@ export interface CommercialRepositoryPort {
   }): Promise<CommercialAddon>;
   listAddons(productId?: string): Promise<readonly CommercialAddon[]>;
   getAddon(id: string): Promise<CommercialAddon | null>;
+  updateAddon(
+    id: string,
+    patch: {
+      name?: string;
+      description?: string | null;
+      addonType?: string;
+      metadata?: Record<string, unknown>;
+      replaceMetadata?: boolean;
+    },
+  ): Promise<CommercialAddon>;
   addAddonCapability(input: {
     addonId: string;
     capabilityId: string;

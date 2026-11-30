@@ -105,6 +105,13 @@ export interface AcquisitionRepositoryPort {
     filter?: AcquisitionListFilter,
   ): Promise<{ items: PlanPresentation[]; total: number }>;
 
+  /** DRAFT|REVIEW → PUBLISHED (public acquisition surface). */
+  publishPlanPresentation(
+    id: string,
+    actorId: string,
+    client?: unknown,
+  ): Promise<PlanPresentation>;
+
   // --- Prospects / leads ---
   createProspect(
     input: Omit<
@@ -222,6 +229,18 @@ export interface AcquisitionRepositoryPort {
     channel?: string;
     status?: string;
   }): Promise<FormPublication[]>;
+
+  updateFormPublication(
+    id: string,
+    patch: {
+      publicSlug?: string | null;
+      status?: string;
+      expiresAt?: Date | null;
+      metadata?: Record<string, unknown>;
+      replaceMetadata?: boolean;
+    },
+    client?: unknown,
+  ): Promise<FormPublication>;
 
   createDocumentRequirement(
     input: Omit<DocumentRequirement, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },

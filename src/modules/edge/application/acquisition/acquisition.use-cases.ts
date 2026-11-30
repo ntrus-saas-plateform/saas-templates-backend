@@ -732,6 +732,108 @@ export class ListPlanPresentationsUseCase {
   }
 }
 
+/**
+ * Publish a plan presentation to the public acquisition surface.
+ * Requires linked commercial plan PUBLISHED + valid price display ref rules.
+ */
+export class PublishPlanPresentationUseCase {
+  constructor(
+    private readonly repo: AcquisitionRepositoryPort,
+    private readonly commercial: CommercialRepositoryPort,
+    private readonly outbox?: ControlPlaneOutboxTransactionService,
+  ) {}
+
+  async execute(input: {
+    actorId: string;
+    planPresentationId: string;
+    correlationId?: string | null;
+  }) {
+    const presentation = await this.repo.getPlanPresentation(input.planPresentationId);
+    if (!presentation) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Plan presentation not found');
+    }
+    if (presentation.status !== 'DRAFT' && presentation.status !== 'REVIEW') {
+      throw new DomainError(
+        ErrorCode.CONFLICT,
+        `Plan presentation status ${presentation.status} cannot be published`,
+        [{ code: 'PLAN_PRESENTATION_NOT_PUBLISHABLE', status: presentation.status }],
+      );
+    }
+
+    assertPriceDisplayRef(presentation.priceDisplayMode, presentation.priceDisplayRef);
+
+    const plan = await this.commercial.getPlan(presentation.commercialPlanId);
+    if (!plan) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Commercial plan not found');
+    }
+    if (String(plan.status) !== 'PUBLISHED') {
+      throw new DomainError(
+        ErrorCode.VALIDATION_ERROR,
+        'Commercial plan must be PUBLISHED before publishing its presentation',
+        [{ code: 'COMMERCIAL_PLAN_NOT_PUBLISHED', status: plan.status }],
+      );
+    }
+
+    if (presentation.productPresentationId) {
+      const productPresentation = await this.repo.getProductPresentation(
+        presentation.productPresentationId,
+      );
+      if (!productPresentation) {
+        throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product presentation not found');
+      }
+      if (String(productPresentation.status) !== 'PUBLISHED') {
+        throw new DomainError(
+          ErrorCode.VALIDATION_ERROR,
+          'Linked product presentation must be PUBLISHED',
+          [
+            {
+              code: 'PRODUCT_PRESENTATION_NOT_PUBLISHED',
+              status: productPresentation.status,
+            },
+          ],
+        );
+      }
+    }
+
+    const correlationId = input.correlationId?.trim() || randomUUID();
+    return withOutbox(this.outbox, async (client, enqueue) => {
+      const published = await this.repo.publishPlanPresentation(
+        presentation.id,
+        input.actorId,
+        client,
+      );
+      await enqueue(
+        buildAcquisitionOutboxEvent({
+          eventType: AcquisitionEventTypes.PLAN_PRESENTATION_PUBLISHED,
+          aggregateId: published.id,
+          aggregateType: 'plan_presentation',
+          correlationId,
+          actorId: input.actorId,
+          payload: {
+            commercialPlanId: published.commercialPlanId,
+            code: published.code,
+            priceDisplayMode: published.priceDisplayMode,
+          },
+        }),
+      );
+      await addAuditEvent(
+        this.repo,
+        {
+          aggregateType: 'plan_presentation',
+          aggregateId: published.id,
+          action: AcquisitionEventTypes.PLAN_PRESENTATION_PUBLISHED,
+          actorId: input.actorId,
+          beforeState: { status: presentation.status },
+          afterState: { status: published.status, code: published.code },
+          correlationId,
+        },
+        client,
+      );
+      return published;
+    });
+  }
+}
+
 export class ListProductPresentationsUseCase {
   constructor(private readonly repo: AcquisitionRepositoryPort) {}
 
@@ -761,6 +863,106 @@ export class ListFormSchemasUseCase {
 
   execute(filter?: AcquisitionListFilter) {
     return this.repo.listFormSchemas(filter);
+  }
+}
+
+/** Console: list get-started / public form publications (slugs, status, channel). */
+export class ListFormPublicationsUseCase {
+  constructor(private readonly repo: AcquisitionRepositoryPort) {}
+
+  execute(filter?: { formSchemaId?: string; channel?: string; status?: string }) {
+    return this.repo.listFormPublications(filter);
+  }
+}
+
+/** Console: update publication slug/status/metadata for PreferApi get-started forms. */
+export class UpdateFormPublicationUseCase {
+  constructor(
+    private readonly repo: AcquisitionRepositoryPort,
+    private readonly outbox?: ControlPlaneOutboxTransactionService,
+  ) {}
+
+  async execute(input: {
+    actorId: string;
+    id: string;
+    publicSlug?: string | null;
+    status?: string;
+    expiresAt?: Date | null;
+    metadata?: Record<string, unknown>;
+    replaceMetadata?: boolean;
+    correlationId?: string | null;
+  }) {
+    const current = await this.repo.getFormPublication(input.id);
+    if (!current) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Form publication not found');
+    }
+    if (input.status != null) {
+      const allowed = new Set(['ACTIVE', 'SUSPENDED', 'RETIRED']);
+      if (!allowed.has(input.status)) {
+        throw new DomainError(
+          ErrorCode.VALIDATION_ERROR,
+          'status must be ACTIVE, SUSPENDED, or RETIRED',
+        );
+      }
+    }
+    if (input.publicSlug !== undefined && input.publicSlug !== null) {
+      const slug = input.publicSlug.trim();
+      if (!slug) {
+        throw new DomainError(ErrorCode.VALIDATION_ERROR, 'publicSlug cannot be empty');
+      }
+      const clash = await this.repo.getFormPublicationBySlug(slug);
+      if (clash && clash.id !== input.id) {
+        throw new DomainError(ErrorCode.CONFLICT, `publicSlug already in use: ${slug}`);
+      }
+      input = { ...input, publicSlug: slug };
+    }
+    const correlationId = input.correlationId?.trim() || randomUUID();
+    return withOutbox(this.outbox, async (client, enqueue) => {
+      const updated = await this.repo.updateFormPublication(
+        input.id,
+        {
+          publicSlug: input.publicSlug,
+          status: input.status,
+          expiresAt: input.expiresAt,
+          metadata: input.metadata,
+          replaceMetadata: input.replaceMetadata,
+        },
+        client,
+      );
+      await enqueue(
+        buildAcquisitionOutboxEvent({
+          eventType: AcquisitionEventTypes.FORM_PUBLICATION_UPDATED,
+          aggregateId: updated.id,
+          aggregateType: 'form_publication',
+          correlationId,
+          actorId: input.actorId,
+          payload: {
+            publicSlug: updated.publicSlug,
+            status: updated.status,
+          },
+        }),
+      );
+      await addAuditEvent(
+        this.repo,
+        {
+          aggregateType: 'form_publication',
+          aggregateId: updated.id,
+          action: AcquisitionEventTypes.FORM_PUBLICATION_UPDATED,
+          actorId: input.actorId,
+          beforeState: {
+            publicSlug: current.publicSlug,
+            status: current.status,
+          },
+          afterState: {
+            publicSlug: updated.publicSlug,
+            status: updated.status,
+          },
+          correlationId,
+        },
+        client,
+      );
+      return updated;
+    });
   }
 }
 

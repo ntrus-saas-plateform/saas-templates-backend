@@ -137,6 +137,34 @@ export class GetProfileUseCase {
   }
 }
 
+/** Console: edit get-started metadata (slug, labels, getStartedActivity, …). */
+export class UpdateProfileUseCase {
+  constructor(private readonly profiles: ProfileRepositoryPort) {}
+
+  async execute(input: {
+    id: string;
+    name?: string;
+    description?: string | null;
+    segmentId?: string | null;
+    status?: string;
+    attributesSchema?: Record<string, unknown>;
+    metadata?: Record<string, unknown>;
+    replaceMetadata?: boolean;
+    expectedVersion?: number;
+  }): Promise<BusinessProfileTemplate> {
+    return this.profiles.update(input.id, {
+      name: input.name,
+      description: input.description,
+      segmentId: input.segmentId,
+      status: input.status,
+      attributesSchema: input.attributesSchema,
+      metadata: input.metadata,
+      replaceMetadata: input.replaceMetadata,
+      expectedVersion: input.expectedVersion,
+    });
+  }
+}
+
 export class CreateOperatingModelUseCase {
   constructor(private readonly models: OperatingModelRepositoryPort) {}
 

@@ -2,7 +2,7 @@ import type { Provider } from '@nestjs/common';
 import { APP_CONFIG } from '../../../shared/configuration/configuration.module.js';
 import type { EnvironmentConfig } from '../../../shared/configuration/environment.schema.js';
 import { ADMINISTRATOR_REPOSITORY_PORT } from '../domain/ports/administrator-repository.port.js';
-import { VERTICAL_REPOSITORY_PORT } from '../domain/ports/vertical-repository.port.js';
+import { VERTICAL_REPOSITORY_PORT, type VerticalRepositoryPort } from '../domain/ports/vertical-repository.port.js';
 import { MEMBERSHIP_REPOSITORY_PORT } from '../domain/ports/membership-repository.port.js';
 import { INVITATION_REPOSITORY_PORT } from '../domain/ports/invitation-repository.port.js';
 import { ROLE_REPOSITORY_PORT } from '../domain/ports/role-repository.port.js';
@@ -50,6 +50,7 @@ import {
   GetProductVersionUseCase,
   ListProductVersionsUseCase,
   PublishProductVersionUseCase,
+  TransitionProductVersionUseCase,
   UpdateProductVersionDraftUseCase,
 } from '../application/product/product-version.use-cases.js';
 import {
@@ -66,6 +67,7 @@ import {
   ListOperatingModelsUseCase,
   ListProfilesUseCase,
   ListSegmentsByVerticalUseCase,
+  UpdateProfileUseCase,
   UpdateSegmentUseCase,
 } from '../application/market/market.use-cases.js';
 import {
@@ -147,6 +149,68 @@ import {
   UpsertMarketingChannelUseCase,
 } from '../application/marketing/marketing-orchestration.use-cases.js';
 import { MARKETING_REPOSITORY_PORT } from '../domain/ports/marketing-repository.port.js';
+import {
+  CreateSiteLeadUseCase,
+  DeleteSiteMediaUseCase,
+  DeleteSiteNavItemUseCase,
+  GetPublicSiteBundleUseCase,
+  GetPublicSiteEntityUseCase,
+  GetSitePageUseCase,
+  GetSitePricingCopyUseCase,
+  GetSiteProductUseCase,
+  GetSiteResourceUseCase,
+  GetSiteSettingsUseCase,
+  ListSiteCapabilitiesUseCase,
+  ListSiteIndustriesUseCase,
+  ListSiteLeadsUseCase,
+  ListSiteMediaUseCase,
+  ListSiteNavUseCase,
+  ListSitePagesUseCase,
+  ListSitePlanPresentationsUseCase,
+  ListSiteProductsUseCase,
+  ListSiteResourceCategoriesUseCase,
+  ListSiteResourcesUseCase,
+  ListSiteSegmentsUseCase,
+  ListSiteSolutionsUseCase,
+  PublishSiteEntityUseCase,
+  SeedSiteCmsUseCase,
+  TransitionSiteEntityUseCase,
+  UpdateSiteLeadStatusUseCase,
+  UpsertSiteCapabilityUseCase,
+  UpsertSiteIndustryUseCase,
+  UpsertSiteMediaUseCase,
+  UpsertSiteNavItemUseCase,
+  UpsertSitePageUseCase,
+  UpsertSitePlanPresentationUseCase,
+  UpsertSitePricingCopyUseCase,
+  UpsertSiteProductUseCase,
+  UpsertSiteResourceCategoryUseCase,
+  UpsertSiteResourceUseCase,
+  UpsertSiteSegmentUseCase,
+  UpsertSiteSettingsUseCase,
+  UpsertSiteSolutionUseCase,
+} from '../application/site/site.use-cases.js';
+import { SITE_REPOSITORY_PORT } from '../domain/ports/site-repository.port.js';
+import {
+  CreateSiteNewsletterCampaignUseCase,
+  DeleteSitePartnerUseCase,
+  GetSitePartnerUseCase,
+  ListSiteNewsletterCampaignsUseCase,
+  ListSiteNewsletterSubscribersUseCase,
+  ListSitePartnersUseCase,
+  SendSiteNewsletterCampaignUseCase,
+  StreamSitePublicAssetUseCase,
+  SubscribeSiteNewsletterUseCase,
+  UnsubscribeSiteNewsletterUseCase,
+  UpdateSiteNewsletterSubscriberStatusUseCase,
+  UploadSiteMediaUseCase,
+  UploadSitePartnerLogoUseCase,
+  UpsertSitePartnerUseCase,
+} from '../application/site/site-newsletter-partners.use-cases.js';
+import { SITE_ASSET_STORAGE_PORT } from './site/site-asset-storage.js';
+import { EMAIL_SENDER_PORT } from '../../../core/domain/ports/email-sender.port.js';
+
+
 import { SALES_REPOSITORY_PORT } from '../domain/ports/sales-repository.port.js';
 import { SALES_COMMERCE_REPOSITORY_PORT } from '../domain/ports/sales-commerce-repository.port.js';
 import { SUBSCRIPTION_REPOSITORY_PORT } from '../domain/ports/subscription-repository.port.js';
@@ -229,6 +293,7 @@ import {
   HandshakeProductControlEndpointUseCase,
   HealthCheckProductControlEndpointUseCase,
   ListProductControlResourcesUseCase,
+  PatchProductControlEndpointUseCase,
   QuarantineProductControlEndpointUseCase,
   ReceiveProductControlCallbackUseCase,
   ReconcileProductControlExchangeUseCase,
@@ -242,6 +307,10 @@ import {
   CONTROL_V1_BB_CLIENT_PORT,
   ControlV1BusinessBackendClient,
 } from './product-control/control-v1-business-backend.client.js';
+import {
+  RUNTIME_STATUS_USE_CASE,
+  RuntimeStatusUseCase,
+} from '../application/platform/runtime-status.use-case.js';
 import { createLiveProductControlExecutor } from './product-control/live-product-control.executor.js';
 import { INFRASTRUCTURE_REPOSITORY_PORT } from '../domain/infrastructure-provisioning/infrastructure-repository.port.js';
 import { SECRETS_PROVIDER_PORT } from '../domain/infrastructure-provisioning/secrets-provider.port.js';
@@ -314,6 +383,7 @@ import {
   PublishExperienceProfileUseCase,
   RequestExperienceDeactivateUseCase,
   RequestExperienceProvisionUseCase,
+  UpdateExperienceApplicationUseCase,
 } from '../application/product-experience/experience.use-cases.js';
 import { createLiveExperienceExecutor } from './product-experience/live-experience.executor.js';
 // --- P7.10 Technical readiness & activation ---------------------------------
@@ -419,6 +489,7 @@ import {
   CreateFormVersionUseCase,
   InstantiateProductAcquisitionFormUseCase,
   CreatePlanPresentationUseCase,
+  PublishPlanPresentationUseCase,
   CreateProductContentVersionUseCase,
   CreateProductPresentationUseCase,
   CreateProspectUseCase,
@@ -435,8 +506,10 @@ import {
   GetPublishedFormForProductUseCase,
   ListApplicationsUseCase,
   ListDocumentReferencesUseCase,
+  ListFormPublicationsUseCase,
   ListFormSchemasUseCase,
   ListLeadsUseCase,
+  UpdateFormPublicationUseCase,
   ListPlanPresentationsUseCase,
   ListProductPresentationsUseCase,
   ListProspectsUseCase,
@@ -471,6 +544,10 @@ import {
   PublicCreateCheckoutUseCase,
   PublicSubmitApplicationUseCase,
 } from '../application/acquisition/public-acquire.use-cases.js';
+import {
+  GetPublicEcosystemBundleUseCase,
+  GetPublicGetStartedCatalogUseCase,
+} from '../application/acquisition/public-ecosystem.use-cases.js';
 import {
   REVENUE_OPERATIONS_REPOSITORY_PORT,
   REVENUE_PROJECTION_INPUT_PORT,
@@ -989,10 +1066,14 @@ import {
   CreateCommercialAddonUseCase,
   CreateCommercialMarketUseCase,
   CreateCommercialPlanUseCase,
+  GetCommercialMarketUseCase,
+  TransitionCommercialMarketStatusUseCase,
   CreateIcpUseCase,
   CreatePriceBookUseCase,
   CreatePricingUnitUseCase,
   CreateSolutionPackageUseCase,
+  UpdateCommercialAddonUseCase,
+  UpdateSolutionPackageUseCase,
   EvaluateCommercialPlanReadinessUseCase,
   LinkAddonToPlanUseCase,
   ListAddonsUseCase,
@@ -1051,6 +1132,14 @@ import {
 } from '../application/commercial/commercial-governance.use-cases.js';
 import { PRODUCT_REPOSITORY_PORT } from '../domain/ports/product-repository.port.js';
 import { COMMERCIAL_REPOSITORY_PORT } from '../domain/ports/commercial-repository.port.js';
+import { PRODUCT_MARKET_REPOSITORY_PORT } from '../domain/ports/product-market-repository.port.js';
+import {
+  EvaluateProductMarketReadinessUseCase,
+  ListProductMarketReadinessUseCase,
+  ListProductMarketTargetsUseCase,
+  TransitionProductMarketReadinessUseCase,
+  UpsertProductMarketTargetUseCase,
+} from '../application/product-market/product-market.use-cases.js';
 import { ControlPlaneOutboxTransactionService } from '../../../shared/messaging/control-plane-outbox-transaction.service.js';
 import { PRODUCT_VERSION_REPOSITORY_PORT } from '../domain/ports/product-version-repository.port.js';
 import { SEGMENT_REPOSITORY_PORT } from '../domain/ports/segment-repository.port.js';
@@ -1584,6 +1673,12 @@ export const edgeApplicationProviders: Provider[] = [
     inject: [PRODUCT_REPOSITORY_PORT, PRODUCT_VERSION_REPOSITORY_PORT],
   },
   {
+    provide: TransitionProductVersionUseCase,
+    useFactory: (products, versions) =>
+      new TransitionProductVersionUseCase(products, versions),
+    inject: [PRODUCT_REPOSITORY_PORT, PRODUCT_VERSION_REPOSITORY_PORT],
+  },
+  {
     provide: UpsertCompatibilityUseCase,
     useFactory: (products, compat) => new UpsertCompatibilityUseCase(products, compat),
     inject: [PRODUCT_REPOSITORY_PORT, COMPATIBILITY_REPOSITORY_PORT],
@@ -1626,6 +1721,11 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: GetProfileUseCase,
     useFactory: (profiles) => new GetProfileUseCase(profiles),
+    inject: [PROFILE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpdateProfileUseCase,
+    useFactory: (profiles) => new UpdateProfileUseCase(profiles),
     inject: [PROFILE_REPOSITORY_PORT],
   },
   {
@@ -1773,6 +1873,17 @@ export const edgeApplicationProviders: Provider[] = [
     inject: [COMMERCIAL_REPOSITORY_PORT],
   },
   {
+    provide: GetCommercialMarketUseCase,
+    useFactory: (commercial) => new GetCommercialMarketUseCase(commercial),
+    inject: [COMMERCIAL_REPOSITORY_PORT],
+  },
+  {
+    provide: TransitionCommercialMarketStatusUseCase,
+    useFactory: (commercial) =>
+      new TransitionCommercialMarketStatusUseCase(commercial),
+    inject: [COMMERCIAL_REPOSITORY_PORT],
+  },
+  {
     provide: CreateIcpUseCase,
     useFactory: (commercial, products, verticals, outbox) =>
       new CreateIcpUseCase(commercial, products, verticals, outbox),
@@ -1793,6 +1904,11 @@ export const edgeApplicationProviders: Provider[] = [
     useFactory: (commercial, products) =>
       new CreateSolutionPackageUseCase(commercial, products),
     inject: [COMMERCIAL_REPOSITORY_PORT, PRODUCT_REPOSITORY_PORT],
+  },
+  {
+    provide: UpdateSolutionPackageUseCase,
+    useFactory: (commercial) => new UpdateSolutionPackageUseCase(commercial),
+    inject: [COMMERCIAL_REPOSITORY_PORT],
   },
   {
     provide: ListPackagesUseCase,
@@ -1827,6 +1943,11 @@ export const edgeApplicationProviders: Provider[] = [
     useFactory: (commercial, products) =>
       new CreateCommercialAddonUseCase(commercial, products),
     inject: [COMMERCIAL_REPOSITORY_PORT, PRODUCT_REPOSITORY_PORT],
+  },
+  {
+    provide: UpdateCommercialAddonUseCase,
+    useFactory: (commercial) => new UpdateCommercialAddonUseCase(commercial),
+    inject: [COMMERCIAL_REPOSITORY_PORT],
   },
   {
     provide: ListAddonsUseCase,
@@ -2135,6 +2256,41 @@ export const edgeApplicationProviders: Provider[] = [
     provide: ListMarketAssessmentsUseCase,
     useFactory: (commercial) => new ListMarketAssessmentsUseCase(commercial),
     inject: [COMMERCIAL_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertProductMarketTargetUseCase,
+    useFactory: (pm, products, commercial) =>
+      new UpsertProductMarketTargetUseCase(pm, products, commercial),
+    inject: [
+      PRODUCT_MARKET_REPOSITORY_PORT,
+      PRODUCT_REPOSITORY_PORT,
+      COMMERCIAL_REPOSITORY_PORT,
+    ],
+  },
+  {
+    provide: ListProductMarketTargetsUseCase,
+    useFactory: (pm) => new ListProductMarketTargetsUseCase(pm),
+    inject: [PRODUCT_MARKET_REPOSITORY_PORT],
+  },
+  {
+    provide: EvaluateProductMarketReadinessUseCase,
+    useFactory: (pm, products, commercial) =>
+      new EvaluateProductMarketReadinessUseCase(pm, products, commercial),
+    inject: [
+      PRODUCT_MARKET_REPOSITORY_PORT,
+      PRODUCT_REPOSITORY_PORT,
+      COMMERCIAL_REPOSITORY_PORT,
+    ],
+  },
+  {
+    provide: ListProductMarketReadinessUseCase,
+    useFactory: (pm) => new ListProductMarketReadinessUseCase(pm),
+    inject: [PRODUCT_MARKET_REPOSITORY_PORT],
+  },
+  {
+    provide: TransitionProductMarketReadinessUseCase,
+    useFactory: (pm) => new TransitionProductMarketReadinessUseCase(pm),
+    inject: [PRODUCT_MARKET_REPOSITORY_PORT],
   },
   {
     provide: CreateMarketingStrategyUseCase,
@@ -4251,6 +4407,16 @@ export const edgeApplicationProviders: Provider[] = [
     ],
   },
   {
+    provide: PatchProductControlEndpointUseCase,
+    useFactory: (repo, outbox, audit) =>
+      new PatchProductControlEndpointUseCase(repo, outbox, audit),
+    inject: [
+      PRODUCT_CONTROL_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
+  },
+  {
     provide: ValidateProductControlEndpointUseCase,
     useFactory: (repo, outbox, audit) =>
       new ValidateProductControlEndpointUseCase(repo, outbox, audit),
@@ -4345,6 +4511,15 @@ export const edgeApplicationProviders: Provider[] = [
         allowInsecureHttp: config.EDGE_BB_CONTROL_ALLOW_INSECURE_HTTP,
       }),
     inject: [APP_CONFIG],
+  },
+  {
+    provide: RUNTIME_STATUS_USE_CASE,
+    useFactory: (
+      config: EnvironmentConfig,
+      verticals: VerticalRepositoryPort,
+      db: ControlPlaneDatabaseService,
+    ) => new RuntimeStatusUseCase(config, verticals, db),
+    inject: [APP_CONFIG, VERTICAL_REPOSITORY_PORT, ControlPlaneDatabaseService],
   },
   {
     provide: PRODUCT_CONTROL_LIVE_EXECUTOR,
@@ -5029,6 +5204,16 @@ export const edgeApplicationProviders: Provider[] = [
     provide: CreateExperienceApplicationUseCase,
     useFactory: (repo, outbox, audit) =>
       new CreateExperienceApplicationUseCase(repo, outbox, audit),
+    inject: [
+      EXPERIENCE_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
+  },
+  {
+    provide: UpdateExperienceApplicationUseCase,
+    useFactory: (repo, outbox, audit) =>
+      new UpdateExperienceApplicationUseCase(repo, outbox, audit),
     inject: [
       EXPERIENCE_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6834,6 +7019,16 @@ export const edgeApplicationProviders: Provider[] = [
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
+    provide: PublishPlanPresentationUseCase,
+    useFactory: (repo, commercial, outbox) =>
+      new PublishPlanPresentationUseCase(repo, commercial, outbox),
+    inject: [
+      ACQUISITION_REPOSITORY_PORT,
+      COMMERCIAL_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
+  },
+  {
     provide: ListPlanPresentationsUseCase,
     useFactory: (repo) => new ListPlanPresentationsUseCase(repo),
     inject: [ACQUISITION_REPOSITORY_PORT],
@@ -6857,6 +7052,16 @@ export const edgeApplicationProviders: Provider[] = [
     provide: ListFormSchemasUseCase,
     useFactory: (repo) => new ListFormSchemasUseCase(repo),
     inject: [ACQUISITION_REPOSITORY_PORT],
+  },
+  {
+    provide: ListFormPublicationsUseCase,
+    useFactory: (repo) => new ListFormPublicationsUseCase(repo),
+    inject: [ACQUISITION_REPOSITORY_PORT],
+  },
+  {
+    provide: UpdateFormPublicationUseCase,
+    useFactory: (repo, outbox) => new UpdateFormPublicationUseCase(repo, outbox),
+    inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
     provide: ListApplicationsUseCase,
@@ -6931,6 +7136,27 @@ export const edgeApplicationProviders: Provider[] = [
     provide: ListPublicSegmentPresentationsUseCase,
     useFactory: (repo) => new ListPublicSegmentPresentationsUseCase(repo),
     inject: [ACQUISITION_REPOSITORY_PORT],
+  },
+  {
+    provide: GetPublicEcosystemBundleUseCase,
+    useFactory: (profiles, products, compatibilities, experience) =>
+      new GetPublicEcosystemBundleUseCase(
+        profiles,
+        products,
+        compatibilities,
+        experience,
+      ),
+    inject: [
+      PROFILE_REPOSITORY_PORT,
+      PRODUCT_REPOSITORY_PORT,
+      COMPATIBILITY_REPOSITORY_PORT,
+      EXPERIENCE_REPOSITORY_PORT,
+    ],
+  },
+  {
+    provide: GetPublicGetStartedCatalogUseCase,
+    useFactory: (ecosystem) => new GetPublicGetStartedCatalogUseCase(ecosystem),
+    inject: [GetPublicEcosystemBundleUseCase],
   },
   {
     provide: CreateFormSchemaUseCase,
@@ -7366,5 +7592,270 @@ export const edgeApplicationProviders: Provider[] = [
     provide: GenerateBusinessReportUseCase,
     useFactory: (repo, outbox) => new GenerateBusinessReportUseCase(repo, outbox),
     inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+  },
+  {
+    provide: GetSiteSettingsUseCase,
+    useFactory: (site) => new GetSiteSettingsUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertSiteSettingsUseCase,
+    useFactory: (site) => new UpsertSiteSettingsUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListSiteNavUseCase,
+    useFactory: (site) => new ListSiteNavUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertSiteNavItemUseCase,
+    useFactory: (site) => new UpsertSiteNavItemUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: DeleteSiteNavItemUseCase,
+    useFactory: (site) => new DeleteSiteNavItemUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListSitePagesUseCase,
+    useFactory: (site) => new ListSitePagesUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: GetSitePageUseCase,
+    useFactory: (site) => new GetSitePageUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertSitePageUseCase,
+    useFactory: (site) => new UpsertSitePageUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListSiteProductsUseCase,
+    useFactory: (site) => new ListSiteProductsUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: GetSiteProductUseCase,
+    useFactory: (site) => new GetSiteProductUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertSiteProductUseCase,
+    useFactory: (site) => new UpsertSiteProductUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListSiteIndustriesUseCase,
+    useFactory: (site) => new ListSiteIndustriesUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertSiteIndustryUseCase,
+    useFactory: (site) => new UpsertSiteIndustryUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListSiteSegmentsUseCase,
+    useFactory: (site) => new ListSiteSegmentsUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertSiteSegmentUseCase,
+    useFactory: (site) => new UpsertSiteSegmentUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListSiteSolutionsUseCase,
+    useFactory: (site) => new ListSiteSolutionsUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertSiteSolutionUseCase,
+    useFactory: (site) => new UpsertSiteSolutionUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListSiteCapabilitiesUseCase,
+    useFactory: (site) => new ListSiteCapabilitiesUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertSiteCapabilityUseCase,
+    useFactory: (site) => new UpsertSiteCapabilityUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListSiteResourceCategoriesUseCase,
+    useFactory: (site) => new ListSiteResourceCategoriesUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertSiteResourceCategoryUseCase,
+    useFactory: (site) => new UpsertSiteResourceCategoryUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListSiteResourcesUseCase,
+    useFactory: (site) => new ListSiteResourcesUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: GetSiteResourceUseCase,
+    useFactory: (site) => new GetSiteResourceUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertSiteResourceUseCase,
+    useFactory: (site) => new UpsertSiteResourceUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListSitePlanPresentationsUseCase,
+    useFactory: (site) => new ListSitePlanPresentationsUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertSitePlanPresentationUseCase,
+    useFactory: (site) => new UpsertSitePlanPresentationUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: GetSitePricingCopyUseCase,
+    useFactory: (site) => new GetSitePricingCopyUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertSitePricingCopyUseCase,
+    useFactory: (site) => new UpsertSitePricingCopyUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListSiteMediaUseCase,
+    useFactory: (site) => new ListSiteMediaUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertSiteMediaUseCase,
+    useFactory: (site) => new UpsertSiteMediaUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: DeleteSiteMediaUseCase,
+    useFactory: (site) => new DeleteSiteMediaUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListSiteLeadsUseCase,
+    useFactory: (site) => new ListSiteLeadsUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpdateSiteLeadStatusUseCase,
+    useFactory: (site) => new UpdateSiteLeadStatusUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: CreateSiteLeadUseCase,
+    useFactory: (site) => new CreateSiteLeadUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: TransitionSiteEntityUseCase,
+    useFactory: (site) => new TransitionSiteEntityUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: SeedSiteCmsUseCase,
+    useFactory: (site) => new SeedSiteCmsUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: GetPublicSiteBundleUseCase,
+    useFactory: (site) => new GetPublicSiteBundleUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: GetPublicSiteEntityUseCase,
+    useFactory: (site) => new GetPublicSiteEntityUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: PublishSiteEntityUseCase,
+    useFactory: (transition) => new PublishSiteEntityUseCase(transition),
+    inject: [TransitionSiteEntityUseCase],
+  },
+  {
+    provide: SubscribeSiteNewsletterUseCase,
+    useFactory: (site, email, config) => new SubscribeSiteNewsletterUseCase(site, email, config),
+    inject: [SITE_REPOSITORY_PORT, EMAIL_SENDER_PORT, APP_CONFIG],
+  },
+  {
+    provide: UnsubscribeSiteNewsletterUseCase,
+    useFactory: (site) => new UnsubscribeSiteNewsletterUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListSiteNewsletterSubscribersUseCase,
+    useFactory: (site) => new ListSiteNewsletterSubscribersUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpdateSiteNewsletterSubscriberStatusUseCase,
+    useFactory: (site) => new UpdateSiteNewsletterSubscriberStatusUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListSiteNewsletterCampaignsUseCase,
+    useFactory: (site) => new ListSiteNewsletterCampaignsUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: CreateSiteNewsletterCampaignUseCase,
+    useFactory: (site) => new CreateSiteNewsletterCampaignUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: SendSiteNewsletterCampaignUseCase,
+    useFactory: (site, email, config) => new SendSiteNewsletterCampaignUseCase(site, email, config),
+    inject: [SITE_REPOSITORY_PORT, EMAIL_SENDER_PORT, APP_CONFIG],
+  },
+  {
+    provide: ListSitePartnersUseCase,
+    useFactory: (site) => new ListSitePartnersUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: GetSitePartnerUseCase,
+    useFactory: (site) => new GetSitePartnerUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertSitePartnerUseCase,
+    useFactory: (site) => new UpsertSitePartnerUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: DeleteSitePartnerUseCase,
+    useFactory: (site) => new DeleteSitePartnerUseCase(site),
+    inject: [SITE_REPOSITORY_PORT],
+  },
+  {
+    provide: UploadSiteMediaUseCase,
+    useFactory: (site, assets) => new UploadSiteMediaUseCase(site, assets),
+    inject: [SITE_REPOSITORY_PORT, SITE_ASSET_STORAGE_PORT],
+  },
+  {
+    provide: UploadSitePartnerLogoUseCase,
+    useFactory: (site, assets) => new UploadSitePartnerLogoUseCase(site, assets),
+    inject: [SITE_REPOSITORY_PORT, SITE_ASSET_STORAGE_PORT],
+  },
+  {
+    provide: StreamSitePublicAssetUseCase,
+    useFactory: (assets) => new StreamSitePublicAssetUseCase(assets),
+    inject: [SITE_ASSET_STORAGE_PORT],
   },
 ];
