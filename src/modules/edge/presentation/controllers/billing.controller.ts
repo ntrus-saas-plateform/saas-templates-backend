@@ -207,8 +207,8 @@ export class EdgeBillingController {
 
   @Get('accounts')
   @RequireEdgePermissions('platform:billing:accounts:read')
-  listAccounts() {
-    return this.listAccountsUseCase.execute();
+  listAccounts(@Query('verticalId') verticalId?: string) {
+    return this.listAccountsUseCase.execute({ verticalId });
   }
 
   @Get('accounts/:id')
@@ -493,8 +493,9 @@ export class EdgeBillingController {
   listCreditNotesHandler(
     @Query('billingAccountId') billingAccountId?: string,
     @Query('invoiceId') invoiceId?: string,
+    @Query('verticalId') verticalId?: string,
   ) {
-    return this.listCreditNotes.execute({ billingAccountId, invoiceId });
+    return this.listCreditNotes.execute({ billingAccountId, invoiceId, verticalId });
   }
 
   @Get('tax/jurisdictions')
@@ -508,11 +509,13 @@ export class EdgeBillingController {
   listPayments(
     @Query('billingAccountId') billingAccountId?: string,
     @Query('status') status?: string,
+    @Query('verticalId') verticalId?: string,
     @Query('limit') limit?: string,
   ) {
     return this.listPaymentIntents.execute({
       billingAccountId,
       status,
+      verticalId,
       limit: limit ? Number(limit) : undefined,
     });
   }
@@ -588,8 +591,9 @@ export class EdgeBillingController {
   listCollectionsHandler(
     @Query('billingAccountId') billingAccountId?: string,
     @Query('status') status?: string,
+    @Query('verticalId') verticalId?: string,
   ) {
-    return this.listCollections.execute({ billingAccountId, status });
+    return this.listCollections.execute({ billingAccountId, status, verticalId });
   }
 
   @Get('collections/:id')
@@ -789,8 +793,9 @@ export class EdgeBillingController {
   listDisputesHandler(
     @Query('billingAccountId') billingAccountId?: string,
     @Query('status') status?: string,
+    @Query('verticalId') verticalId?: string,
   ) {
-    return this.listDisputes.execute({ billingAccountId, status });
+    return this.listDisputes.execute({ billingAccountId, status, verticalId });
   }
 
   @Patch('disputes/:id')

@@ -415,7 +415,11 @@ export interface BillingRepositoryPort {
     createdBy?: string | null;
   }): Promise<BillingAccount>;
 
-  listBillingAccounts(input?: { commercialAccountId?: string; limit?: number }): Promise<BillingAccount[]>;
+  listBillingAccounts(input?: {
+    commercialAccountId?: string;
+    verticalId?: string;
+    limit?: number;
+  }): Promise<BillingAccount[]>;
   getBillingAccount(id: string): Promise<BillingAccount | null>;
   findBillingAccountByCommercial(commercialAccountId: string): Promise<BillingAccount | null>;
   updateBillingAccount(
@@ -661,13 +665,18 @@ export interface BillingRepositoryPort {
     snapshot?: Record<string, unknown>;
     status?: string;
   }): Promise<CreditNote>;
-  listCreditNotes(input?: { billingAccountId?: string; invoiceId?: string }): Promise<CreditNote[]>;
+  listCreditNotes(input?: {
+    billingAccountId?: string;
+    invoiceId?: string;
+    verticalId?: string;
+  }): Promise<CreditNote[]>;
   issueCreditNote(id: string): Promise<CreditNote>;
 
   // --- Collections ---
   listCollectionCases(input?: {
     billingAccountId?: string;
     status?: string;
+    verticalId?: string;
     limit?: number;
   }): Promise<CollectionCase[]>;
   getCollectionCase(id: string): Promise<CollectionCase | null>;
@@ -767,7 +776,11 @@ export interface BillingRepositoryPort {
     currency: string;
     dueAt?: Date | null;
   }): Promise<BillingDispute>;
-  listDisputes(input?: { billingAccountId?: string; status?: string }): Promise<BillingDispute[]>;
+  listDisputes(input?: {
+    billingAccountId?: string;
+    status?: string;
+    verticalId?: string;
+  }): Promise<BillingDispute[]>;
   updateDisputeStatus(id: string, status: string, resolution?: Record<string, unknown>): Promise<BillingDispute>;
 
   listFxRates(baseCurrency?: string): Promise<FxRate[]>;
@@ -782,6 +795,7 @@ export interface BillingRepositoryPort {
   listPaymentIntents(input?: {
     billingAccountId?: string;
     status?: string;
+    verticalId?: string;
     limit?: number;
   }): Promise<PaymentIntent[]>;
   listRefunds(input?: { paymentIntentId?: string; limit?: number }): Promise<Refund[]>;

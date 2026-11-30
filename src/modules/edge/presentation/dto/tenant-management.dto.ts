@@ -608,6 +608,14 @@ export class GovernanceListQueryDto {
   @IsUUID()
   tenantRegistryId?: string;
 
+  @ApiPropertyOptional({
+    description:
+      'Vertical/Product Workspace scope — tenants whose product belongs to this vertical',
+  })
+  @IsOptional()
+  @IsUUID()
+  verticalId?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

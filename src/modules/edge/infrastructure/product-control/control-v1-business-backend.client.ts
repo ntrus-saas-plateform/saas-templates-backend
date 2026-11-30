@@ -62,6 +62,11 @@ export class ControlV1BusinessBackendClient {
     return this.request('GET', `/control/v1/tenants/${id}/state`);
   }
 
+  /** Live probe — BB self-reported health (`/control/v1/health`, ADR-054). */
+  async health(): Promise<ControlV1BbHttpResult> {
+    return this.request('GET', '/control/v1/health');
+  }
+
   /**
    * RGOM-E7 — push entitlement projection to BB.
    * Body: { entitlement_version, entitlements, grants? }

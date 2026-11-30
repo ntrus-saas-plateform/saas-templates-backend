@@ -28,6 +28,7 @@ import {
   GetProductVersionUseCase,
   ListProductVersionsUseCase,
   PublishProductVersionUseCase,
+  TransitionProductVersionUseCase,
   UpdateProductVersionDraftUseCase,
 } from '../../application/product/product-version.use-cases.js';
 import {
@@ -48,7 +49,10 @@ import {
   CommercialAvailability,
   ProductLifecycleStatus,
 } from '../../domain/product/product.entity.js';
-import { ProductReleaseType } from '../../domain/product/product-version.entity.js';
+import {
+  ProductReleaseType,
+  ProductVersionStatus,
+} from '../../domain/product/product-version.entity.js';
 import {
   CompatibilityStatus,
   CompatibilityTargetType,
@@ -74,6 +78,7 @@ export class EdgeProductsController {
     private readonly getVersion: GetProductVersionUseCase,
     private readonly listVersions: ListProductVersionsUseCase,
     private readonly publishVersion: PublishProductVersionUseCase,
+    private readonly transitionVersion: TransitionProductVersionUseCase,
     private readonly upsertCompatibility: UpsertCompatibilityUseCase,
     private readonly listCompatibilities: ListCompatibilitiesByProductUseCase,
     private readonly upsertCapabilityMapping: UpsertProductCapabilityMappingUseCase,
@@ -243,6 +248,25 @@ export class EdgeProductsController {
         id: versionId,
         scopeVerticalId: ctx.verticalId,
         ...body,
+      }),
+    };
+  }
+
+  @Post(':id/versions/:versionId/transition')
+  @RequireEdgePermissions('platform:products:update', 'platform:products:lifecycle')
+  async transitionProductVersion(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('versionId', ParseUUIDPipe) versionId: string,
+    @Body() body: { toStatus: ProductVersionStatus | string },
+  ) {
+    const ctx = this.edgeContext.getOrThrow();
+    return {
+      data: await this.transitionVersion.execute({
+        productId: id,
+        versionId,
+        toStatus: body.toStatus,
+        actorId: ctx.administratorId!,
+        scopeVerticalId: ctx.verticalId,
       }),
     };
   }

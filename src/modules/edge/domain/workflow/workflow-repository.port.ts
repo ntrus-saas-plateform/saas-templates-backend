@@ -24,6 +24,17 @@ export interface WorkflowListFilter {
   offset?: number;
   status?: string;
   q?: string;
+  /** Dual-mode workspace scope via product → vertical */
+  verticalId?: string;
+  productId?: string;
+  /** Human-task assignee filter (exact match) */
+  assignee?: string;
+  /** When true, only tasks with null assignee */
+  unassignedOnly?: boolean;
+  /** ISO timestamp — instances/tasks created at or after */
+  createdAfter?: string;
+  /** ISO timestamp — human tasks due at or before (overdue window) */
+  dueBefore?: string;
 }
 
 export interface ClaimStepResult {

@@ -1074,6 +1074,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
 
   async listExceptions(filter: {
     tenantRegistryId?: string;
+    verticalId?: string;
     status?: string;
     limit?: number;
     offset?: number;
@@ -1085,6 +1086,17 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     if (filter.tenantRegistryId) {
       params.push(filter.tenantRegistryId);
       where.push(`tenant_registry_id = $${params.length}`);
+    }
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(
+        `tenant_registry_id IN (
+           SELECT t.id FROM edge_p8_tenants t
+           WHERE t.product_id IN (
+             SELECT id FROM edge_products WHERE vertical_id = $${params.length}
+           )
+         )`,
+      );
     }
     if (filter.status) {
       params.push(filter.status);

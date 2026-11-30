@@ -378,8 +378,12 @@ export class GetCoordinationUseCase {
 
 export class ListPendingApprovalsUseCase {
   constructor(private readonly subscriptions: SubscriptionRepositoryPort) {}
-  execute(opts?: { limit?: number }) {
-    return this.subscriptions.listApprovals({ status: 'PENDING', limit: opts?.limit });
+  execute(opts?: { limit?: number; verticalId?: string }) {
+    return this.subscriptions.listApprovals({
+      status: 'PENDING',
+      limit: opts?.limit,
+      verticalId: opts?.verticalId,
+    });
   }
 }
 

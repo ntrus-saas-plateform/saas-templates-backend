@@ -32,11 +32,26 @@ export class OperationsListQueryDto {
   @IsUUID()
   serviceId?: string;
 
+  @ApiPropertyOptional({
+    description: 'Workspace switch scope — filter rows whose service belongs to this vertical',
+  })
+  @IsOptional()
+  @IsUUID()
+  verticalId?: string;
+
   @ApiPropertyOptional({ description: 'Filter incidents by major flag (1/0/true/false)' })
   @IsOptional()
   @Transform(({ value }) => toOptionalBoolean(value))
   @IsBoolean()
   isMajor?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'When true, only operational tasks with assigned_team set',
+  })
+  @IsOptional()
+  @Transform(({ value }) => toOptionalBoolean(value))
+  @IsBoolean()
+  teamOnly?: boolean;
 
   @ApiPropertyOptional({ default: 50 })
   @IsOptional()
@@ -852,6 +867,13 @@ export class CreateExceptionDto {
   @IsOptional()
   @IsString()
   compensatingControls?: string;
+
+  @ApiPropertyOptional({
+    description: 'Vertical/Product Workspace scope (omit for platform-wide)',
+  })
+  @IsOptional()
+  @IsUUID()
+  verticalId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

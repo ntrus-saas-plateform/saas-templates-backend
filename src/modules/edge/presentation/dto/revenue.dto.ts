@@ -961,6 +961,13 @@ export class CreateBusinessAlertPolicyDto {
   @IsUUID()
   businessUnitId?: string;
 
+  @ApiPropertyOptional({
+    description: 'Scope policy to a vertical — omit for platform-wide (dual-mode)',
+  })
+  @IsOptional()
+  @IsUUID()
+  verticalId?: string;
+
   @ApiPropertyOptional({ enum: ['GT', 'GTE', 'LT', 'LTE', 'EQ'], default: 'GT' })
   @IsOptional()
   @IsString()
@@ -1000,6 +1007,13 @@ export class EvaluateBusinessAlertDto {
   @IsOptional()
   @IsString()
   title?: string;
+
+  @ApiPropertyOptional({
+    description: 'Override vertical scope on created alert — defaults to policy.verticalId',
+  })
+  @IsOptional()
+  @IsUUID()
+  verticalId?: string;
 }
 
 export class CreateRevenueTargetDto {
@@ -1103,6 +1117,13 @@ export class GenerateBusinessReportDto {
   @IsOptional()
   @IsUUID()
   businessUnitId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Scope report to a vertical — omit for platform-wide (dual-mode)',
+  })
+  @IsOptional()
+  @IsUUID()
+  verticalId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

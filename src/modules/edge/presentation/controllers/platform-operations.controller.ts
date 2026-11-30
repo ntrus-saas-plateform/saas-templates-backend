@@ -359,6 +359,7 @@ export class EdgePlatformOperationsController {
     return this.listIncidents.execute({
       status: query.status,
       serviceId: query.serviceId,
+      verticalId: query.verticalId,
       isMajor: query.isMajor,
       limit: query.limit,
       offset: query.offset,
@@ -372,6 +373,7 @@ export class EdgePlatformOperationsController {
     return this.listIncidents.execute({
       status: query.status,
       serviceId: query.serviceId,
+      verticalId: query.verticalId,
       isMajor: true,
       limit: query.limit,
       offset: query.offset,
@@ -792,6 +794,7 @@ export class EdgePlatformOperationsController {
       justification: body.justification,
       expiresAt: new Date(body.expiresAt),
       compensatingControls: body.compensatingControls,
+      verticalId: body.verticalId,
       correlationId: body.correlationId,
     });
   }

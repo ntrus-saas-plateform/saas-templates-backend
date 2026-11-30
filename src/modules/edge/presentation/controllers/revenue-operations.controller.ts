@@ -448,7 +448,9 @@ export class EdgeRevenueOperationsController {
 
   @Get('edge/business/alerts')
   @RequireEdgePermissions('platform:business:read')
-  @ApiOperation({ summary: 'List business alerts' })
+  @ApiOperation({
+    summary: 'List business alerts (dual-mode: verticalId scopes, omit = platform-wide)',
+  })
   listBusinessAlerts(@Query() query: RevenueListQueryDto) {
     return this.listAlerts.execute(query);
   }
@@ -498,7 +500,9 @@ export class EdgeRevenueOperationsController {
 
   @Get('edge/business/reports')
   @RequireEdgePermissions('platform:business:read')
-  @ApiOperation({ summary: 'List business reports' })
+  @ApiOperation({
+    summary: 'List business reports (dual-mode: verticalId scopes, omit = platform-wide)',
+  })
   listBusinessReports(@Query() query: RevenueListQueryDto) {
     return this.listReports.execute(query);
   }

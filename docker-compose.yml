@@ -94,9 +94,10 @@ services:
     command: start-dev --import-realm
     environment:
       KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://postgres:5432/platform_control
-      KC_DB_USERNAME: platform
-      KC_DB_PASSWORD: platform
+      # Host PostgreSQL (local install) — not the Docker postgres service
+      KC_DB_URL: jdbc:postgresql://host.docker.internal:5432/keycloak
+      KC_DB_USERNAME: ntrushub
+      KC_DB_PASSWORD: ntrus0707
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: admin
       KC_FEATURES: organization
@@ -104,9 +105,8 @@ services:
       - '8080:8080'
     volumes:
       - ./docker/keycloak:/opt/keycloak/data/import
-    depends_on:
-      postgres:
-        condition: service_healthy
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
 
   platform:
     build:

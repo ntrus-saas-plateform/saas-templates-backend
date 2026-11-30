@@ -1748,6 +1748,7 @@ export class ListExceptionsUseCase {
 
   async execute(filter: {
     tenantRegistryId?: string;
+    verticalId?: string;
     status?: string;
     limit?: number;
     offset?: number;

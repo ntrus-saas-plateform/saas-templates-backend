@@ -515,11 +515,25 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
       params.push(filter.workflowType);
       where.push(`workflow_type = $${params.length}`);
     }
+    if (filter.productId) {
+      params.push(filter.productId);
+      where.push(`product_id = $${params.length}`);
+    }
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(
+        `product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length})`,
+      );
+    }
     if (filter.q) {
       params.push(`%${filter.q}%`);
       where.push(
         `(idempotency_key ILIKE $${params.length} OR business_reference ILIKE $${params.length})`,
       );
+    }
+    if (filter.createdAfter) {
+      params.push(filter.createdAfter);
+      where.push(`created_at >= $${params.length}::timestamptz`);
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const totalRows = await this.q(
@@ -1061,6 +1075,32 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
     if (filter.workflowId) {
       params.push(filter.workflowId);
       where.push(`workflow_id = $${params.length}`);
+    }
+    if (filter.assignee) {
+      params.push(filter.assignee);
+      where.push(`assignee = $${params.length}`);
+    }
+    if (filter.unassignedOnly) {
+      where.push(`assignee IS NULL`);
+    }
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(
+        `workflow_id IN (
+           SELECT id FROM edge_p7_workflow_instances
+           WHERE product_id IN (
+             SELECT id FROM edge_products WHERE vertical_id = $${params.length}
+           )
+         )`,
+      );
+    }
+    if (filter.createdAfter) {
+      params.push(filter.createdAfter);
+      where.push(`created_at >= $${params.length}::timestamptz`);
+    }
+    if (filter.dueBefore) {
+      params.push(filter.dueBefore);
+      where.push(`due_at IS NOT NULL AND due_at <= $${params.length}::timestamptz`);
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const totalRows = await this.q(

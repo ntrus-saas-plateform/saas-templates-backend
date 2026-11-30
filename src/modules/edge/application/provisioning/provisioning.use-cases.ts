@@ -614,8 +614,8 @@ export class GetProvisioningRequestHistoryUseCase {
 
 export class GetProvisioningRequestStatsUseCase {
   constructor(private readonly repo: ProvisioningRepositoryPort) {}
-  execute() {
-    return this.repo.getRequestStats();
+  execute(opts?: { verticalId?: string }) {
+    return this.repo.getRequestStats(opts);
   }
 }
 

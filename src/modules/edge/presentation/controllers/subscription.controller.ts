@@ -11,7 +11,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   EdgeRoute,
   RequireEdgePermissions,
@@ -185,8 +185,17 @@ export class EdgeSubscriptionController {
 
   @Get('approvals')
   @RequireEdgePermissions('platform:subscriptions:manage_approvals')
-  approvals(@Query('limit') limit?: string) {
-    return this.pendingApprovals.execute({ limit: limit ? Number(limit) : undefined });
+  @ApiOperation({
+    summary: 'List pending subscription approvals (dual-mode: verticalId scopes)',
+  })
+  approvals(
+    @Query('limit') limit?: string,
+    @Query('verticalId') verticalId?: string,
+  ) {
+    return this.pendingApprovals.execute({
+      limit: limit ? Number(limit) : undefined,
+      verticalId,
+    });
   }
 
   @Post('scheduled-changes/process-due')
@@ -217,8 +226,9 @@ export class EdgeSubscriptionController {
     @Query('accountId') accountId?: string,
     @Query('subscriptionId') subscriptionId?: string,
     @Query('status') status?: string,
+    @Query('verticalId') verticalId?: string,
   ) {
-    return this.listTrials.execute({ accountId, subscriptionId, status });
+    return this.listTrials.execute({ accountId, subscriptionId, status, verticalId });
   }
 
   @Post('trials')

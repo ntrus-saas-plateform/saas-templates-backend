@@ -465,6 +465,7 @@ export class PgSalesRepository implements SalesRepositoryPort {
     status?: string;
     q?: string;
     ownerAdministratorId?: string;
+    unassignedOnly?: boolean;
     verticalId?: string;
     limit?: number;
     offset?: number;
@@ -477,7 +478,9 @@ export class PgSalesRepository implements SalesRepositoryPort {
       params.push(opts.status);
       where.push(`status = $${params.length}`);
     }
-    if (opts?.ownerAdministratorId) {
+    if (opts?.unassignedOnly) {
+      where.push(`owner_administrator_id IS NULL`);
+    } else if (opts?.ownerAdministratorId) {
       params.push(opts.ownerAdministratorId);
       where.push(`owner_administrator_id = $${params.length}`);
     }
@@ -513,11 +516,13 @@ export class PgSalesRepository implements SalesRepositoryPort {
     phoneNormalized?: string | null;
     country?: string | null;
     excludeAccountId?: string | null;
+    verticalId?: string | null;
   }): Promise<DuplicateAccountCandidate[]> {
     const rows = await this.q(
       `SELECT * FROM edge_sales_commercial_accounts
        WHERE status <> 'MERGED'
          AND ($5::uuid IS NULL OR id <> $5)
+         AND ($7::uuid IS NULL OR vertical_id = $7)
          AND (
            ($1 <> '' AND name_normalized = $1)
            OR ($2 IS NOT NULL AND legal_identifier = $2 AND ($3 IS NULL OR country = $3 OR country IS NULL))
@@ -532,6 +537,7 @@ export class PgSalesRepository implements SalesRepositoryPort {
         input.emailDomainNormalized ?? null,
         input.excludeAccountId ?? null,
         input.phoneNormalized ?? null,
+        input.verticalId ?? null,
       ],
     );
     return rows.map((r) => {

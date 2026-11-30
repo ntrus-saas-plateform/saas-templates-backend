@@ -98,6 +98,28 @@ export interface ProductControlRepositoryPort {
     client?: unknown,
   ): Promise<ProductControlEndpointRecord>;
 
+  /**
+   * Optimistic-lock configuration patch. Only the provided fields are written;
+   * `version` must equal `expectedVersion` or the write conflicts.
+   */
+  patchEndpoint(
+    id: string,
+    expectedVersion: number,
+    patch: Partial<
+      Pick<
+        ProductControlEndpointRecord,
+        | 'baseUrl'
+        | 'contractVersion'
+        | 'authProfile'
+        | 'credentialRef'
+        | 'allowedScopes'
+        | 'metadata'
+        | 'updatedBy'
+      >
+    >,
+    client?: unknown,
+  ): Promise<ProductControlEndpointRecord>;
+
   insertNegotiatedContract(
     row: Omit<NegotiatedContractRecord, 'id' | 'createdAt' | 'updatedAt'> & {
       id?: string;

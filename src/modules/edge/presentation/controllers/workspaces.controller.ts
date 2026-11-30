@@ -19,6 +19,14 @@ import {
   SwitchWorkspaceUseCase,
 } from '../../application/workspace/workspace.use-cases.js';
 
+/**
+ * Workspace session lifecycle API (list / switch / bootstrap / active / renew / revoke).
+ *
+ * Intentionally does NOT use EdgeOptionalWorkspaceGuard:
+ * - switch/bootstrap establish the session; they must not require an existing one.
+ * - active/renew use EdgeWorkspaceGuard (required session) on those handlers.
+ * - Optional enrichment would be redundant or misleading on this control-plane.
+ */
 @ApiTags('edge-workspaces')
 @ApiBearerAuth()
 @EdgeRoute()
@@ -100,8 +108,13 @@ export class EdgeWorkspacesController {
     };
   }
 
+  /**
+   * Leave / revoke the caller's own workspace session.
+   * `workspace:switch` is enough to exit to Global Console (UX-01 dual mode).
+   * Elevated `security:sessions:revoke` remains accepted for security operators.
+   */
   @Post('revoke')
-  @RequireEdgePermissions('security:sessions:revoke')
+  @RequireEdgePermissions('workspace:switch', 'security:sessions:revoke')
   async revokeSession(
     @Headers('x-edge-workspace-session') workspaceToken?: string,
     @Headers('x-workspace-session') fallbackToken?: string,
@@ -112,7 +125,7 @@ export class EdgeWorkspacesController {
       data: await this.revoke.execute({
         administratorId: ctx.administratorId!,
         workspaceToken: workspaceToken ?? fallbackToken ?? '',
-        reason: body?.reason,
+        reason: body?.reason ?? 'exit-to-platform',
       }),
     };
   }

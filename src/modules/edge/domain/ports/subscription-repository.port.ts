@@ -480,6 +480,7 @@ export interface SubscriptionRepositoryPort {
     accountId?: string;
     subscriptionId?: string;
     status?: string;
+    verticalId?: string;
     limit?: number;
   }): Promise<Trial[]>;
 
@@ -605,6 +606,8 @@ export interface SubscriptionRepositoryPort {
     subscriptionId?: string;
     changeRequestId?: string;
     status?: string;
+    /** Dual-mode: approvals for subscriptions of this vertical */
+    verticalId?: string;
     limit?: number;
   }): Promise<SubscriptionApproval[]>;
 

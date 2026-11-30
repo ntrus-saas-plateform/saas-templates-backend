@@ -413,6 +413,59 @@ export class PgProductControlRepository implements ProductControlRepositoryPort 
     return this.mapEndpoint(rows[0]);
   }
 
+  async patchEndpoint(
+    id: string,
+    expectedVersion: number,
+    patch: Partial<
+      Pick<
+        ProductControlEndpointRecord,
+        | 'baseUrl'
+        | 'contractVersion'
+        | 'authProfile'
+        | 'credentialRef'
+        | 'allowedScopes'
+        | 'metadata'
+        | 'updatedBy'
+      >
+    >,
+    client?: unknown,
+  ) {
+    const rows = await this.q(
+      `UPDATE edge_p7_product_control_endpoints SET
+         base_url = COALESCE($2, base_url),
+         contract_version = COALESCE($3, contract_version),
+         auth_profile = COALESCE($4, auth_profile),
+         credential_ref = COALESCE($5, credential_ref),
+         allowed_scopes = COALESCE($6::jsonb, allowed_scopes),
+         metadata = COALESCE($7::jsonb, metadata),
+         updated_by = COALESCE($8, updated_by),
+         version = version + 1,
+         updated_at = NOW()
+       WHERE id = $1 AND version = $9
+       RETURNING *`,
+      [
+        id,
+        patch.baseUrl ?? null,
+        patch.contractVersion ?? null,
+        patch.authProfile ?? null,
+        patch.credentialRef ?? null,
+        patch.allowedScopes ? JSON.stringify(patch.allowedScopes) : null,
+        patch.metadata ? JSON.stringify(patch.metadata) : null,
+        patch.updatedBy ?? null,
+        expectedVersion,
+      ],
+      client,
+    );
+    if (!rows[0]) {
+      throw new DomainError(
+        ErrorCode.CONFLICT,
+        'Product Control endpoint version conflict',
+        [{ id, expectedVersion }],
+      );
+    }
+    return this.mapEndpoint(rows[0]);
+  }
+
   async insertNegotiatedContract(
     row: Omit<NegotiatedContractRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
     client?: unknown,

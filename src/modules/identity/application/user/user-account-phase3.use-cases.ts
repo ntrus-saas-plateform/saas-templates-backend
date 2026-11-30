@@ -15,7 +15,7 @@ import {
   guessDevice,
   guessOs,
 } from '../../../../shared/http/user-agent.js';
-import { buildPersonalApiTokenPlaintext } from '../../../../shared/auth/pat-validation.service.js';
+import { buildPersonalApiTokenPlaintext } from '../../domain/user/personal-api-token.js';
 
 export class ListMyLoginHistoryUseCase
   implements

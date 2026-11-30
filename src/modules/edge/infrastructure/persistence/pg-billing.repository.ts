@@ -161,20 +161,29 @@ export class PgBillingRepository implements BillingRepositoryPort {
 
   async listBillingAccounts(input?: {
     commercialAccountId?: string;
+    verticalId?: string;
     limit?: number;
   }): Promise<BillingAccount[]> {
     const limit = input?.limit ?? 50;
+    const clauses: string[] = [];
+    const params: unknown[] = [];
     if (input?.commercialAccountId) {
-      const rows = await this.q<Record<string, unknown>>(
-        `SELECT * FROM edge_billing_accounts WHERE commercial_account_id = $1
-         ORDER BY created_at DESC LIMIT $2`,
-        [input.commercialAccountId, limit],
-      );
-      return rows.map((r) => this.mapAccount(r));
+      params.push(input.commercialAccountId);
+      clauses.push(`commercial_account_id = $${params.length}`);
     }
+    if (input?.verticalId) {
+      params.push(input.verticalId);
+      clauses.push(
+        `commercial_account_id IN (
+           SELECT id FROM edge_sales_commercial_accounts WHERE vertical_id = $${params.length}
+         )`,
+      );
+    }
+    params.push(limit);
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const rows = await this.q<Record<string, unknown>>(
-      `SELECT * FROM edge_billing_accounts ORDER BY created_at DESC LIMIT $1`,
-      [limit],
+      `SELECT * FROM edge_billing_accounts ${where} ORDER BY created_at DESC LIMIT $${params.length}`,
+      params,
     );
     return rows.map((r) => this.mapAccount(r));
   }
@@ -1500,6 +1509,7 @@ export class PgBillingRepository implements BillingRepositoryPort {
   async listCreditNotes(input?: {
     billingAccountId?: string;
     invoiceId?: string;
+    verticalId?: string;
   }): Promise<CreditNote[]> {
     const clauses: string[] = [];
     const params: unknown[] = [];
@@ -1510,6 +1520,17 @@ export class PgBillingRepository implements BillingRepositoryPort {
     if (input?.invoiceId) {
       params.push(input.invoiceId);
       clauses.push(`invoice_id = $${params.length}`);
+    }
+    if (input?.verticalId) {
+      params.push(input.verticalId);
+      clauses.push(
+        `billing_account_id IN (
+           SELECT id FROM edge_billing_accounts
+           WHERE commercial_account_id IN (
+             SELECT id FROM edge_sales_commercial_accounts WHERE vertical_id = $${params.length}
+           )
+         )`,
+      );
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const rows = await this.q<Record<string, unknown>>(
@@ -1532,6 +1553,7 @@ export class PgBillingRepository implements BillingRepositoryPort {
   async listCollectionCases(input?: {
     billingAccountId?: string;
     status?: string;
+    verticalId?: string;
     limit?: number;
   }): Promise<CollectionCase[]> {
     const clauses: string[] = [];
@@ -1543,6 +1565,17 @@ export class PgBillingRepository implements BillingRepositoryPort {
     if (input?.status) {
       params.push(input.status);
       clauses.push(`status = $${params.length}`);
+    }
+    if (input?.verticalId) {
+      params.push(input.verticalId);
+      clauses.push(
+        `billing_account_id IN (
+           SELECT id FROM edge_billing_accounts
+           WHERE commercial_account_id IN (
+             SELECT id FROM edge_sales_commercial_accounts WHERE vertical_id = $${params.length}
+           )
+         )`,
+      );
     }
     params.push(input?.limit ?? 100);
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
@@ -1936,6 +1969,7 @@ export class PgBillingRepository implements BillingRepositoryPort {
   async listDisputes(input?: {
     billingAccountId?: string;
     status?: string;
+    verticalId?: string;
   }): Promise<BillingDispute[]> {
     const clauses: string[] = [];
     const params: unknown[] = [];
@@ -1946,6 +1980,17 @@ export class PgBillingRepository implements BillingRepositoryPort {
     if (input?.status) {
       params.push(input.status);
       clauses.push(`status = $${params.length}`);
+    }
+    if (input?.verticalId) {
+      params.push(input.verticalId);
+      clauses.push(
+        `billing_account_id IN (
+           SELECT id FROM edge_billing_accounts
+           WHERE commercial_account_id IN (
+             SELECT id FROM edge_sales_commercial_accounts WHERE vertical_id = $${params.length}
+           )
+         )`,
+      );
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const rows = await this.q<Record<string, unknown>>(
@@ -2019,6 +2064,7 @@ export class PgBillingRepository implements BillingRepositoryPort {
   async listPaymentIntents(input?: {
     billingAccountId?: string;
     status?: string;
+    verticalId?: string;
     limit?: number;
   }): Promise<PaymentIntent[]> {
     const clauses: string[] = [];
@@ -2030,6 +2076,17 @@ export class PgBillingRepository implements BillingRepositoryPort {
     if (input?.status) {
       params.push(input.status);
       clauses.push(`status = $${params.length}`);
+    }
+    if (input?.verticalId) {
+      params.push(input.verticalId);
+      clauses.push(
+        `billing_account_id IN (
+           SELECT id FROM edge_billing_accounts
+           WHERE commercial_account_id IN (
+             SELECT id FROM edge_sales_commercial_accounts WHERE vertical_id = $${params.length}
+           )
+         )`,
+      );
     }
     params.push(input?.limit ?? 100);
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';

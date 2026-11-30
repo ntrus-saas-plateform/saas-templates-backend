@@ -28,10 +28,12 @@ import { EdgeMetricsService } from '../observability/edge-metrics.service.js';
 
 /**
  * When `x-edge-workspace-session` is present, enrich Edge context with that
- * vertical's permissions (GLOBAL + vertical). When absent, leave the global
- * EdgeAuthGuard context unchanged.
+ * vertical's permissions (GLOBAL assignments + this vertical only — never other
+ * verticals; see `listActiveAssignmentsForAdministrator(admin, verticalId)`).
+ * When absent, leave the global EdgeAuthGuard context unchanged.
  *
- * Used by catalog APIs that serve both Global Admin Console and Vertical Workspaces.
+ * Used by hybrid APIs (e.g. runtime-status) that serve both Global Console and
+ * Vertical Workspaces (UX00-PER-004 / UX-01 D-10).
  */
 @Injectable()
 export class EdgeOptionalWorkspaceGuard implements CanActivate {

@@ -1422,6 +1422,7 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
       description: strOrNull(row.description),
       metricCode: str(row.metric_code),
       businessUnitId: strOrNull(row.business_unit_id),
+      verticalId: strOrNull(row.vertical_id),
       comparator: str(row.comparator),
       thresholdValue: num(row.threshold_value),
       severity: str(row.severity),
@@ -1447,6 +1448,7 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
       observedValue: numOrNull(row.observed_value),
       thresholdValue: numOrNull(row.threshold_value),
       businessUnitId: strOrNull(row.business_unit_id),
+      verticalId: strOrNull(row.vertical_id),
       asOf: asDate(row.as_of),
       dataQuality: str(row.data_quality),
       sourceProvenance: asJson(row.source_provenance, {}),
@@ -1488,6 +1490,7 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
       title: str(row.title),
       reportType: str(row.report_type),
       businessUnitId: strOrNull(row.business_unit_id),
+      verticalId: strOrNull(row.vertical_id),
       periodId: strOrNull(row.period_id),
       status: str(row.status),
       asOf: asDate(row.as_of),
@@ -1648,6 +1651,7 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
       description?: string | null;
       metricCode: string;
       businessUnitId?: string | null;
+      verticalId?: string | null;
       comparator?: string;
       thresholdValue: number;
       severity?: string;
@@ -1658,9 +1662,9 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
   ): Promise<BusinessAlertPolicy> {
     const rows = await this.q(
       `INSERT INTO edge_revenue_business_alert_policies
-        (code, name, description, metric_code, business_unit_id, comparator,
+        (code, name, description, metric_code, business_unit_id, vertical_id, comparator,
          threshold_value, severity, metadata, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11)
        RETURNING *`,
       [
         input.code,
@@ -1668,6 +1672,7 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
         input.description ?? null,
         input.metricCode,
         input.businessUnitId ?? null,
+        input.verticalId ?? null,
         input.comparator ?? 'GT',
         input.thresholdValue,
         input.severity ?? 'MEDIUM',
@@ -1697,6 +1702,7 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
       observedValue?: number | null;
       thresholdValue?: number | null;
       businessUnitId?: string | null;
+      verticalId?: string | null;
       asOf: Date;
       dataQuality?: string;
       sourceProvenance?: Record<string, unknown>;
@@ -1711,8 +1717,8 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
     const rows = await this.q(
       `INSERT INTO edge_revenue_business_alerts
         (code, title, policy_id, severity, metric_code, observed_value, threshold_value,
-         business_unit_id, as_of, data_quality, source_provenance, metadata, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12::jsonb,$13)
+         business_unit_id, vertical_id, as_of, data_quality, source_provenance, metadata, created_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,$13::jsonb,$14)
        RETURNING *`,
       [
         code,
@@ -1723,6 +1729,7 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
         input.observedValue ?? null,
         input.thresholdValue ?? null,
         input.businessUnitId ?? null,
+        input.verticalId ?? null,
         input.asOf,
         input.dataQuality ?? 'ESTIMATED',
         JSON.stringify(input.sourceProvenance ?? {}),
@@ -1736,6 +1743,7 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
 
   async listBusinessAlerts(filter?: {
     status?: string;
+    verticalId?: string;
     limit?: number;
     offset?: number;
   }): Promise<{ items: BusinessAlert[]; total: number }> {
@@ -1744,6 +1752,10 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
     if (filter?.status) {
       params.push(filter.status);
       clauses.push(`status = $${params.length}`);
+    }
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      clauses.push(`vertical_id = $${params.length}`);
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const countRows = await this.q(
@@ -1835,6 +1847,10 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
       params.push(filter.businessUnitId);
       clauses.push(`business_unit_id = $${params.length}`);
     }
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      clauses.push(`vertical_id = $${params.length}`);
+    }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const countRows = await this.q(
       `SELECT COUNT(*)::int AS total FROM edge_revenue_business_reports ${where}`,
@@ -1860,6 +1876,7 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
       title: string;
       reportType?: string;
       businessUnitId?: string | null;
+      verticalId?: string | null;
       periodId?: string | null;
       asOf: Date;
       content?: Record<string, unknown>;
@@ -1872,15 +1889,16 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
   ): Promise<BusinessReport> {
     const rows = await this.q(
       `INSERT INTO edge_revenue_business_reports
-        (code, title, report_type, business_unit_id, period_id, status, as_of,
+        (code, title, report_type, business_unit_id, vertical_id, period_id, status, as_of,
          content, data_quality, source_provenance, immutable, metadata, created_by)
-       VALUES ($1,$2,$3,$4,$5,'GENERATED',$6,$7::jsonb,$8,$9::jsonb,TRUE,$10::jsonb,$11)
+       VALUES ($1,$2,$3,$4,$5,$6,'GENERATED',$7,$8::jsonb,$9,$10::jsonb,TRUE,$11::jsonb,$12)
        RETURNING *`,
       [
         input.code,
         input.title,
         input.reportType ?? 'REVENUE_OVERVIEW',
         input.businessUnitId ?? null,
+        input.verticalId ?? null,
         input.periodId ?? null,
         input.asOf,
         JSON.stringify(input.content ?? {}),

@@ -897,6 +897,12 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
       clauses.push(`status = $${idx++}`);
       params.push(opts.status);
     }
+    if (opts?.verticalId) {
+      clauses.push(
+        `product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${idx++})`,
+      );
+      params.push(opts.verticalId);
+    }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const limit = opts?.limit ?? 50;
     const rows = await this.q(
@@ -1230,6 +1236,18 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
     if (opts?.status) {
       clauses.push(`status = $${idx++}`);
       params.push(opts.status);
+    }
+    if (opts?.verticalId) {
+      // Match listSubscriptions: direct vertical_id OR product→vertical (covers NULL vertical_id rows).
+      clauses.push(
+        `subscription_id IN (
+           SELECT id FROM edge_subscriptions
+           WHERE vertical_id = $${idx}
+              OR product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${idx})
+         )`,
+      );
+      params.push(opts.verticalId);
+      idx += 1;
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const limit = opts?.limit ?? 100;

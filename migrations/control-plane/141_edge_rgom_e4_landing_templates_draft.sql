@@ -1,5 +1,5 @@
 -- Migration 141: E4 demand-gen landing templates (doc 26-e4-demand-generation-beachhead)
--- Status DRAFT only â€” never PUBLISHED (Legal wet-ink + G11 / price MEASURED required).
+-- Status DRAFT only — never PUBLISHED (Legal wet-ink + G11 / price MEASURED required).
 -- Product Tenants: beachhead SYNTIX_PHARMA + OKAPI_RESTAURANT + PLANNED OKAPI_RETAIL + OKAPI_HOSPITALITY.
 
 -- ---------------------------------------------------------------------------
@@ -11,7 +11,7 @@ INSERT INTO edge_marketing_landing_pages (
 )
 SELECT
   'LP_' || replace(p.code, '-', '_') || '_' || t.route_key,
-  p.name || ' â€” ' || t.page_name,
+  p.name || ' — ' || t.page_name,
   t.page_type,
   p.slug || '/product/' || t.slug_suffix,
   p.id,
@@ -24,7 +24,7 @@ SELECT
   ),
   jsonb_build_object(
     'noindex', true,
-    'titleTemplate', p.name || ' â€” ' || t.page_name
+    'titleTemplate', p.name || ' — ' || t.page_name
   ),
   jsonb_build_object('primary', t.cta_primary, 'secondary', t.cta_secondary),
   jsonb_build_object(
@@ -38,7 +38,7 @@ SELECT
         ELSE 'INTERNAL_ONLY'
       END
   ),
-  'rgom-seed'
+  'a0000000-0000-4000-8000-000000000001'::uuid
 FROM edge_products p
 CROSS JOIN (VALUES
   ('OVERVIEW',     'Product overview',  'PRODUCT',            'overview',     'Book demo',  'Talk to expert'),
@@ -57,7 +57,7 @@ WHERE p.code IN ('SYNTIX_PHARMA', 'OKAPI_RESTAURANT', 'OKAPI_RETAIL', 'OKAPI_HOS
   );
 
 -- ---------------------------------------------------------------------------
--- Beachhead Syntix â€” E4 segment landings (doc 26 Â§ Landings Syntix)
+-- Beachhead Syntix — E4 segment landings (doc 26 § Landings Syntix)
 -- ---------------------------------------------------------------------------
 INSERT INTO edge_marketing_landing_pages (
   code, name, page_type, slug, product_id, locale, status,
@@ -81,7 +81,7 @@ SELECT
     'edgeMarketSegment', v.segment_code,
     'publishGate', 'Legal+G11'
   ),
-  'rgom-seed'
+  'a0000000-0000-4000-8000-000000000001'::uuid
 FROM edge_products p
 CROSS JOIN (VALUES
   (
@@ -117,7 +117,7 @@ WHERE p.code = 'SYNTIX_PHARMA'
   AND NOT EXISTS (SELECT 1 FROM edge_marketing_landing_pages x WHERE x.code = v.lp_code);
 
 -- ---------------------------------------------------------------------------
--- Beachhead Okapi Restaurant â€” segment landings (E4-style, draft)
+-- Beachhead Okapi Restaurant — segment landings (E4-style, draft)
 -- ---------------------------------------------------------------------------
 INSERT INTO edge_marketing_landing_pages (
   code, name, page_type, slug, product_id, locale, status,
@@ -141,7 +141,7 @@ SELECT
     'edgeMarketSegment', v.segment_code,
     'publishGate', 'Legal+G11'
   ),
-  'rgom-seed'
+  'a0000000-0000-4000-8000-000000000001'::uuid
 FROM edge_products p
 CROSS JOIN (VALUES
   (
@@ -170,7 +170,7 @@ WHERE p.code = 'OKAPI_RESTAURANT'
   AND NOT EXISTS (SELECT 1 FROM edge_marketing_landing_pages x WHERE x.code = v.lp_code);
 
 -- ---------------------------------------------------------------------------
--- Roadmap Retail / Hospitality â€” primary segment landings (DRAFT, INTERNAL)
+-- Roadmap Retail / Hospitality — primary segment landings (DRAFT, INTERNAL)
 -- ---------------------------------------------------------------------------
 INSERT INTO edge_marketing_landing_pages (
   code, name, page_type, slug, product_id, locale, status,
@@ -195,7 +195,7 @@ SELECT
     'commercialAvailability', 'INTERNAL_ONLY',
     'publishGate', 'G11+Legal'
   ),
-  'rgom-seed'
+  'a0000000-0000-4000-8000-000000000001'::uuid
 FROM edge_products p
 JOIN (VALUES
   (

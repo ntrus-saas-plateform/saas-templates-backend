@@ -9,10 +9,10 @@ import type { ProvisionTenantDefaults } from './provision-tenant.defaults.js';
 import type { OrganizationRepositoryPort } from '../../../identity/domain/ports/organization-repository.port.js';
 import type { DomainRegistryPort } from '../../../identity/domain/ports/domain-registry.port.js';
 import type { PlanRepositoryPort } from '../../../identity/domain/ports/plan-repository.port.js';
-import { TENANT_DATABASE_CREDENTIALS_REF } from '../../../../shared/database/database.constants.js';
+import { TENANT_DATABASE_CREDENTIALS_REF } from '../../../../core/domain/tenancy/tenant-database.constants.js';
 import { TenantStatus, TenantProvisioningStep } from '../../../identity/domain/tenant/tenant.entity.js';
 import { DomainType } from '../../../identity/domain/domain/tenant-domain.entity.js';
-import { assertSubdomainAllowed } from '../../../../shared/tenancy/reserved-subdomains.js';
+import { assertSubdomainAllowed } from '../../../../core/domain/tenancy/reserved-subdomains.js';
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
 import {
   createTenantProvisioningStartedEvent,

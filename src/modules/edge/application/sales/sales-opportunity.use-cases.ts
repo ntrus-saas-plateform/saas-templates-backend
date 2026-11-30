@@ -154,6 +154,7 @@ export class ListOpportunitiesUseCase {
     pipelineId?: string;
     stageId?: string;
     ownerAdministratorId?: string;
+    verticalId?: string;
     limit?: number;
     offset?: number;
   }) {

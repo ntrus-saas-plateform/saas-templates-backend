@@ -47,6 +47,9 @@ export class EvaluateProductReadinessUseCase {
     if (!profile && input.profileCode) {
       profile = await this.readiness.findProfileByCode(input.profileCode);
     }
+    if (!profile) {
+      profile = await this.readiness.findProfileByCode('DEFAULT_PRODUCT_PUBLICATION');
+    }
 
     const rules = profile?.rules ?? {};
     const requirePrimaryBinding = Boolean(rules.requirePrimaryBackend);

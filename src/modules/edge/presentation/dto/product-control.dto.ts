@@ -123,6 +123,57 @@ export class RegisterProductControlEndpointDto {
   correlationId?: string;
 }
 
+export class PatchProductControlEndpointDto {
+  @ApiProperty({
+    description:
+      'Optimistic-lock version — must match the current endpoint record version',
+    minimum: 1,
+  })
+  @IsInt()
+  @Min(1)
+  expectedVersion!: number;
+
+  @ApiPropertyOptional({ example: 'https://pc.example.com/v1' })
+  @IsOptional()
+  @IsUrl({ require_tld: false, protocols: ['https'] })
+  baseUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  contractVersion?: string;
+
+  @ApiPropertyOptional({ enum: ProductControlAuthProfile })
+  @IsOptional()
+  @IsEnum(ProductControlAuthProfile)
+  authProfile?: ProductControlAuthProfile;
+
+  @ApiPropertyOptional({
+    description: 'Opaque credential_ref — never a plaintext secret',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(512)
+  credentialRef?: string;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  allowedScopes?: unknown[];
+
+  @ApiPropertyOptional({ type: 'object', additionalProperties: true })
+  @IsOptional()
+  @IsObject()
+  metadata?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID('4')
+  correlationId?: string;
+}
+
 export class QuarantineProductControlEndpointDto {
   @ApiProperty()
   @IsString()

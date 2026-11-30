@@ -471,6 +471,8 @@ export type BusinessAlertPolicy = {
   description: string | null;
   metricCode: string;
   businessUnitId: string | null;
+  /** Dual-mode: null = platform-wide policy */
+  verticalId: string | null;
   comparator: 'GT' | 'GTE' | 'LT' | 'LTE' | 'EQ' | string;
   thresholdValue: number;
   severity: string;
@@ -494,6 +496,8 @@ export type BusinessAlert = {
   observedValue: number | null;
   thresholdValue: number | null;
   businessUnitId: string | null;
+  /** Dual-mode: null = platform-wide alert */
+  verticalId: string | null;
   asOf: Date;
   dataQuality: DataQuality | string;
   sourceProvenance: Record<string, unknown>;
@@ -531,6 +535,8 @@ export type BusinessReport = {
   title: string;
   reportType: string;
   businessUnitId: string | null;
+  /** Dual-mode: null = platform-wide report */
+  verticalId: string | null;
   periodId: string | null;
   status: string;
   asOf: Date;

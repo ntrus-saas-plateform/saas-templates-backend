@@ -4,6 +4,7 @@ import {
   Get,
   Headers,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -22,6 +23,7 @@ import {
   HandshakeProductControlEndpointUseCase,
   HealthCheckProductControlEndpointUseCase,
   ListProductControlResourcesUseCase,
+  PatchProductControlEndpointUseCase,
   QuarantineProductControlEndpointUseCase,
   ReceiveProductControlCallbackUseCase,
   ReconcileProductControlExchangeUseCase,
@@ -35,6 +37,7 @@ import {
 import {
   ProductControlActionDto,
   ProductControlPaginationQueryDto,
+  PatchProductControlEndpointDto,
   QuarantineProductControlEndpointDto,
   ReceiveProductControlCallbackDto,
   ReconcileProductControlExchangeDto,
@@ -60,6 +63,7 @@ export class EdgeProductControlController {
   constructor(
     private readonly lists: ListProductControlResourcesUseCase,
     private readonly registerEndpoint: RegisterProductControlEndpointUseCase,
+    private readonly patchEndpointCase: PatchProductControlEndpointUseCase,
     private readonly validateEndpoint: ValidateProductControlEndpointUseCase,
     private readonly handshake: HandshakeProductControlEndpointUseCase,
     private readonly discoverContract: DiscoverProductControlContractUseCase,
@@ -110,6 +114,32 @@ export class EdgeProductControlController {
       authProfile: body.authProfile,
       credentialRef: body.credentialRef,
       allowedScopes: body.allowedScopes,
+    });
+  }
+
+  @Patch('endpoints/:id')
+  @RequireEdgePermissions('platform:product_control:manage')
+  @ApiOperation({
+    summary:
+      'Patch a Product Control endpoint configuration (optimistic lock on version)',
+  })
+  @ApiBody({ type: PatchProductControlEndpointDto })
+  patchEndpoint(
+    @Req() req: EdgeRequest,
+    @Param('id') id: string,
+    @Body() body: PatchProductControlEndpointDto,
+  ) {
+    return this.patchEndpointCase.execute({
+      actorId: actorId(req),
+      correlationId: correlationOf(body),
+      endpointId: id,
+      expectedVersion: body.expectedVersion,
+      baseUrl: body.baseUrl,
+      contractVersion: body.contractVersion,
+      authProfile: body.authProfile,
+      credentialRef: body.credentialRef,
+      allowedScopes: body.allowedScopes,
+      metadata: body.metadata,
     });
   }
 

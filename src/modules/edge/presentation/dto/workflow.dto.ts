@@ -3,9 +3,10 @@
  * Global ValidationPipe: whitelist + forbidNonWhitelisted + transform.
  */
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
+  IsDateString,
   IsInt,
   IsNotEmpty,
   IsObject,
@@ -45,6 +46,49 @@ export class WorkflowPaginationQueryDto {
   @IsString()
   @MaxLength(200)
   q?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Scope instances to products of this vertical — omit for platform-wide (dual-mode)',
+  })
+  @IsOptional()
+  @IsUUID()
+  verticalId?: string;
+
+  @ApiPropertyOptional({ description: 'Scope instances to a single product' })
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter human tasks by assignee id' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  assignee?: string;
+
+  @ApiPropertyOptional({
+    description: 'When true, only unassigned human tasks (assignee IS NULL)',
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === true || value === 'true' || value === '1') return true;
+    if (value === false || value === 'false' || value === '0') return false;
+    return undefined;
+  })
+  @IsBoolean()
+  unassignedOnly?: boolean;
+
+  @ApiPropertyOptional({ description: 'ISO timestamp — created_at >= value' })
+  @IsOptional()
+  @IsDateString()
+  createdAfter?: string;
+
+  @ApiPropertyOptional({
+    description: 'ISO timestamp — human tasks with due_at <= value (overdue window)',
+  })
+  @IsOptional()
+  @IsDateString()
+  dueBefore?: string;
 }
 
 export class WorkflowHistoryQueryDto extends WorkflowPaginationQueryDto {

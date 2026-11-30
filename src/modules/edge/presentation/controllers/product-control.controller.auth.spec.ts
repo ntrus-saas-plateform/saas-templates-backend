@@ -14,6 +14,7 @@ describe('EdgeProductControlController authz', () => {
     { method: 'listEndpoints', permission: 'platform:product_control:read' },
     { method: 'getEndpoint', permission: 'platform:product_control:read' },
     { method: 'createEndpoint', permission: 'platform:product_control:manage' },
+    { method: 'patchEndpoint', permission: 'platform:product_control:manage' },
     { method: 'validate', permission: 'platform:product_control:validate' },
     { method: 'runHandshake', permission: 'platform:product_control:handshake' },
     { method: 'runDiscoverContract', permission: 'platform:product_control:discover' },

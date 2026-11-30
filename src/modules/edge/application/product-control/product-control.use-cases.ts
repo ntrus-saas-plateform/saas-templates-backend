@@ -180,6 +180,125 @@ export class RegisterProductControlEndpointUseCase {
   }
 }
 
+export class PatchProductControlEndpointUseCase {
+  constructor(
+    private readonly repo: ProductControlRepositoryPort,
+    private readonly outbox: ControlPlaneOutboxTransactionService,
+    private readonly audit: AuditEventRepositoryPort,
+  ) {}
+
+  async execute(input: {
+    actorId: string;
+    correlationId: string;
+    endpointId: string;
+    expectedVersion: number;
+    baseUrl?: string;
+    contractVersion?: string;
+    authProfile?: string;
+    credentialRef?: string;
+    allowedScopes?: unknown[];
+    metadata?: Record<string, unknown>;
+  }) {
+    return this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client) => {
+      const current = await this.repo.findEndpointByIdForUpdate(
+        input.endpointId,
+        client,
+      );
+      if (!current) {
+        throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Endpoint not found');
+      }
+      if (current.version !== input.expectedVersion) {
+        throw new DomainError(
+          ErrorCode.CONFLICT,
+          'Product Control endpoint version conflict',
+          [
+            {
+              id: current.id,
+              expectedVersion: input.expectedVersion,
+              currentVersion: current.version,
+            },
+          ],
+        );
+      }
+
+      const fields: string[] = [];
+      const patch: Partial<{
+        baseUrl: string;
+        contractVersion: string;
+        authProfile: string;
+        credentialRef: string;
+        allowedScopes: unknown[];
+        metadata: Record<string, unknown>;
+        updatedBy: string;
+      }> = { updatedBy: input.actorId };
+      if (input.baseUrl !== undefined) {
+        patch.baseUrl = input.baseUrl;
+        fields.push('baseUrl');
+      }
+      if (input.contractVersion !== undefined) {
+        patch.contractVersion = input.contractVersion;
+        fields.push('contractVersion');
+      }
+      if (input.authProfile !== undefined) {
+        patch.authProfile = input.authProfile;
+        fields.push('authProfile');
+      }
+      if (input.credentialRef !== undefined) {
+        patch.credentialRef = input.credentialRef;
+        fields.push('credentialRef');
+      }
+      if (input.allowedScopes !== undefined) {
+        patch.allowedScopes = input.allowedScopes;
+        fields.push('allowedScopes');
+      }
+      if (input.metadata !== undefined) {
+        patch.metadata = input.metadata;
+        fields.push('metadata');
+      }
+      if (fields.length === 0) {
+        throw new DomainError(
+          ErrorCode.VALIDATION_ERROR,
+          'Patch requires at least one configurable field',
+          [{ fields: ['baseUrl', 'contractVersion', 'authProfile', 'credentialRef', 'allowedScopes', 'metadata'] }],
+        );
+      }
+
+      const updated = await this.repo.patchEndpoint(
+        current.id,
+        input.expectedVersion,
+        patch,
+        client,
+      );
+      await this.repo.insertHistory(
+        {
+          resourceType: 'ENDPOINT',
+          resourceId: updated.id,
+          fromStatus: current.status,
+          toStatus: updated.status,
+          action: 'PATCH',
+          reason: fields.join(','),
+          actorId: input.actorId,
+          details: { fields },
+        },
+        client,
+      );
+      await requireAudit(
+        this.audit,
+        {
+          eventType: 'product_control.endpoint.patch',
+          actorId: input.actorId,
+          subjectType: 'PRODUCT_CONTROL_ENDPOINT',
+          subjectId: updated.id,
+          // Field names only — never values (credential_ref stays opaque).
+          details: { fields },
+        },
+        client,
+      );
+      return updated;
+    });
+  }
+}
+
 export class ValidateProductControlEndpointUseCase {
   constructor(
     private readonly repo: ProductControlRepositoryPort,

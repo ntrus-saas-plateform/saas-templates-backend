@@ -294,6 +294,13 @@ SELECT
 WHERE NOT EXISTS (SELECT 1 FROM edge_discount_policies d WHERE d.code = 'DISC_RGOM_BEACHHEAD');
 
 -- Geographic pricing rules as billing policy seed (declarative)
+-- Widen check: original 092 allowed only DUNNING/ISSUE/PAYMENT/TAX/OTHER.
+ALTER TABLE edge_billing_policies
+  DROP CONSTRAINT IF EXISTS edge_billing_policies_policy_type_check;
+ALTER TABLE edge_billing_policies
+  ADD CONSTRAINT edge_billing_policies_policy_type_check
+  CHECK (policy_type IN ('DUNNING','ISSUE','PAYMENT','TAX','OTHER','PRICING'));
+
 INSERT INTO edge_billing_policies (code, policy_type, rules, status)
 VALUES (
   'GEO_PRICING_BEACHHEAD',

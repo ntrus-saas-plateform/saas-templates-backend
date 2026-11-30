@@ -32,10 +32,9 @@ const UUID_RE =
 /**
  * Personal API token format: `uat_<tenantId>.<secret>`
  * Hash = sha256(full plaintext). Tenant id is embedded so multi-tenant lookup works.
+ * Implementation lives in identity/domain (shared may re-export for auth plumbing).
  */
-export function buildPersonalApiTokenPlaintext(tenantId: string, secret: string): string {
-  return `uat_${tenantId}.${secret}`;
-}
+export { buildPersonalApiTokenPlaintext } from '../../modules/identity/domain/user/personal-api-token.js';
 
 export function parsePersonalApiToken(
   token: string,

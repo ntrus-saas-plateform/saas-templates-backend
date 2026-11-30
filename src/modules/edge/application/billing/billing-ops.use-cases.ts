@@ -164,14 +164,23 @@ export class CreateCreditNoteUseCase {
 
 export class ListCreditNotesUseCase {
   constructor(private readonly billing: BillingRepositoryPort) {}
-  execute(input?: { billingAccountId?: string; invoiceId?: string }) {
+  execute(input?: {
+    billingAccountId?: string;
+    invoiceId?: string;
+    verticalId?: string;
+  }) {
     return this.billing.listCreditNotes(input);
   }
 }
 
 export class ListCollectionCasesUseCase {
   constructor(private readonly billing: BillingRepositoryPort) {}
-  execute(input?: { billingAccountId?: string; status?: string; limit?: number }) {
+  execute(input?: {
+    billingAccountId?: string;
+    status?: string;
+    verticalId?: string;
+    limit?: number;
+  }) {
     return this.billing.listCollectionCases(input);
   }
 }
@@ -461,7 +470,11 @@ export class CreateDisputeUseCase {
 
 export class ListDisputesUseCase {
   constructor(private readonly billing: BillingRepositoryPort) {}
-  execute(input?: { billingAccountId?: string; status?: string }) {
+  execute(input?: {
+    billingAccountId?: string;
+    status?: string;
+    verticalId?: string;
+  }) {
     return this.billing.listDisputes(input);
   }
 }
@@ -534,7 +547,12 @@ export class CreateFxRateUseCase {
 
 export class ListPaymentIntentsUseCase {
   constructor(private readonly billing: BillingRepositoryPort) {}
-  execute(input?: { billingAccountId?: string; status?: string; limit?: number }) {
+  execute(input?: {
+    billingAccountId?: string;
+    status?: string;
+    verticalId?: string;
+    limit?: number;
+  }) {
     return this.billing.listPaymentIntents(input);
   }
 }

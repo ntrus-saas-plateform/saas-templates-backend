@@ -174,7 +174,7 @@ export interface ProvisioningRepositoryPort {
 
   listRequestHistory(requestId: string): Promise<ProvisioningRequestHistoryEntry[]>;
 
-  getRequestStats(): Promise<ProvisioningRequestStats>;
+  getRequestStats(opts?: { verticalId?: string }): Promise<ProvisioningRequestStats>;
 
   recordRevocationInbox(input: {
     eventId: string;

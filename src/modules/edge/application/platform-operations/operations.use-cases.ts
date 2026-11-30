@@ -1575,6 +1575,7 @@ export class CreateOperationalExceptionUseCase {
     justification: string;
     expiresAt: Date;
     compensatingControls?: string | null;
+    verticalId?: string | null;
     correlationId?: string | null;
   }) {
     const correlationId = input.correlationId?.trim() || randomUUID();
@@ -1589,6 +1590,7 @@ export class CreateOperationalExceptionUseCase {
           approverId: null,
           expiresAt: input.expiresAt,
           compensatingControls: input.compensatingControls ?? null,
+          verticalId: input.verticalId?.trim() || null,
         },
         client,
       );
@@ -2012,7 +2014,13 @@ export class GetOperationsOverviewUseCase {
 
 export class ListAlertsUseCase {
   constructor(private readonly repo: ServiceOperationsRepositoryPort) {}
-  execute(filter?: { status?: string; serviceId?: string; limit?: number; offset?: number }) {
+  execute(filter?: {
+    status?: string;
+    serviceId?: string;
+    verticalId?: string;
+    limit?: number;
+    offset?: number;
+  }) {
     return this.repo.listAlerts(filter);
   }
 }
@@ -2022,6 +2030,7 @@ export class ListIncidentsUseCase {
   execute(filter?: {
     status?: string;
     serviceId?: string;
+    verticalId?: string;
     isMajor?: boolean;
     limit?: number;
     offset?: number;
@@ -2041,7 +2050,13 @@ export class GetIncidentUseCase {
 
 export class ListChangesUseCase {
   constructor(private readonly repo: ServiceOperationsRepositoryPort) {}
-  execute(filter?: { status?: string; serviceId?: string; limit?: number; offset?: number }) {
+  execute(filter?: {
+    status?: string;
+    serviceId?: string;
+    verticalId?: string;
+    limit?: number;
+    offset?: number;
+  }) {
     return this.repo.listChanges(filter);
   }
 }
@@ -2062,7 +2077,14 @@ export class ListServiceRequestsUseCase {
 
 export class ListTasksUseCase {
   constructor(private readonly repo: ServiceOperationsRepositoryPort) {}
-  execute(filter?: { status?: string; limit?: number; offset?: number }) {
+  execute(filter?: {
+    status?: string;
+    serviceId?: string;
+    verticalId?: string;
+    teamOnly?: boolean;
+    limit?: number;
+    offset?: number;
+  }) {
     return this.repo.listTasks(filter);
   }
 }
@@ -2115,7 +2137,13 @@ export class ListProblemsUseCase {
 
 export class ListRecoveryUseCase {
   constructor(private readonly repo: ServiceOperationsRepositoryPort) {}
-  execute(filter?: { status?: string; serviceId?: string; limit?: number; offset?: number }) {
+  execute(filter?: {
+    status?: string;
+    serviceId?: string;
+    verticalId?: string;
+    limit?: number;
+    offset?: number;
+  }) {
     return this.repo.listRecovery(filter);
   }
 }
@@ -2136,7 +2164,12 @@ export class ListRisksUseCase {
 
 export class ListOperationalExceptionsUseCase {
   constructor(private readonly repo: ServiceOperationsRepositoryPort) {}
-  execute(filter?: { status?: string; limit?: number; offset?: number }) {
+  execute(filter?: {
+    status?: string;
+    verticalId?: string;
+    limit?: number;
+    offset?: number;
+  }) {
     return this.repo.listExceptions(filter);
   }
 }
@@ -2262,7 +2295,12 @@ export class UpdateNotificationDeliveryStatusUseCase {
 
 export class ListNotificationDeliveriesUseCase {
   constructor(private readonly repo: ServiceOperationsRepositoryPort) {}
-  execute(filter?: { status?: string; limit?: number; offset?: number }) {
+  execute(filter?: {
+    status?: string;
+    verticalId?: string;
+    limit?: number;
+    offset?: number;
+  }) {
     return this.repo.listNotificationDeliveries(filter);
   }
 }

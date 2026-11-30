@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Param,
   ParseUUIDPipe,
@@ -9,7 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   EdgeRoute,
   RequireEdgePermissions,
@@ -189,6 +190,23 @@ export class EdgeSalesController {
     return this.edgeContext.getOrThrow().administratorId!;
   }
 
+  /**
+   * Workspace session vertical is authoritative. Query/body verticalId may only
+   * refine scope in Global Console; never cross another product workspace.
+   */
+  private resolveScopedVerticalId(requested?: string | null): string | undefined {
+    const ctxVerticalId = this.edgeContext.get().verticalId;
+    if (ctxVerticalId) {
+      if (requested && requested !== ctxVerticalId) {
+        throw new ForbiddenException(
+          'verticalId does not match the active workspace session',
+        );
+      }
+      return ctxVerticalId;
+    }
+    return requested?.trim() || undefined;
+  }
+
   @Get('overview')
   @RequireEdgePermissions('platform:sales:analytics:read')
   getOverview(@Query('verticalId') verticalId?: string) {
@@ -293,6 +311,8 @@ export class EdgeSalesController {
     @Query('status') status?: string,
     @Query('q') q?: string,
     @Query('ownerAdministratorId') ownerAdministratorId?: string,
+    @Query('unassignedOnly') unassignedOnly?: string,
+    @Query('verticalId') verticalId?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
@@ -300,6 +320,11 @@ export class EdgeSalesController {
       status,
       q,
       ownerAdministratorId,
+      unassignedOnly:
+        unassignedOnly === '1' ||
+        unassignedOnly === 'true' ||
+        unassignedOnly === 'TRUE',
+      verticalId: this.resolveScopedVerticalId(verticalId),
       limit: limit ? Number(limit) : undefined,
       offset: offset ? Number(offset) : undefined,
     });
@@ -333,13 +358,18 @@ export class EdgeSalesController {
       forceCreateDespiteDuplicates?: boolean;
     },
   ) {
-    return this.createAccount.execute({ actorId: this.actorId(), ...body });
+    const scopedVerticalId = this.resolveScopedVerticalId(body.verticalId);
+    return this.createAccount.execute({
+      actorId: this.actorId(),
+      ...body,
+      verticalId: scopedVerticalId ?? body.verticalId ?? null,
+    });
   }
 
   @Get('accounts/:id')
   @RequireEdgePermissions('platform:sales:accounts:read')
   getAccountById(@Param('id', ParseUUIDPipe) id: string) {
-    return this.getAccount.execute(id);
+    return this.getAccount.execute(id, this.resolveScopedVerticalId());
   }
 
   @Put('accounts/:id')
@@ -370,7 +400,14 @@ export class EdgeSalesController {
       verticalId?: string | null;
     },
   ) {
-    return this.updateAccount.execute({ actorId: this.actorId(), id, ...body });
+    const scopeVerticalId = this.resolveScopedVerticalId(body.verticalId);
+    return this.updateAccount.execute({
+      actorId: this.actorId(),
+      id,
+      ...body,
+      verticalId: scopeVerticalId ?? body.verticalId,
+      scopeVerticalId,
+    });
   }
 
   @Post('accounts/duplicates')
@@ -384,9 +421,13 @@ export class EdgeSalesController {
       phoneNormalized?: string | null;
       country?: string | null;
       excludeAccountId?: string | null;
+      verticalId?: string | null;
     },
   ) {
-    return this.findDuplicates.execute(body);
+    return this.findDuplicates.execute({
+      ...body,
+      verticalId: this.resolveScopedVerticalId(body.verticalId) ?? body.verticalId,
+    });
   }
 
   @Post('accounts/merge')
@@ -408,7 +449,11 @@ export class EdgeSalesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Query('limit') limit?: string,
   ) {
-    return this.listTimeline.execute(id, limit ? Number(limit) : undefined);
+    return this.listTimeline.execute(
+      id,
+      limit ? Number(limit) : undefined,
+      this.resolveScopedVerticalId(),
+    );
   }
 
   @Get('contacts')
@@ -416,12 +461,14 @@ export class EdgeSalesController {
   getContacts(
     @Query('accountId') accountId?: string,
     @Query('q') q?: string,
+    @Query('verticalId') verticalId?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
     return this.listContacts.execute({
       accountId,
       q,
+      verticalId: this.resolveScopedVerticalId(verticalId),
       limit: limit ? Number(limit) : undefined,
       offset: offset ? Number(offset) : undefined,
     });
@@ -460,12 +507,14 @@ export class EdgeSalesController {
   getLeads(
     @Query('status') status?: string,
     @Query('ownerAdministratorId') ownerAdministratorId?: string,
+    @Query('verticalId') verticalId?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
     return this.listLeads.execute({
       status,
       ownerAdministratorId,
+      verticalId,
       limit: limit ? Number(limit) : undefined,
       offset: offset ? Number(offset) : undefined,
     });
@@ -639,6 +688,7 @@ export class EdgeSalesController {
     @Query('accountId') accountId?: string,
     @Query('pipelineId') pipelineId?: string,
     @Query('stageId') stageId?: string,
+    @Query('verticalId') verticalId?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
@@ -647,6 +697,7 @@ export class EdgeSalesController {
       accountId,
       pipelineId,
       stageId,
+      verticalId,
       limit: limit ? Number(limit) : undefined,
       offset: offset ? Number(offset) : undefined,
     });
@@ -947,8 +998,14 @@ export class EdgeSalesController {
     @Query('opportunityId') opportunityId?: string,
     @Query('accountId') accountId?: string,
     @Query('status') status?: string,
+    @Query('verticalId') verticalId?: string,
   ) {
-    return this.listQuotes.execute({ opportunityId, accountId, status });
+    return this.listQuotes.execute({
+      opportunityId,
+      accountId,
+      status,
+      verticalId,
+    });
   }
 
   @Post('quotes')
@@ -1104,11 +1161,16 @@ export class EdgeSalesController {
 
   @Get('approvals')
   @RequireEdgePermissions('platform:sales:governance:manage')
+  @ApiOperation({
+    summary:
+      'List sales approvals — dual-mode (omit verticalId = platform-wide; set = subject→vertical scope)',
+  })
   getApprovals(
     @Query('status') status?: string,
     @Query('subjectType') subjectType?: string,
+    @Query('verticalId') verticalId?: string,
   ) {
-    return this.listApprovals.execute({ status, subjectType });
+    return this.listApprovals.execute({ status, subjectType, verticalId });
   }
 
   @Post('approvals/:id/decision')
@@ -1136,8 +1198,14 @@ export class EdgeSalesController {
     @Query('accountId') accountId?: string,
     @Query('opportunityId') opportunityId?: string,
     @Query('status') status?: string,
+    @Query('verticalId') verticalId?: string,
   ) {
-    return this.listContracts.execute({ accountId, opportunityId, status });
+    return this.listContracts.execute({
+      accountId,
+      opportunityId,
+      status,
+      verticalId,
+    });
   }
 
   @Post('contracts')
@@ -1182,8 +1250,9 @@ export class EdgeSalesController {
   getOrders(
     @Query('accountId') accountId?: string,
     @Query('status') status?: string,
+    @Query('verticalId') verticalId?: string,
   ) {
-    return this.listOrders.execute({ accountId, status });
+    return this.listOrders.execute({ accountId, status, verticalId });
   }
 
   @Post('orders')

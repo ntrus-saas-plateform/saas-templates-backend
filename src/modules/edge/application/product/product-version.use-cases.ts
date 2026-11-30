@@ -126,6 +126,43 @@ export class ListProductVersionsUseCase {
   }
 }
 
+export class TransitionProductVersionUseCase {
+  constructor(
+    private readonly products: ProductRepositoryPort,
+    private readonly versions: ProductVersionRepositoryPort,
+  ) {}
+
+  async execute(input: {
+    productId: string;
+    versionId: string;
+    toStatus: ProductVersionStatus | string;
+    actorId: string;
+    scopeVerticalId?: string | null;
+  }): Promise<EdgeProductVersion> {
+    const product = await this.products.findById(input.productId);
+    if (!product) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
+    assertProductVerticalAccess({
+      scopeVerticalId: input.scopeVerticalId,
+      productVerticalId: product.verticalId,
+      action: 'transition_version',
+    });
+    const version = await this.versions.findById(input.versionId);
+    if (!version || version.productId !== input.productId) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product version not found');
+    }
+    const to = input.toStatus as ProductVersionStatus;
+    if (version.status === to) return version;
+    if (to === ProductVersionStatus.PUBLISHED) {
+      throw new DomainError(
+        ErrorCode.VALIDATION_ERROR,
+        'Use the dedicated publish endpoint to publish a product version',
+      );
+    }
+    assertProductVersionTransition(version.status, to);
+    return this.versions.updateStatus(version.id, to);
+  }
+}
+
 export class PublishProductVersionUseCase {
   constructor(
     private readonly products: ProductRepositoryPort,

@@ -162,6 +162,16 @@
       "lastName": "E2E",
       "credentials": [{ "type": "password", "value": "password", "temporary": false }],
       "realmRoles": ["edge-super-admin"]
+    },
+    {
+      "username": "superadmin",
+      "enabled": true,
+      "email": "superadmin@ntrushub.local",
+      "emailVerified": true,
+      "firstName": "Edge",
+      "lastName": "SuperAdmin",
+      "credentials": [{ "type": "password", "value": "ntrus0707", "temporary": false }],
+      "realmRoles": ["edge-super-admin", "edge-operator"]
     }
   ]
 }

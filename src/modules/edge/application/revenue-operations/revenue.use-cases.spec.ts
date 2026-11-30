@@ -3,6 +3,9 @@ import {
   ApproveCommissionUseCase,
   CalculateCommissionUseCase,
   ComputeCashRevenueUseCase,
+  EvaluateBusinessAlertUseCase,
+  ListBusinessAlertsUseCase,
+  ListBusinessReportsUseCase,
   RecordMetricSnapshotUseCase,
   RecordProductProfitabilitySnapshotUseCase,
   RecordRetentionSnapshotUseCase,
@@ -322,6 +325,68 @@ describe('RecordMetricSnapshotUseCase cash gate', () => {
       sourceProvenance: { source: 'engine', calculator: 'cash-revenue-calculator' },
     });
     expect(snap.id).toBe('snap-1');
+  });
+});
+
+describe('ListBusinessAlertsUseCase dual-mode', () => {
+  it('forwards verticalId to repository filter', async () => {
+    const listBusinessAlerts = vi.fn().mockResolvedValue({ items: [], total: 0 });
+    const uc = new ListBusinessAlertsUseCase(mockRepo({ listBusinessAlerts }));
+    await uc.execute({ verticalId: 'vert-a', status: 'OPEN', limit: 10 });
+    expect(listBusinessAlerts).toHaveBeenCalledWith({
+      verticalId: 'vert-a',
+      status: 'OPEN',
+      limit: 10,
+    });
+  });
+});
+
+describe('ListBusinessReportsUseCase dual-mode', () => {
+  it('forwards verticalId to repository filter', async () => {
+    const listBusinessReports = vi.fn().mockResolvedValue({ items: [], total: 0 });
+    const uc = new ListBusinessReportsUseCase(mockRepo({ listBusinessReports }));
+    await uc.execute({ verticalId: 'vert-b', limit: 20 });
+    expect(listBusinessReports).toHaveBeenCalledWith({
+      verticalId: 'vert-b',
+      limit: 20,
+    });
+  });
+});
+
+describe('EvaluateBusinessAlertUseCase vertical inheritance', () => {
+  it('stores alert verticalId from policy when input omits it', async () => {
+    const createBusinessAlert = vi.fn().mockImplementation(async (input) => ({
+      id: 'alert-1',
+      ...input,
+      code: 'ALT-1',
+      status: 'OPEN',
+      version: 1,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }));
+    const repo = mockRepo({
+      getBusinessAlertPolicy: vi.fn().mockResolvedValue({
+        id: 'pol-1',
+        metricCode: 'MRR',
+        comparator: 'GT',
+        thresholdValue: 10,
+        severity: 'HIGH',
+        status: 'ACTIVE',
+        businessUnitId: null,
+        verticalId: 'vert-policy',
+      }),
+      createBusinessAlert,
+    });
+    const uc = new EvaluateBusinessAlertUseCase(repo);
+    await uc.execute({
+      actorId: 'a',
+      policyId: 'pol-1',
+      observedValue: 50,
+    });
+    expect(createBusinessAlert).toHaveBeenCalledWith(
+      expect.objectContaining({ verticalId: 'vert-policy', observedValue: 50 }),
+      undefined,
+    );
   });
 });
 

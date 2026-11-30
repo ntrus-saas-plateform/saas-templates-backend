@@ -160,12 +160,18 @@ export class EdgeWorkflowController {
 
   @Get()
   @RequireEdgePermissions('platform:workflow:read')
+  @ApiOperation({
+    summary: 'List workflow instances (dual-mode: verticalId scopes via product)',
+  })
   list(@Query() query: WorkflowPaginationQueryDto) {
     return this.lists.listInstances({
       limit: query.limit ?? 20,
       offset: query.offset ?? 0,
       status: query.status,
       q: query.q,
+      verticalId: query.verticalId,
+      productId: query.productId,
+      createdAfter: query.createdAfter,
     });
   }
 
@@ -326,6 +332,11 @@ export class EdgeWorkflowTasksController {
       limit: query.limit ?? 20,
       offset: query.offset ?? 0,
       status: query.status,
+      assignee: query.assignee,
+      unassignedOnly: query.unassignedOnly,
+      verticalId: query.verticalId,
+      createdAfter: query.createdAfter,
+      dueBefore: query.dueBefore,
     });
   }
 

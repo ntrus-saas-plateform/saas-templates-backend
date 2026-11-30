@@ -242,6 +242,8 @@ export interface SalesRepositoryPort {
     status?: string;
     q?: string;
     ownerAdministratorId?: string;
+    /** When true, only accounts with no owner. */
+    unassignedOnly?: boolean;
     verticalId?: string;
     limit?: number;
     offset?: number;
@@ -253,6 +255,8 @@ export interface SalesRepositoryPort {
     phoneNormalized?: string | null;
     country?: string | null;
     excludeAccountId?: string | null;
+    /** When set, only match accounts in the same vertical/product workspace. */
+    verticalId?: string | null;
   }): Promise<DuplicateAccountCandidate[]>;
   mergeAccounts(input: {
     survivingAccountId: string;

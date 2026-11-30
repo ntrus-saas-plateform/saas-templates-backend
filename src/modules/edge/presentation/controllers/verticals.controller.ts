@@ -17,6 +17,7 @@ import {
   RequireEdgeWorkspace,
 } from '../../../../shared/auth/decorators.js';
 import { EdgeAuthGuard } from '../../../../shared/auth/edge-auth.guard.js';
+import { EdgeOptionalWorkspaceGuard } from '../../../../shared/auth/edge-optional-workspace.guard.js';
 import { EdgePermissionGuard } from '../../../../shared/auth/edge-permission.guard.js';
 import { EdgeWorkspaceGuard } from '../../../../shared/auth/edge-workspace.guard.js';
 import { EdgeContextService } from '../../../../shared/auth/edge-context.service.js';
@@ -56,7 +57,7 @@ import { VerticalStatus } from '../../domain/vertical/vertical.entity.js';
 @ApiTags('edge-verticals')
 @ApiBearerAuth()
 @EdgeRoute()
-@UseGuards(EdgeAuthGuard, EdgePermissionGuard)
+@UseGuards(EdgeAuthGuard, EdgeOptionalWorkspaceGuard, EdgePermissionGuard)
 @Controller('edge/verticals')
 export class EdgeVerticalsController {
   constructor(
@@ -356,7 +357,7 @@ export class EdgeVerticalsController {
 @ApiTags('edge-memberships')
 @ApiBearerAuth()
 @EdgeRoute()
-@UseGuards(EdgeAuthGuard, EdgePermissionGuard)
+@UseGuards(EdgeAuthGuard, EdgeOptionalWorkspaceGuard, EdgePermissionGuard)
 @Controller('edge/memberships')
 export class EdgeMembershipsController {
   constructor(

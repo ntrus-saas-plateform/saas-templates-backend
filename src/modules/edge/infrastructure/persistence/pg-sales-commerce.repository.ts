@@ -916,14 +916,67 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
     status?: string;
     subjectType?: string;
     subjectId?: string;
+    verticalId?: string;
   }): Promise<SalesApproval[]> {
+    const params: unknown[] = [
+      opts?.status ?? null,
+      opts?.subjectType ?? null,
+      opts?.subjectId ?? null,
+    ];
+    let verticalClause = '';
+    if (opts?.verticalId) {
+      params.push(opts.verticalId);
+      const v = `$${params.length}`;
+      // Scope via subject → opportunity/product/vertical (covers primary commercial subjects).
+      verticalClause = `
+         AND (
+           (subject_type = 'OPPORTUNITY' AND subject_id IN (
+             SELECT id FROM edge_sales_opportunities
+             WHERE vertical_id = ${v}
+                OR product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})
+           ))
+           OR (subject_type = 'DISCOUNT_REQUEST' AND subject_id IN (
+             SELECT d.id FROM edge_sales_discount_requests d
+             JOIN edge_sales_opportunities o ON o.id = d.opportunity_id
+             WHERE o.vertical_id = ${v}
+                OR o.product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})
+           ))
+           OR (subject_type = 'OFFER_CONFIGURATION' AND subject_id IN (
+             SELECT id FROM edge_sales_offer_configurations
+             WHERE vertical_id = ${v}
+                OR product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})
+           ))
+           OR (subject_type = 'QUOTE' AND subject_id IN (
+             SELECT q.id FROM edge_sales_quotes q
+             JOIN edge_sales_opportunities o ON o.id = q.opportunity_id
+             WHERE o.vertical_id = ${v}
+                OR o.product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})
+           ))
+           OR (subject_type = 'PROPOSAL' AND subject_id IN (
+             SELECT p.id FROM edge_sales_proposals p
+             JOIN edge_sales_opportunities o ON o.id = p.opportunity_id
+             WHERE o.vertical_id = ${v}
+                OR o.product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})
+           ))
+           OR (subject_type = 'CONTRACT' AND subject_id IN (
+             SELECT id FROM edge_sales_contracts
+             WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})
+           ))
+           OR (subject_type = 'SALES_ORDER' AND subject_id IN (
+             SELECT id FROM edge_sales_orders
+             WHERE vertical_id = ${v}
+                OR product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})
+           ))
+         )`;
+    }
     const rows = await this.q(
       `SELECT * FROM edge_sales_approvals
        WHERE ($1::text IS NULL OR status = $1)
          AND ($2::text IS NULL OR subject_type = $2)
          AND ($3::uuid IS NULL OR subject_id = $3)
+         ${verticalClause}
        ORDER BY created_at DESC`,
-      [opts?.status ?? null, opts?.subjectType ?? null, opts?.subjectId ?? null],
+      params,
     );
     return rows.map((r) => this.mapApproval(r));
   }
@@ -1157,13 +1210,23 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
     return rows[0] ? this.mapOrder(rows[0]) : null;
   }
 
-  async listOrders(opts?: { accountId?: string; status?: string }): Promise<SalesOrder[]> {
+  async listOrders(opts?: {
+    accountId?: string;
+    status?: string;
+    verticalId?: string;
+  }): Promise<SalesOrder[]> {
     const rows = await this.q(
       `SELECT * FROM edge_sales_orders
        WHERE ($1::uuid IS NULL OR account_id = $1)
          AND ($2::text IS NULL OR status = $2)
+         AND (
+           $3::uuid IS NULL
+           OR account_id IN (
+             SELECT id FROM edge_sales_commercial_accounts WHERE vertical_id = $3
+           )
+         )
        ORDER BY created_at DESC`,
-      [opts?.accountId ?? null, opts?.status ?? null],
+      [opts?.accountId ?? null, opts?.status ?? null, opts?.verticalId ?? null],
     );
     return rows.map((r) => this.mapOrder(r));
   }

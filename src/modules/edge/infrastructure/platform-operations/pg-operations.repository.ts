@@ -283,6 +283,22 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
     };
   }
 
+  private mapOperationalException(row: Row): OperationalException {
+    return {
+      id: str(row.id),
+      title: str(row.title),
+      scope: str(row.scope),
+      justification: str(row.justification),
+      status: str(row.status),
+      ownerId: str(row.owner_id),
+      approverId: strOrNull(row.approver_id),
+      expiresAt: asDate(row.expires_at),
+      compensatingControls: strOrNull(row.compensating_controls),
+      verticalId: strOrNull(row.vertical_id),
+      createdAt: asDate(row.created_at),
+    };
+  }
+
   private mapRecovery(row: Row): RecoveryOperation {
     return {
       id: str(row.id),
@@ -531,6 +547,12 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       params.push(filter.serviceId);
       where.push(`service_id = $${params.length}`);
     }
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      where.push(
+        `service_id IN (SELECT id FROM edge_p9_services WHERE vertical_id = $${params.length})`,
+      );
+    }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const countRows = await this.q(`SELECT COUNT(*)::int AS c FROM edge_p9_alerts ${clause}`, params);
     params.push(limit, offset);
@@ -666,6 +688,12 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
     if (filter?.isMajor != null) {
       params.push(filter.isMajor);
       where.push(`is_major = $${params.length}`);
+    }
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      where.push(
+        `service_id IN (SELECT id FROM edge_p9_services WHERE vertical_id = $${params.length})`,
+      );
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const countRows = await this.q(
@@ -1014,6 +1042,12 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       params.push(filter.serviceId);
       where.push(`service_id = $${params.length}`);
     }
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      where.push(
+        `service_id IN (SELECT id FROM edge_p9_services WHERE vertical_id = $${params.length})`,
+      );
+    }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const countRows = await this.q(`SELECT COUNT(*)::int AS c FROM edge_p9_changes ${clause}`, params);
     params.push(limit, offset);
@@ -1218,6 +1252,19 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
     if (filter?.status) {
       params.push(filter.status);
       where.push(`status = $${params.length}`);
+    }
+    if (filter?.serviceId) {
+      params.push(filter.serviceId);
+      where.push(`related_service_id = $${params.length}`);
+    }
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      where.push(
+        `related_service_id IN (SELECT id FROM edge_p9_services WHERE vertical_id = $${params.length})`,
+      );
+    }
+    if (filter?.teamOnly) {
+      where.push(`assigned_team IS NOT NULL AND btrim(assigned_team) <> ''`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const countRows = await this.q(
@@ -1510,6 +1557,12 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
     if (filter?.serviceId) {
       params.push(filter.serviceId);
       where.push(`service_id = $${params.length}`);
+    }
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      where.push(
+        `service_id IN (SELECT id FROM edge_p9_services WHERE vertical_id = $${params.length})`,
+      );
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const countRows = await this.q(
@@ -1810,6 +1863,10 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       params.push(filter.status);
       where.push(`status = $${params.length}`);
     }
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
+    }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const countRows = await this.q(
       `SELECT COUNT(*)::int AS c FROM edge_p9_operational_exceptions ${clause}`,
@@ -1822,18 +1879,7 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       params,
     );
     return {
-      items: rows.map((row) => ({
-        id: str(row.id),
-        title: str(row.title),
-        scope: str(row.scope),
-        justification: str(row.justification),
-        status: str(row.status),
-        ownerId: str(row.owner_id),
-        approverId: strOrNull(row.approver_id),
-        expiresAt: asDate(row.expires_at),
-        compensatingControls: strOrNull(row.compensating_controls),
-        createdAt: asDate(row.created_at),
-      })),
+      items: rows.map((row) => this.mapOperationalException(row)),
       total: num(countRows[0]?.c),
     };
   }
@@ -1890,10 +1936,10 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
     const rows = await this.q(
       `INSERT INTO edge_p9_operational_exceptions (
          id, title, scope, justification, status, owner_id, approver_id,
-         expires_at, compensating_controls
+         expires_at, compensating_controls, vertical_id
        ) VALUES (
          COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, COALESCE($5, 'ACTIVE'),
-         $6, $7, $8, $9
+         $6, $7, $8, $9, $10
        ) RETURNING *`,
       [
         input.id ?? null,
@@ -1905,22 +1951,11 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
         input.approverId,
         input.expiresAt,
         input.compensatingControls,
+        input.verticalId ?? null,
       ],
       client,
     );
-    const row = rows[0]!;
-    return {
-      id: str(row.id),
-      title: str(row.title),
-      scope: str(row.scope),
-      justification: str(row.justification),
-      status: str(row.status),
-      ownerId: str(row.owner_id),
-      approverId: strOrNull(row.approver_id),
-      expiresAt: asDate(row.expires_at),
-      compensatingControls: strOrNull(row.compensating_controls),
-      createdAt: asDate(row.created_at),
-    };
+    return this.mapOperationalException(rows[0]!);
   }
 
   async listExpiredExceptions(asOf?: Date): Promise<OperationalException[]> {
@@ -1930,18 +1965,7 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
        ORDER BY expires_at ASC`,
       [asOf ?? null],
     );
-    return rows.map((row) => ({
-      id: str(row.id),
-      title: str(row.title),
-      scope: str(row.scope),
-      justification: str(row.justification),
-      status: str(row.status),
-      ownerId: str(row.owner_id),
-      approverId: strOrNull(row.approver_id),
-      expiresAt: asDate(row.expires_at),
-      compensatingControls: strOrNull(row.compensating_controls),
-      createdAt: asDate(row.created_at),
-    }));
+    return rows.map((row) => this.mapOperationalException(row));
   }
 
   async flagExpiredExceptions(asOf?: Date, client?: unknown): Promise<number> {
@@ -2286,6 +2310,18 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
     if (filter?.status) {
       params.push(filter.status);
       where.push(`status = $${params.length}`);
+    }
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      // Deliveries have no service_id — scope via related incident → service → vertical.
+      where.push(
+        `related_incident_id IN (
+           SELECT i.id FROM edge_p9_incidents i
+           WHERE i.service_id IN (
+             SELECT id FROM edge_p9_services WHERE vertical_id = $${params.length}
+           )
+         )`,
+      );
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const countRows = await this.q(

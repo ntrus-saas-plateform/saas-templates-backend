@@ -131,6 +131,7 @@ export class CreateCommercialAccountUseCase {
       emailDomainNormalized,
       phoneNormalized: input.phoneNormalized,
       country: input.country,
+      verticalId: input.verticalId,
     });
     if (duplicates.length > 0 && !input.forceCreateDespiteDuplicates) {
       throw new DomainError(
@@ -196,6 +197,8 @@ export class ListCommercialAccountsUseCase {
     status?: string;
     q?: string;
     ownerAdministratorId?: string;
+    unassignedOnly?: boolean;
+    verticalId?: string;
     limit?: number;
     offset?: number;
   }) {
@@ -205,9 +208,15 @@ export class ListCommercialAccountsUseCase {
 
 export class GetCommercialAccountUseCase {
   constructor(private readonly sales: SalesRepositoryPort) {}
-  async execute(id: string) {
+  async execute(id: string, scopeVerticalId?: string | null) {
     const account = await this.sales.getAccount(id);
-    if (!account) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Commercial account not found');
+    if (!account) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Commercial account not found');
+    }
+    // Workspace session: never disclose accounts outside the confirmed vertical.
+    if (scopeVerticalId && account.verticalId !== scopeVerticalId) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Commercial account not found');
+    }
     return account;
   }
 }
@@ -237,9 +246,25 @@ export class UpdateCommercialAccountUseCase {
     teamId?: string | null;
     primaryProductId?: string | null;
     verticalId?: string | null;
+    /** Confirmed workspace vertical — rejects cross-scope mutations. */
+    scopeVerticalId?: string | null;
   }) {
     const current = await this.sales.getAccount(input.id);
     if (!current) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Commercial account not found');
+    if (input.scopeVerticalId && current.verticalId !== input.scopeVerticalId) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Commercial account not found');
+    }
+    // Workspace must not re-home an account onto another vertical.
+    if (
+      input.scopeVerticalId &&
+      input.verticalId != null &&
+      input.verticalId !== input.scopeVerticalId
+    ) {
+      throw new DomainError(
+        ErrorCode.VALIDATION_ERROR,
+        'Cannot move commercial account outside the active workspace vertical',
+      );
+    }
     if (input.status && input.status !== current.status) {
       assertAccountStatusTransition(current.status, input.status);
     }
@@ -273,6 +298,7 @@ export class FindDuplicateAccountsUseCase {
     phoneNormalized?: string | null;
     country?: string | null;
     excludeAccountId?: string | null;
+    verticalId?: string | null;
   }) {
     return this.sales.findDuplicateCandidates({
       nameNormalized: normalizeAccountName(input.legalName),
@@ -283,6 +309,7 @@ export class FindDuplicateAccountsUseCase {
       phoneNormalized: input.phoneNormalized,
       country: input.country,
       excludeAccountId: input.excludeAccountId,
+      verticalId: input.verticalId,
     });
   }
 }
@@ -399,7 +426,13 @@ export class CreateSalesContactUseCase {
 
 export class ListSalesContactsUseCase {
   constructor(private readonly sales: SalesRepositoryPort) {}
-  execute(opts?: { accountId?: string; q?: string; limit?: number; offset?: number }) {
+  execute(opts?: {
+    accountId?: string;
+    q?: string;
+    verticalId?: string;
+    limit?: number;
+    offset?: number;
+  }) {
     return this.sales.listContacts(opts);
   }
 }
@@ -484,6 +517,7 @@ export class ListSalesLeadsUseCase {
   execute(opts?: {
     status?: string;
     ownerAdministratorId?: string;
+    verticalId?: string;
     limit?: number;
     offset?: number;
   }) {
@@ -761,7 +795,17 @@ export class AssignSalesLeadUseCase {
 
 export class ListAccountTimelineUseCase {
   constructor(private readonly sales: SalesRepositoryPort) {}
-  execute(accountId: string, limit?: number) {
+  async execute(
+    accountId: string,
+    limit?: number,
+    scopeVerticalId?: string | null,
+  ) {
+    if (scopeVerticalId) {
+      const account = await this.sales.getAccount(accountId);
+      if (!account || account.verticalId !== scopeVerticalId) {
+        throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Commercial account not found');
+      }
+    }
     return this.sales.listTimeline({ accountId, limit });
   }
 }

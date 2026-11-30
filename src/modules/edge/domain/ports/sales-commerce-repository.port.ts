@@ -371,6 +371,8 @@ export interface SalesCommerceRepositoryPort {
     status?: string;
     subjectType?: string;
     subjectId?: string;
+    /** Dual-mode: scope via subject → opportunity/product → vertical */
+    verticalId?: string;
   }): Promise<SalesApproval[]>;
   decideApproval(input: {
     id: string;
@@ -438,7 +440,11 @@ export interface SalesCommerceRepositoryPort {
     createdBy?: string | null;
   }): Promise<SalesOrder>;
   getOrder(id: string): Promise<SalesOrder | null>;
-  listOrders(opts?: { accountId?: string; status?: string }): Promise<SalesOrder[]>;
+  listOrders(opts?: {
+    accountId?: string;
+    status?: string;
+    verticalId?: string;
+  }): Promise<SalesOrder[]>;
   transitionOrderStatus(id: string, status: string): Promise<SalesOrder>;
 
   createHandoff(input: {

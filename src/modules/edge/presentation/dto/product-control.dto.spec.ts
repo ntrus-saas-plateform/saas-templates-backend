@@ -1,6 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import {
+  PatchProductControlEndpointDto,
   ProductControlPaginationQueryDto,
   QuarantineProductControlEndpointDto,
   ReceiveProductControlCallbackDto,
@@ -94,5 +95,49 @@ describe('product-control.dto validation', () => {
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'idempotencyKey')).toBe(true);
     expect(errors.some((e) => e.property === 'payload')).toBe(true);
+  });
+
+  it('requires expectedVersion on PatchProductControlEndpointDto', async () => {
+    const dto = plainToInstance(PatchProductControlEndpointDto, {
+      baseUrl: 'https://pc.example.com/v2',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'expectedVersion')).toBe(true);
+  });
+
+  it('rejects http baseUrl on PatchProductControlEndpointDto', async () => {
+    const dto = plainToInstance(PatchProductControlEndpointDto, {
+      expectedVersion: 3,
+      baseUrl: 'http://pc.example.com',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'baseUrl')).toBe(true);
+  });
+
+  it('rejects unknown patch fields (forbidNonWhitelisted path)', async () => {
+    const dto = plainToInstance(PatchProductControlEndpointDto, {
+      expectedVersion: 3,
+      code: 'renamed',
+    });
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors.length).toBeGreaterThan(0);
+  });
+
+  it('accepts a valid PatchProductControlEndpointDto', async () => {
+    const dto = plainToInstance(PatchProductControlEndpointDto, {
+      expectedVersion: 3,
+      baseUrl: 'https://pc.example.com/v2',
+      authProfile: 'HMAC_SIGNED',
+      credentialRef: 'vault:pci/pharma',
+      metadata: { owner: 'platform' },
+    });
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors).toHaveLength(0);
   });
 });

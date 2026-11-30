@@ -82,7 +82,7 @@ export class CreateBillingAccountUseCase {
 
 export class ListBillingAccountsUseCase {
   constructor(private readonly billing: BillingRepositoryPort) {}
-  execute(input?: { commercialAccountId?: string; limit?: number }) {
+  execute(input?: { commercialAccountId?: string; verticalId?: string; limit?: number }) {
     return this.billing.listBillingAccounts(input);
   }
 }

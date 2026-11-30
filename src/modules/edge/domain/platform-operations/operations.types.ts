@@ -478,6 +478,8 @@ export type OperationalException = {
   approverId: string | null;
   expiresAt: Date;
   compensatingControls: string | null;
+  /** Vertical/Product Workspace scope — null = platform-wide / legacy. */
+  verticalId: string | null;
   createdAt: Date;
 };
 
@@ -549,6 +551,10 @@ export type OperationsOverviewAggregate = {
 export type ListFilter = {
   status?: string;
   serviceId?: string;
+  /** Workspace switch scope — services (and linked rows) of this vertical. */
+  verticalId?: string;
+  /** When true, only rows with assigned_team set (ops tasks team queue). */
+  teamOnly?: boolean;
   limit?: number;
   offset?: number;
 };

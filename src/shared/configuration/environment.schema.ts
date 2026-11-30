@@ -189,6 +189,20 @@ export const environmentSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v?.trim() ? v.trim() : undefined)),
+  /** Site CMS newsletter From; falls back to MARKETING_RESEND_FROM then MAIL_FROM. */
+  SITE_RESEND_FROM: z
+    .string()
+    .optional()
+    .transform((v) => (v?.trim() ? v.trim() : undefined)),
+  /** Public CDN/R2 custom domain base for site assets (no trailing slash). */
+  SITE_ASSET_PUBLIC_BASE_URL: z
+    .string()
+    .optional()
+    .transform((v) => {
+      const trimmed = v?.trim();
+      if (!trimmed) return undefined;
+      return trimmed.replace(/\/+$/, '');
+    }),
   SMTP_HOST: z
     .string()
     .optional()

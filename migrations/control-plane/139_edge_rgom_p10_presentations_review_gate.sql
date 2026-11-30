@@ -1,6 +1,13 @@
 -- Migration 139: Promote beachhead P10 presentations DRAFT → REVIEW (not PUBLISHED)
 -- Legal wet-ink + price MEASURED still required before PUBLISHED / paid traffic.
 
+-- 117 omitted REVIEW on segment presentations (product/plan already allow it).
+ALTER TABLE edge_p10_segment_presentations
+  DROP CONSTRAINT IF EXISTS edge_p10_segment_presentations_status_check;
+ALTER TABLE edge_p10_segment_presentations
+  ADD CONSTRAINT edge_p10_segment_presentations_status_check
+  CHECK (status IN ('DRAFT','REVIEW','PUBLISHED','DEPRECATED','ARCHIVED'));
+
 UPDATE edge_p10_product_presentations
 SET status = 'REVIEW',
     updated_at = NOW(),

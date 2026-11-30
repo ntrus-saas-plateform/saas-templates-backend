@@ -548,11 +548,18 @@ export class PgProvisioningRepository implements ProvisioningRepositoryPort {
     }));
   }
 
-  async getRequestStats(): Promise<ProvisioningRequestStats> {
+  async getRequestStats(opts?: { verticalId?: string }): Promise<ProvisioningRequestStats> {
+    const params: unknown[] = [];
+    let scope = '';
+    if (opts?.verticalId) {
+      params.push(opts.verticalId);
+      scope = ` WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $1)`;
+    }
     const rows = await this.q<{ request_status: string; count: string }>(
       `SELECT request_status, COUNT(*)::text AS count
-       FROM edge_p7_provisioning_requests
+       FROM edge_p7_provisioning_requests${scope}
        GROUP BY request_status`,
+      params,
     );
     const by = Object.fromEntries(rows.map((r) => [r.request_status, Number(r.count)]));
     const requested = by.REQUESTED ?? 0;

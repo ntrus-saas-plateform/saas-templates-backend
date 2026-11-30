@@ -390,6 +390,7 @@ export interface RevenueOperationsRepositoryPort {
       description?: string | null;
       metricCode: string;
       businessUnitId?: string | null;
+      verticalId?: string | null;
       comparator?: string;
       thresholdValue: number;
       severity?: string;
@@ -411,6 +412,7 @@ export interface RevenueOperationsRepositoryPort {
       observedValue?: number | null;
       thresholdValue?: number | null;
       businessUnitId?: string | null;
+      verticalId?: string | null;
       asOf: Date;
       dataQuality?: string;
       sourceProvenance?: Record<string, unknown>;
@@ -422,6 +424,7 @@ export interface RevenueOperationsRepositoryPort {
 
   listBusinessAlerts(filter?: {
     status?: string;
+    verticalId?: string;
     limit?: number;
     offset?: number;
   }): Promise<{ items: BusinessAlert[]; total: number }>;
@@ -454,6 +457,7 @@ export interface RevenueOperationsRepositoryPort {
       title: string;
       reportType?: string;
       businessUnitId?: string | null;
+      verticalId?: string | null;
       periodId?: string | null;
       asOf: Date;
       content?: Record<string, unknown>;

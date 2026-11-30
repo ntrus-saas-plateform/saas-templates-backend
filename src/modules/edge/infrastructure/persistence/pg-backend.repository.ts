@@ -89,7 +89,7 @@ export class PgBackendRepository implements BackendRepositoryPort {
         params.name,
         params.description ?? null,
         params.backendType ?? null,
-        params.lifecycleStatus ?? 'ACTIVE',
+        params.lifecycleStatus ?? 'REGISTERED',
         JSON.stringify(params.deploymentModes ?? []),
         JSON.stringify(params.supportedProtocols ?? []),
         JSON.stringify(params.supportedApiVersions ?? []),

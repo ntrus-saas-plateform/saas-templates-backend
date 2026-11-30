@@ -48,8 +48,8 @@ export class EdgeProvisioningController {
 
   @Get('stats')
   @RequireEdgePermissions('platform:provisioning_requests:read')
-  stats() {
-    return this.getStats.execute();
+  stats(@Query('verticalId') verticalId?: string) {
+    return this.getStats.execute({ verticalId });
   }
 
   @Get('event-compatibility')

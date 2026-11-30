@@ -16,6 +16,7 @@ import {
   RequireEdgePermissions,
 } from '../../../../shared/auth/decorators.js';
 import { EdgeAuthGuard } from '../../../../shared/auth/edge-auth.guard.js';
+import { EdgeOptionalWorkspaceGuard } from '../../../../shared/auth/edge-optional-workspace.guard.js';
 import { EdgePermissionGuard } from '../../../../shared/auth/edge-permission.guard.js';
 import { EdgeContextService } from '../../../../shared/auth/edge-context.service.js';
 import {
@@ -36,7 +37,7 @@ import { PlatformAdministratorStatus } from '../../domain/administrator/platform
 @ApiTags('edge-administrators')
 @ApiBearerAuth()
 @EdgeRoute()
-@UseGuards(EdgeAuthGuard, EdgePermissionGuard)
+@UseGuards(EdgeAuthGuard, EdgeOptionalWorkspaceGuard, EdgePermissionGuard)
 @Controller('edge/administrators')
 export class EdgeAdministratorsController {
   constructor(

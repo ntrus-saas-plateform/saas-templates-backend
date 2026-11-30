@@ -374,7 +374,12 @@ export class CreateSalesQuoteUseCase {
 
 export class ListSalesQuotesUseCase {
   constructor(private readonly commerce: SalesCommerceRepositoryPort) {}
-  execute(opts?: { opportunityId?: string; accountId?: string; status?: string }) {
+  execute(opts?: {
+    opportunityId?: string;
+    accountId?: string;
+    status?: string;
+    verticalId?: string;
+  }) {
     return this.commerce.listQuotes(opts);
   }
 }
@@ -722,7 +727,7 @@ export class ListSalesDiscountRequestsUseCase {
 
 export class ListSalesApprovalsUseCase {
   constructor(private readonly commerce: SalesCommerceRepositoryPort) {}
-  execute(opts?: { status?: string; subjectType?: string }) {
+  execute(opts?: { status?: string; subjectType?: string; verticalId?: string }) {
     return this.commerce.listApprovals(opts);
   }
 }
@@ -812,7 +817,12 @@ export class CreateSalesContractUseCase {
 
 export class ListSalesContractsUseCase {
   constructor(private readonly commerce: SalesCommerceRepositoryPort) {}
-  execute(opts?: { accountId?: string; opportunityId?: string; status?: string }) {
+  execute(opts?: {
+    accountId?: string;
+    opportunityId?: string;
+    status?: string;
+    verticalId?: string;
+  }) {
     return this.commerce.listContracts(opts);
   }
 }
@@ -1072,7 +1082,7 @@ export class CreateSalesOrderUseCase {
 
 export class ListSalesOrdersUseCase {
   constructor(private readonly commerce: SalesCommerceRepositoryPort) {}
-  execute(opts?: { accountId?: string; status?: string }) {
+  execute(opts?: { accountId?: string; status?: string; verticalId?: string }) {
     return this.commerce.listOrders(opts);
   }
 }

@@ -1740,6 +1740,9 @@ export class ListWorkflowResourcesUseCase {
     status?: string;
     q?: string;
     workflowType?: string;
+    verticalId?: string;
+    productId?: string;
+    createdAfter?: string;
   }) {
     return this.repo.listInstances(filter);
   }
@@ -1761,7 +1764,17 @@ export class ListWorkflowResourcesUseCase {
   }) {
     return this.repo.listHistory(filter);
   }
-  listTasks(filter: { limit?: number; offset?: number; status?: string; workflowId?: string }) {
+  listTasks(filter: {
+    limit?: number;
+    offset?: number;
+    status?: string;
+    workflowId?: string;
+    assignee?: string;
+    unassignedOnly?: boolean;
+    verticalId?: string;
+    createdAfter?: string;
+    dueBefore?: string;
+  }) {
     return this.repo.listHumanTasks(filter);
   }
   getTask(id: string) {

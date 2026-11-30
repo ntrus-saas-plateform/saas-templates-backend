@@ -2222,6 +2222,7 @@ export class CreateBusinessAlertPolicyUseCase {
     description?: string | null;
     metricCode: string;
     businessUnitId?: string | null;
+    verticalId?: string | null;
     comparator?: string;
     thresholdValue: number;
     severity?: string;
@@ -2243,6 +2244,7 @@ export class CreateBusinessAlertPolicyUseCase {
           description: input.description ?? null,
           metricCode: input.metricCode.trim().toUpperCase(),
           businessUnitId: input.businessUnitId ?? null,
+          verticalId: input.verticalId ?? null,
           comparator: input.comparator ?? 'GT',
           thresholdValue: Number(input.thresholdValue),
           severity: input.severity ?? 'MEDIUM',
@@ -2281,6 +2283,7 @@ export class EvaluateBusinessAlertUseCase {
     observedValue?: number | null;
     asOf?: Date | string;
     title?: string;
+    verticalId?: string | null;
     correlationId?: string | null;
   }) {
     const policy = await this.repo.getBusinessAlertPolicy(input.policyId);
@@ -2321,6 +2324,7 @@ export class EvaluateBusinessAlertUseCase {
     }
 
     const correlationId = input.correlationId?.trim() || randomUUID();
+    const verticalId = input.verticalId ?? policy.verticalId ?? null;
     return withOutbox(this.outbox, async (client, enqueue) => {
       const alert = await this.repo.createBusinessAlert(
         {
@@ -2333,6 +2337,7 @@ export class EvaluateBusinessAlertUseCase {
           observedValue: Number(observed),
           thresholdValue: policy.thresholdValue,
           businessUnitId: policy.businessUnitId,
+          verticalId,
           asOf: input.asOf ? new Date(input.asOf) : new Date(),
           dataQuality,
           sourceProvenance: {
@@ -2365,7 +2370,12 @@ export class EvaluateBusinessAlertUseCase {
 export class ListBusinessAlertsUseCase {
   constructor(private readonly repo: RevenueOperationsRepositoryPort) {}
 
-  execute(filter?: { status?: string; limit?: number; offset?: number }) {
+  execute(filter?: {
+    status?: string;
+    verticalId?: string;
+    limit?: number;
+    offset?: number;
+  }) {
     return this.repo.listBusinessAlerts(filter);
   }
 }
@@ -2530,7 +2540,13 @@ export class CreateBusinessDecisionUseCase {
 export class ListBusinessReportsUseCase {
   constructor(private readonly repo: RevenueOperationsRepositoryPort) {}
 
-  execute(filter?: { status?: string; businessUnitId?: string; limit?: number; offset?: number }) {
+  execute(filter?: {
+    status?: string;
+    businessUnitId?: string;
+    verticalId?: string;
+    limit?: number;
+    offset?: number;
+  }) {
     return this.repo.listBusinessReports(filter);
   }
 }
@@ -2550,6 +2566,7 @@ export class GenerateBusinessReportUseCase {
     title: string;
     reportType?: string;
     businessUnitId?: string | null;
+    verticalId?: string | null;
     periodId?: string | null;
     asOf?: Date | string;
     content?: Record<string, unknown>;
@@ -2569,6 +2586,7 @@ export class GenerateBusinessReportUseCase {
           title: input.title.trim(),
           reportType: input.reportType,
           businessUnitId: input.businessUnitId ?? null,
+          verticalId: input.verticalId ?? null,
           periodId: input.periodId ?? null,
           asOf: input.asOf ? new Date(input.asOf) : new Date(),
           content: {

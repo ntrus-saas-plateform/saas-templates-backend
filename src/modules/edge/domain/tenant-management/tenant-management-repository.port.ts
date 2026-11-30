@@ -104,6 +104,7 @@ export interface TenantManagementRepositoryPort {
   getExceptionByIdempotency(key: string): Promise<ExceptionRecord | null>;
   listExceptions(filter: {
     tenantRegistryId?: string;
+    verticalId?: string;
     status?: string;
     limit?: number;
     offset?: number;
