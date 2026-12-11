@@ -15,10 +15,40 @@ export interface CreateEdgeInvitationParams {
 }
 
 export interface InvitationRepositoryPort {
-  findById(id: string): Promise<EdgeInvitation | null>;
-  findByTokenHash(tokenHash: string): Promise<EdgeInvitation | null>;
-  listPendingByEmail(email: string): Promise<readonly EdgeInvitation[]>;
-  create(params: CreateEdgeInvitationParams): Promise<EdgeInvitation>;
+  findById(id: string, transaction?: unknown): Promise<EdgeInvitation | null>;
+  findByTokenHash(
+    tokenHash: string,
+    transaction?: unknown,
+  ): Promise<EdgeInvitation | null>;
+  listPendingByEmail(
+    email: string,
+    transaction?: unknown,
+  ): Promise<readonly EdgeInvitation[]>;
+  list(params: {
+    page: number;
+    limit: number;
+    status?: EdgeInvitationStatus;
+  }): Promise<{ items: readonly EdgeInvitation[]; total: number }>;
+  create(
+    params: CreateEdgeInvitationParams,
+    transaction?: unknown,
+  ): Promise<EdgeInvitation>;
+  rotateForResend(
+    id: string,
+    tokenHash: string,
+    expiresAt: Date,
+  ): Promise<EdgeInvitation | null>;
+  markDelivery(
+    id: string,
+    tokenHash: string,
+    deliveryStatus: string,
+    workflowState: string,
+    transaction?: unknown,
+  ): Promise<EdgeInvitation | null>;
+  revokePending(
+    id: string,
+    transaction?: unknown,
+  ): Promise<EdgeInvitation | null>;
   updateStatus(
     id: string,
     status: EdgeInvitationStatus,
@@ -27,7 +57,10 @@ export interface InvitationRepositoryPort {
       deliveryStatus?: string | null;
       workflowState?: string | null;
     },
+    transaction?: unknown,
   ): Promise<EdgeInvitation>;
 }
 
-export const INVITATION_REPOSITORY_PORT = Symbol('EDGE_INVITATION_REPOSITORY_PORT');
+export const INVITATION_REPOSITORY_PORT = Symbol(
+  'EDGE_INVITATION_REPOSITORY_PORT',
+);

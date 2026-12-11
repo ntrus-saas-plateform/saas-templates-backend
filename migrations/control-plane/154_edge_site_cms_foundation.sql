@@ -1,4 +1,4 @@
-﻿-- Migration 154: Okapi Edge corporate Site CMS (adge-site source of truth)
+-- Migration 154: Okapi Edge corporate Site CMS (adge-site source of truth)
 -- Control-plane only. Public site reads published rows via /edge/site/public/*.
 
 CREATE TABLE IF NOT EXISTS edge_site_settings (

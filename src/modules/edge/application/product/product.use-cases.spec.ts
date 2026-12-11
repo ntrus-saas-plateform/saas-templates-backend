@@ -89,7 +89,12 @@ describe('Product vertical isolation', () => {
 
   it('allows global scope to create in any vertical', async () => {
     const verticals = {
-      findById: vi.fn().mockResolvedValue({ id: 'vertical-pharmacy' }),
+      findById: vi.fn().mockResolvedValue({
+        id: 'vertical-pharmacy',
+        code: 'PHARMACY',
+        slug: 'pharmacy',
+        displayName: 'Pharmacy',
+      }),
     };
     const products = {
       findByCode: vi.fn().mockResolvedValue(null),
@@ -100,9 +105,9 @@ describe('Product vertical isolation', () => {
     await useCase.execute({
       actorId: 'global-admin',
       scopeVerticalId: null,
-      code: 'PHARM_MGMT',
-      slug: 'pharmacy-mgmt',
-      name: 'Pharmacy Management',
+      code: 'PHARMACY',
+      slug: 'pharmacy',
+      name: 'Pharmacy',
       verticalId: 'vertical-pharmacy',
     });
 

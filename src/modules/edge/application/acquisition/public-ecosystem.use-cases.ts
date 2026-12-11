@@ -16,6 +16,10 @@ import type { ExperienceRepositoryPort } from '../../domain/product-experience/e
 import { ApplicationStatus } from '../../domain/product-experience/experience.types.js';
 import type { BusinessProfileTemplate } from '../../domain/market/business-profile.entity.js';
 import type { EdgeProduct } from '../../domain/product/product.entity.js';
+import {
+  extractArchitecture,
+  type ProfileArchitecture,
+} from '../../domain/market/profile-architecture.js';
 
 export type PublicLocalizedLabels = {
   en: string;
@@ -35,6 +39,9 @@ export type PublicEcosystemProfile = {
   commercialAvailability: string | null;
   labels: PublicLocalizedLabels;
   headline: PublicLocalizedLabels | null;
+  orientation: string | null;
+  architectureStatus: string | null;
+  architecture?: ProfileArchitecture | null;
   metadata: Record<string, unknown>;
 };
 
@@ -58,6 +65,7 @@ export type PublicEcosystemRelationship = {
   toId: string;
   toSlug: string;
   status?: string;
+  fitment?: string;
 };
 
 export type PublicEcosystemBundle = {
@@ -104,6 +112,7 @@ export type PublicGetStartedActivityCard = {
   profileSlug: string;
   label: string;
   headline: string;
+  orientation: string | null;
   products: PublicGetStartedProductCard[];
   applications: PublicGetStartedAppCard[];
 };
@@ -360,6 +369,7 @@ export class GetPublicEcosystemBundleUseCase {
         typeof meta.commercialAvailability === 'string'
           ? meta.commercialAvailability
           : null;
+      const architecture = extractArchitecture(meta);
       return {
         id: p.id,
         code: p.code,
@@ -372,6 +382,9 @@ export class GetPublicEcosystemBundleUseCase {
         commercialAvailability: availability,
         labels: profileLabelsOf(p),
         headline: profileHeadlineOf(p),
+        orientation: architecture?.orientation ?? null,
+        architectureStatus: architecture?.status ?? null,
+        architecture: architecture,
         metadata: meta,
       };
     });
@@ -473,14 +486,46 @@ export class GetPublicEcosystemBundleUseCase {
     for (const [profileSlug, productSlugs] of productsByProfile) {
       const profile = publicProfiles.find((p) => p.slug === profileSlug);
       if (!profile) continue;
+      const fitmentByAppSlug = new Map(
+        (profile.architecture?.applications ?? []).map((row) => [
+          row.applicationSlug,
+          row.fitment,
+        ]),
+      );
       for (const app of publicApps) {
         if (!app.productSlug || !productSlugs.has(app.productSlug)) continue;
+        const fitment = fitmentByAppSlug.get(app.slug);
         relationships.push({
           type: 'profile_application',
           fromId: profile.id,
           fromSlug: profile.slug,
           toId: app.id,
           toSlug: app.slug,
+          ...(fitment ? { fitment } : {}),
+        });
+      }
+    }
+
+    for (const profile of publicProfiles) {
+      const declared = profile.architecture?.applications ?? [];
+      if (!declared.length) continue;
+      for (const target of declared) {
+        const app = publicApps.find((a) => a.slug === target.applicationSlug);
+        if (!app) continue;
+        const exists = relationships.some(
+          (rel) =>
+            rel.type === 'profile_application' &&
+            rel.fromSlug === profile.slug &&
+            rel.toSlug === app.slug,
+        );
+        if (exists) continue;
+        relationships.push({
+          type: 'profile_application',
+          fromId: profile.id,
+          fromSlug: profile.slug,
+          toId: app.id,
+          toSlug: app.slug,
+          fitment: target.fitment,
         });
       }
     }
@@ -615,6 +660,7 @@ export class GetPublicGetStartedCatalogUseCase {
         profileSlug: seed.profileSlug,
         label,
         headline,
+        orientation: profile?.orientation ?? null,
         products: productsByProfile.get(seed.profileSlug) ?? [],
         applications: appsByProfile.get(seed.profileSlug) ?? [],
       };

@@ -1,5 +1,5 @@
-import pg from 'pg';
 import { loadEnvFile } from './load-env.js';
+import { controlPlanePool } from './control-plane-pg.js';
 
 loadEnvFile();
 
@@ -10,13 +10,7 @@ const REQUIRED = [
 ] as const;
 
 async function main(): Promise<void> {
-  const pool = new pg.Pool({
-    host: process.env.CONTROL_PLANE_DB_HOST ?? 'localhost',
-    port: Number(process.env.CONTROL_PLANE_DB_PORT ?? 5432),
-    database: process.env.CONTROL_PLANE_DB_NAME ?? 'platform_control',
-    user: process.env.CONTROL_PLANE_DB_USER ?? 'platform',
-    password: process.env.CONTROL_PLANE_DB_PASSWORD ?? 'platform',
-  });
+  const pool = controlPlanePool();
 
   try {
     const exists = await pool.query(`

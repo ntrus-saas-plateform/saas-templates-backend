@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnvFile } from './load-env.js';
+import { controlPlanePool } from './control-plane-pg.js';
 
 loadEnvFile();
 
@@ -605,16 +606,6 @@ const SEED_KC_ORGS: {
   },
 ];
 
-function controlPlanePoolConfig() {
-  return {
-    host: process.env.CONTROL_PLANE_DB_HOST ?? '127.0.0.1',
-    port: Number(process.env.CONTROL_PLANE_DB_PORT ?? 5432),
-    database: process.env.CONTROL_PLANE_DB_NAME ?? 'platform_control',
-    user: process.env.CONTROL_PLANE_DB_USER ?? 'postgres',
-    password: process.env.CONTROL_PLANE_DB_PASSWORD ?? 'postgres',
-  };
-}
-
 async function listKcOrganizations(
   token: string,
   realm: string,
@@ -900,8 +891,7 @@ async function writeControlPlaneKeycloakOrgIds(
 ): Promise<void> {
   if (!aliasToKcId.size) return;
 
-  const { default: pg } = await import('pg');
-  const pool = new pg.Pool(controlPlanePoolConfig());
+  const pool = controlPlanePool();
   try {
     for (const [slug, kcId] of aliasToKcId) {
       const def = SEED_KC_ORGS.find((o) => o.slug === slug);
@@ -939,11 +929,7 @@ async function syncControlPlaneUserIds(
     return;
   }
 
-  const { default: pg } = await import('pg');
-  const { loadEnvFile } = await import('./load-env.js');
-  loadEnvFile();
-
-  const pool = new pg.Pool(controlPlanePoolConfig());
+  const pool = controlPlanePool();
 
   try {
     for (const { seedId, liveId, username } of needs) {

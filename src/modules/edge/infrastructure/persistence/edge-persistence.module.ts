@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../../../../shared/database/database.module.js';
 import { ADMINISTRATOR_REPOSITORY_PORT } from '../../domain/ports/administrator-repository.port.js';
+import { EDGE_TRANSACTION_RUNNER_PORT } from '../../domain/ports/transaction-runner.port.js';
 import { VERTICAL_REPOSITORY_PORT } from '../../domain/ports/vertical-repository.port.js';
 import { MEMBERSHIP_REPOSITORY_PORT } from '../../domain/ports/membership-repository.port.js';
 import { INVITATION_REPOSITORY_PORT } from '../../domain/ports/invitation-repository.port.js';
 import { ROLE_REPOSITORY_PORT } from '../../domain/ports/role-repository.port.js';
+import { ADMINISTRATOR_GROUP_REPOSITORY_PORT } from '../../domain/ports/administrator-group-repository.port.js';
 import { WORKSPACE_SESSION_REPOSITORY_PORT } from '../../domain/ports/workspace-session-repository.port.js';
 import { DELEGATION_REPOSITORY_PORT } from '../../domain/ports/delegation-repository.port.js';
 import { EMERGENCY_ACCESS_REPOSITORY_PORT } from '../../domain/ports/emergency-access-repository.port.js';
@@ -22,6 +24,7 @@ import { PRODUCT_REPOSITORY_PORT } from '../../domain/ports/product-repository.p
 import { PRODUCT_VERSION_REPOSITORY_PORT } from '../../domain/ports/product-version-repository.port.js';
 import { SEGMENT_REPOSITORY_PORT } from '../../domain/ports/segment-repository.port.js';
 import { PROFILE_REPOSITORY_PORT } from '../../domain/ports/profile-repository.port.js';
+import { INDUSTRY_CLASSIFICATION_REPOSITORY_PORT } from '../../domain/classification/industry-classification.port.js';
 import { OPERATING_MODEL_REPOSITORY_PORT } from '../../domain/ports/operating-model-repository.port.js';
 import { COMPATIBILITY_REPOSITORY_PORT } from '../../domain/ports/compatibility-repository.port.js';
 import { CAPABILITY_REPOSITORY_PORT } from '../../domain/ports/capability-repository.port.js';
@@ -49,6 +52,7 @@ import { PRODUCT_CONTROL_REPOSITORY_PORT } from '../../domain/product-control/pr
 import { INFRASTRUCTURE_REPOSITORY_PORT } from '../../domain/infrastructure-provisioning/infrastructure-repository.port.js';
 import { KEYCLOAK_REPOSITORY_PORT } from '../../domain/keycloak-topology/keycloak-repository.port.js';
 import { PgAdministratorRepository } from './pg-administrator.repository.js';
+import { PgEdgeTransactionRunner } from './pg-edge-transaction.runner.js';
 import { PgKeycloakRepository } from '../keycloak/pg-keycloak.repository.js';
 import { PgConfigurationEntitlementRepository } from '../configuration-entitlement/pg-configuration.repository.js';
 import { PgExperienceRepository } from '../product-experience/pg-experience.repository.js';
@@ -83,6 +87,7 @@ import { PgVerticalRepository } from './pg-vertical.repository.js';
 import { PgMembershipRepository } from './pg-membership.repository.js';
 import { PgInvitationRepository } from './pg-invitation.repository.js';
 import { PgRoleRepository } from './pg-role.repository.js';
+import { PgAdministratorGroupRepository } from './pg-administrator-group.repository.js';
 import { PgWorkspaceSessionRepository } from './pg-workspace-session.repository.js';
 import { PgDelegationRepository } from './pg-delegation.repository.js';
 import { PgEmergencyAccessRepository } from './pg-emergency-access.repository.js';
@@ -92,6 +97,7 @@ import { PgProductRepository } from './pg-product.repository.js';
 import { PgProductVersionRepository } from './pg-product-version.repository.js';
 import { PgSegmentRepository } from './pg-segment.repository.js';
 import { PgProfileRepository } from './pg-profile.repository.js';
+import { PgIndustryClassificationRepository } from './pg-industry-classification.repository.js';
 import { PgOperatingModelRepository } from './pg-operating-model.repository.js';
 import { PgCompatibilityRepository } from './pg-compatibility.repository.js';
 import { PgCapabilityRepository } from './pg-capability.repository.js';
@@ -105,7 +111,10 @@ import { PgProductMarketRepository } from './pg-product-market.repository.js';
 import { PRODUCT_MARKET_REPOSITORY_PORT } from '../../domain/ports/product-market-repository.port.js';
 import { PgMarketingRepository } from './pg-marketing.repository.js';
 import { PgSiteRepository } from './pg-site.repository.js';
-import { SITE_ASSET_STORAGE_PORT, SiteAssetStorage } from '../site/site-asset-storage.js';
+import {
+  SITE_ASSET_STORAGE_PORT,
+  SiteAssetStorage,
+} from '../site/site-asset-storage.js';
 import { PgSalesRepository } from './pg-sales.repository.js';
 import { PgSalesCommerceRepository } from './pg-sales-commerce.repository.js';
 import { PgSalesPlatformRepository } from './pg-sales-platform.repository.js';
@@ -117,38 +126,83 @@ import { CUSTOMER_SUCCESS_REPOSITORY_PORT } from '../../domain/ports/customer-su
 import { PgPartnerOpportunityRepository } from './pg-partner-opportunity.repository.js';
 import { PARTNER_OPPORTUNITY_REPOSITORY_PORT } from '../../domain/ports/partner-opportunity-repository.port.js';
 import { PgBillingRepository } from './pg-billing.repository.js';
+import { IAM_ADVANCED_REPOSITORY_PORT } from '../../domain/ports/iam-advanced-repository.port.js';
+import { PgIamAdvancedRepository } from './pg-iam-advanced.repository.js';
 
 const providers = [
-  { provide: ADMINISTRATOR_REPOSITORY_PORT, useClass: PgAdministratorRepository },
+  { provide: EDGE_TRANSACTION_RUNNER_PORT, useClass: PgEdgeTransactionRunner },
+  { provide: IAM_ADVANCED_REPOSITORY_PORT, useClass: PgIamAdvancedRepository },
+  {
+    provide: ADMINISTRATOR_REPOSITORY_PORT,
+    useClass: PgAdministratorRepository,
+  },
   { provide: VERTICAL_REPOSITORY_PORT, useClass: PgVerticalRepository },
   { provide: MEMBERSHIP_REPOSITORY_PORT, useClass: PgMembershipRepository },
   { provide: INVITATION_REPOSITORY_PORT, useClass: PgInvitationRepository },
   { provide: ROLE_REPOSITORY_PORT, useClass: PgRoleRepository },
-  { provide: WORKSPACE_SESSION_REPOSITORY_PORT, useClass: PgWorkspaceSessionRepository },
+  {
+    provide: ADMINISTRATOR_GROUP_REPOSITORY_PORT,
+    useClass: PgAdministratorGroupRepository,
+  },
+  {
+    provide: WORKSPACE_SESSION_REPOSITORY_PORT,
+    useClass: PgWorkspaceSessionRepository,
+  },
   { provide: DELEGATION_REPOSITORY_PORT, useClass: PgDelegationRepository },
-  { provide: EMERGENCY_ACCESS_REPOSITORY_PORT, useClass: PgEmergencyAccessRepository },
-  { provide: CONFIGURATION_REPOSITORY_PORT, useClass: PgConfigurationRepository },
+  {
+    provide: EMERGENCY_ACCESS_REPOSITORY_PORT,
+    useClass: PgEmergencyAccessRepository,
+  },
+  {
+    provide: CONFIGURATION_REPOSITORY_PORT,
+    useClass: PgConfigurationRepository,
+  },
   { provide: AUDIT_EVENT_REPOSITORY_PORT, useClass: PgAuditEventRepository },
   { provide: PRODUCT_REPOSITORY_PORT, useClass: PgProductRepository },
-  { provide: PRODUCT_VERSION_REPOSITORY_PORT, useClass: PgProductVersionRepository },
+  {
+    provide: PRODUCT_VERSION_REPOSITORY_PORT,
+    useClass: PgProductVersionRepository,
+  },
   { provide: SEGMENT_REPOSITORY_PORT, useClass: PgSegmentRepository },
   { provide: PROFILE_REPOSITORY_PORT, useClass: PgProfileRepository },
-  { provide: OPERATING_MODEL_REPOSITORY_PORT, useClass: PgOperatingModelRepository },
-  { provide: COMPATIBILITY_REPOSITORY_PORT, useClass: PgCompatibilityRepository },
+  {
+    provide: INDUSTRY_CLASSIFICATION_REPOSITORY_PORT,
+    useClass: PgIndustryClassificationRepository,
+  },
+  {
+    provide: OPERATING_MODEL_REPOSITORY_PORT,
+    useClass: PgOperatingModelRepository,
+  },
+  {
+    provide: COMPATIBILITY_REPOSITORY_PORT,
+    useClass: PgCompatibilityRepository,
+  },
   { provide: CAPABILITY_REPOSITORY_PORT, useClass: PgCapabilityRepository },
   { provide: BACKEND_REPOSITORY_PORT, useClass: PgBackendRepository },
   { provide: CONTRACT_REPOSITORY_PORT, useClass: PgContractRepository },
   { provide: READINESS_REPOSITORY_PORT, useClass: PgReadinessRepository },
   { provide: PUBLICATION_REPOSITORY_PORT, useClass: PgPublicationRepository },
-  { provide: VERTICAL_LIFECYCLE_REPOSITORY_PORT, useClass: PgVerticalLifecycleRepository },
+  {
+    provide: VERTICAL_LIFECYCLE_REPOSITORY_PORT,
+    useClass: PgVerticalLifecycleRepository,
+  },
   { provide: COMMERCIAL_REPOSITORY_PORT, useClass: PgCommercialRepository },
-  { provide: PRODUCT_MARKET_REPOSITORY_PORT, useClass: PgProductMarketRepository },
+  {
+    provide: PRODUCT_MARKET_REPOSITORY_PORT,
+    useClass: PgProductMarketRepository,
+  },
   { provide: MARKETING_REPOSITORY_PORT, useClass: PgMarketingRepository },
   { provide: SITE_REPOSITORY_PORT, useClass: PgSiteRepository },
   { provide: SITE_ASSET_STORAGE_PORT, useClass: SiteAssetStorage },
   { provide: SALES_REPOSITORY_PORT, useClass: PgSalesRepository },
-  { provide: SALES_COMMERCE_REPOSITORY_PORT, useClass: PgSalesCommerceRepository },
-  { provide: SALES_PLATFORM_REPOSITORY_PORT, useClass: PgSalesPlatformRepository },
+  {
+    provide: SALES_COMMERCE_REPOSITORY_PORT,
+    useClass: PgSalesCommerceRepository,
+  },
+  {
+    provide: SALES_PLATFORM_REPOSITORY_PORT,
+    useClass: PgSalesPlatformRepository,
+  },
   { provide: SUBSCRIPTION_REPOSITORY_PORT, useClass: PgSubscriptionRepository },
   {
     provide: SUBSCRIPTION_TENANT_ASSOCIATION_PORT,
@@ -171,14 +225,26 @@ const providers = [
     useClass: PgPlacementAuthorizationViewAdapter,
   },
   { provide: WORKFLOW_REPOSITORY_PORT, useClass: PgWorkflowRepository },
-  { provide: WORKFLOW_AUTHORIZATION_PORT, useClass: PgWorkflowAuthorizationAdapter },
+  {
+    provide: WORKFLOW_AUTHORIZATION_PORT,
+    useClass: PgWorkflowAuthorizationAdapter,
+  },
   { provide: WORKFLOW_PLACEMENT_PORT, useClass: PgWorkflowPlacementAdapter },
-  { provide: PRODUCT_CONTROL_REPOSITORY_PORT, useClass: PgProductControlRepository },
-  { provide: INFRASTRUCTURE_REPOSITORY_PORT, useClass: PgInfrastructureRepository },
+  {
+    provide: PRODUCT_CONTROL_REPOSITORY_PORT,
+    useClass: PgProductControlRepository,
+  },
+  {
+    provide: INFRASTRUCTURE_REPOSITORY_PORT,
+    useClass: PgInfrastructureRepository,
+  },
   // P7.7 — Keycloak topology registry (durable topology/resource registry).
   { provide: KEYCLOAK_REPOSITORY_PORT, useClass: PgKeycloakRepository },
   // P7.8 — Configuration & entitlement deployment registry (migration 103).
-  { provide: P78_CONFIGURATION_REPOSITORY_PORT, useClass: PgConfigurationEntitlementRepository },
+  {
+    provide: P78_CONFIGURATION_REPOSITORY_PORT,
+    useClass: PgConfigurationEntitlementRepository,
+  },
   // P7.9 — Product experience provisioning registry (migration 104).
   { provide: EXPERIENCE_REPOSITORY_PORT, useClass: PgExperienceRepository },
   // P7.10 — Technical readiness & activation gate (migration 105).
@@ -188,17 +254,35 @@ const providers = [
   // P7.12 — Onboarding operations (migration 107).
   { provide: ONBOARDING_REPOSITORY_PORT, useClass: PgOnboardingRepository },
   // P7.13 — Reconciliation & operational governance (migration 109; 108=P8).
-  { provide: RECONCILIATION_REPOSITORY_PORT, useClass: PgReconciliationRepository },
+  {
+    provide: RECONCILIATION_REPOSITORY_PORT,
+    useClass: PgReconciliationRepository,
+  },
   // P7.14 — Connectivity agent & registry (migration 110).
-  { provide: CONNECTIVITY_AGENT_REPOSITORY_PORT, useClass: PgConnectivityAgentRepository },
+  {
+    provide: CONNECTIVITY_AGENT_REPOSITORY_PORT,
+    useClass: PgConnectivityAgentRepository,
+  },
   // P7.15 — Production certification & evidence pack (migration 111).
-  { provide: CERTIFICATION_REPOSITORY_PORT, useClass: PgCertificationRepository },
+  {
+    provide: CERTIFICATION_REPOSITORY_PORT,
+    useClass: PgCertificationRepository,
+  },
   // P8 — Advanced tenant management & governance (migration 108).
-  { provide: TENANT_MANAGEMENT_REPOSITORY_PORT, useClass: PgTenantManagementRepository },
+  {
+    provide: TENANT_MANAGEMENT_REPOSITORY_PORT,
+    useClass: PgTenantManagementRepository,
+  },
   // P9.1 — Platform operations service catalog (migration 115).
-  { provide: SERVICE_CATALOG_REPOSITORY_PORT, useClass: PgServiceCatalogRepository },
+  {
+    provide: SERVICE_CATALOG_REPOSITORY_PORT,
+    useClass: PgServiceCatalogRepository,
+  },
   // P9.2–P9.11 — Operations core (migration 116).
-  { provide: SERVICE_OPERATIONS_REPOSITORY_PORT, useClass: PgOperationsRepository },
+  {
+    provide: SERVICE_OPERATIONS_REPOSITORY_PORT,
+    useClass: PgOperationsRepository,
+  },
   // P10 — SaaS Customer Experience & Subscription Acquisition (migration 117).
   { provide: ACQUISITION_REPOSITORY_PORT, useClass: PgAcquisitionRepository },
   {
@@ -206,7 +290,10 @@ const providers = [
     useFactory: () => createAcquisitionDocumentStorage(),
   },
   // P11 — SaaS Business & Revenue Operations (migration 122).
-  { provide: REVENUE_OPERATIONS_REPOSITORY_PORT, useClass: PgRevenueRepository },
+  {
+    provide: REVENUE_OPERATIONS_REPOSITORY_PORT,
+    useClass: PgRevenueRepository,
+  },
 ];
 
 @Module({

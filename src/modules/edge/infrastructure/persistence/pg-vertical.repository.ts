@@ -18,6 +18,9 @@ interface Row {
   status: VerticalStatus;
   icon_ref: string | null;
   visual_identity_ref: string | null;
+  image_ref: string | null;
+  theme_colors: Record<string, string> | null;
+  translations: Record<string, { displayName?: string; description?: string | null }> | null;
   keycloak_organization_id: string | null;
   configuration_version: number;
   activated_at: Date | null;
@@ -99,8 +102,8 @@ export class PgVerticalRepository implements VerticalRepositoryPort {
     const result = await this.pool.query<Row>(
       `INSERT INTO edge_verticals (
          id, code, slug, display_name, description, status, icon_ref, visual_identity_ref,
-         keycloak_organization_id, created_by, updated_by
-       ) VALUES ($1,$2,$3,$4,$5,'DRAFT',$6,$7,$8,$9,$9)
+         image_ref, theme_colors, translations, keycloak_organization_id, created_by, updated_by
+       ) VALUES ($1,$2,$3,$4,$5,'DRAFT',$6,$7,$8,$9::jsonb,$10::jsonb,$11,$12,$12)
        RETURNING *`,
       [
         id,
@@ -110,6 +113,9 @@ export class PgVerticalRepository implements VerticalRepositoryPort {
         params.description ?? null,
         params.iconRef ?? null,
         params.visualIdentityRef ?? null,
+        params.imageRef ?? null,
+        JSON.stringify(params.themeColors ?? {}),
+        JSON.stringify(params.translations ?? {}),
         params.keycloakOrganizationId ?? null,
         params.createdBy ?? null,
       ],
@@ -126,9 +132,12 @@ export class PgVerticalRepository implements VerticalRepositoryPort {
          description = $3,
          icon_ref = $4,
          visual_identity_ref = $5,
-         keycloak_organization_id = $6,
-         configuration_version = $7,
-         updated_by = $8,
+         image_ref = $6,
+         theme_colors = $7::jsonb,
+         translations = $8::jsonb,
+         keycloak_organization_id = $9,
+         configuration_version = $10,
+         updated_by = $11,
          updated_at = NOW()
        WHERE id = $1
        RETURNING *`,
@@ -140,6 +149,9 @@ export class PgVerticalRepository implements VerticalRepositoryPort {
         params.visualIdentityRef !== undefined
           ? params.visualIdentityRef
           : current.visualIdentityRef,
+        params.imageRef !== undefined ? params.imageRef : current.imageRef,
+        JSON.stringify(params.themeColors ?? current.themeColors),
+        JSON.stringify(params.translations ?? current.translations),
         params.keycloakOrganizationId !== undefined
           ? params.keycloakOrganizationId
           : current.keycloakOrganizationId,
@@ -202,6 +214,9 @@ export class PgVerticalRepository implements VerticalRepositoryPort {
       status: row.status,
       iconRef: row.icon_ref,
       visualIdentityRef: row.visual_identity_ref,
+      imageRef: row.image_ref,
+      themeColors: row.theme_colors ?? {},
+      translations: row.translations ?? {},
       keycloakOrganizationId: row.keycloak_organization_id,
       configurationVersion: row.configuration_version,
       activatedAt: row.activated_at,

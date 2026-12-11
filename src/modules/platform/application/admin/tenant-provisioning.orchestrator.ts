@@ -9,7 +9,7 @@ import type { ProvisionTenantDefaults } from './provision-tenant.defaults.js';
 import type { OrganizationRepositoryPort } from '../../../identity/domain/ports/organization-repository.port.js';
 import type { DomainRegistryPort } from '../../../identity/domain/ports/domain-registry.port.js';
 import type { PlanRepositoryPort } from '../../../identity/domain/ports/plan-repository.port.js';
-import { TENANT_DATABASE_CREDENTIALS_REF } from '../../../../core/domain/tenancy/tenant-database.constants.js';
+import { TENANT_DATABASE_URL_CREDENTIALS_REF } from '../../../../core/domain/tenancy/tenant-database.constants.js';
 import { TenantStatus, TenantProvisioningStep } from '../../../identity/domain/tenant/tenant.entity.js';
 import { DomainType } from '../../../identity/domain/domain/tenant-domain.entity.js';
 import { assertSubdomainAllowed } from '../../../../core/domain/tenancy/reserved-subdomains.js';
@@ -117,7 +117,7 @@ export class TenantProvisioningOrchestrator {
         databaseHost: input.databaseHost ?? this.defaults.databaseHost,
         databasePort: input.databasePort ?? this.defaults.databasePort,
         databaseName,
-        credentialsReference: input.credentialsReference ?? TENANT_DATABASE_CREDENTIALS_REF,
+        credentialsReference: input.credentialsReference ?? TENANT_DATABASE_URL_CREDENTIALS_REF,
         provisionIdempotencyKey: input.idempotencyKey,
       });
       tenant = await this.tenantAdmin.findById(tenantId);

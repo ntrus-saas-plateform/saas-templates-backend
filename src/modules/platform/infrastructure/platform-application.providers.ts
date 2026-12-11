@@ -16,6 +16,7 @@ import { ProvisionTenantUseCase, RetryTenantProvisioningUseCase } from '../appli
 import { DeprovisionTenantUseCase } from '../application/admin/deprovision-tenant.use-case.js';
 import { GetTenantHealthUseCase } from '../application/admin/get-tenant-health.use-case.js';
 import { TenantDatabaseManager } from '../../../shared/database/tenant-database.manager.js';
+import { getDatabaseLocation, getDatabaseUrl } from '../../../shared/database/database-url.js';
 import { ORGANIZATION_ADMIN_PORT } from '../../identity/domain/ports/organization-admin.port.js';
 import { MEMBERSHIP_REPOSITORY_PORT } from '../../identity/domain/ports/membership-repository.port.js';
 import { PLATFORM_ADMIN_AUDIT_PORT } from '../domain/ports/platform-admin-audit.port.js';
@@ -43,8 +44,9 @@ export const platformApplicationProviders: Provider[] = [
       domainRegistry,
       planRepository,
       organizationRepository,
-    ) =>
-      new ProvisionTenantUseCase(
+    ) => {
+      const { host, port } = getDatabaseLocation(getDatabaseUrl(config));
+      return new ProvisionTenantUseCase(
         provisioner,
         tenantAdmin,
         userTenantMembership,
@@ -53,15 +55,16 @@ export const platformApplicationProviders: Provider[] = [
         keycloakAdmin,
         {
           environment: config.NODE_ENV ?? 'production',
-          databaseHost: config.CONTROL_PLANE_DB_HOST,
-          databasePort: config.CONTROL_PLANE_DB_PORT,
+          databaseHost: host,
+          databasePort: port,
         },
         outboxService,
         domainRegistry,
         config.TENANT_BASE_DOMAIN,
         planRepository,
         organizationRepository,
-      ),
+      );
+    },
     inject: [
       TENANT_DATABASE_PROVISIONER_PORT,
       TENANT_ADMIN_PORT,
@@ -90,8 +93,9 @@ export const platformApplicationProviders: Provider[] = [
       domainRegistry,
       planRepository,
       organizationRepository,
-    ) =>
-      new RetryTenantProvisioningUseCase(
+    ) => {
+      const { host, port } = getDatabaseLocation(getDatabaseUrl(config));
+      return new RetryTenantProvisioningUseCase(
         provisioner,
         tenantAdmin,
         userTenantMembership,
@@ -100,15 +104,16 @@ export const platformApplicationProviders: Provider[] = [
         keycloakAdmin,
         {
           environment: config.NODE_ENV ?? 'production',
-          databaseHost: config.CONTROL_PLANE_DB_HOST,
-          databasePort: config.CONTROL_PLANE_DB_PORT,
+          databaseHost: host,
+          databasePort: port,
         },
         outboxService,
         domainRegistry,
         config.TENANT_BASE_DOMAIN,
         planRepository,
         organizationRepository,
-      ),
+      );
+    },
     inject: [
       TENANT_DATABASE_PROVISIONER_PORT,
       TENANT_ADMIN_PORT,

@@ -19,14 +19,22 @@ export interface CreateAuditEventParams {
 }
 
 export interface AuditEventRepositoryPort {
-  create(params: CreateAuditEventParams, client?: unknown): Promise<EdgeAuditEvent>;
+  create(
+    params: CreateAuditEventParams,
+    client?: unknown,
+  ): Promise<EdgeAuditEvent>;
   list(params: {
     page: number;
     limit: number;
     eventType?: string;
     actorId?: string;
+    subjectId?: string;
     verticalId?: string;
+    from?: string;
+    to?: string;
   }): Promise<{ items: readonly EdgeAuditEvent[]; total: number }>;
 }
 
-export const AUDIT_EVENT_REPOSITORY_PORT = Symbol('EDGE_AUDIT_EVENT_REPOSITORY_PORT');
+export const AUDIT_EVENT_REPOSITORY_PORT = Symbol(
+  'EDGE_AUDIT_EVENT_REPOSITORY_PORT',
+);

@@ -1,11 +1,12 @@
 # Database
 
-## Strategy: DB-per-Tenant + hybrid control plane
+## Strategy: one PostgreSQL database, one active tenant
 
-Each tenant has an isolated PostgreSQL database. The **control plane** database stores tenant registry, identity/RBAC, customer core, and the control-plane transactional outbox. **Tenant databases** store settings overrides, commerce, pharmacy, CRM timeline, and the tenant transactional outbox.
+The backend uses one `DATABASE_URL`. The `public` schema stores the control plane; the fixed `tenant_data` schema stores operational tenant data. Tenant-aware models and APIs remain, but one deployment supports one non-deleted tenant. This is not database-per-tenant isolation.
 
 ```
-Control Plane DB (platform_control)
+PostgreSQL database (DATABASE_URL)
+public
 ├── tenants, organizations, tenant_domains
 ├── plans, plan_modules
 ├── user_organization_memberships, user_tenant_memberships
@@ -15,34 +16,28 @@ Control Plane DB (platform_control)
 ├── control_plane_outbox_events
 └── reconciliation_reports
 
-Tenant A DB (tenant_a)              Tenant B DB (tenant_b)
-├── schema_migrations               ├── schema_migrations
-├── outbox_events                   ├── outbox_events
-├── inbox_messages                  ├── inbox_messages
-├── tenant_settings                 ├── tenant_settings
-├── organization_settings           ├── organization_settings
-├── customer_timeline_events        ├── customer_timeline_events
+tenant_data
+├── schema_migrations
+├── outbox_events
+├── inbox_messages
+├── tenant_settings
+├── organization_settings
+└── customer_timeline_events
 ```
 
 Patient role is stored on control-plane `tenant_customers` / `global_customers`. Commerce tables were removed (`015_drop_commerce`).
 
 ## Connection Management
 
-`TenantDatabaseManager` handles:
-- Control plane pool (`getControlPlanePool()`)
-- Per-tenant pool cache (`getPool(tenantId)`) resolved **dynamically** from the tenant registry
-- Dedicated LOGIN role per tenant (`database_username`) after provision; legacy rows fall back to `CONTROL_PLANE_DB_USER`
-- Shared cluster password via `TENANT_DB_PASSWORD` (defaults to `CONTROL_PLANE_DB_PASSWORD`)
-- Pool eviction after idle timeout + `evictPool(tenantId)` on hard deprovision
-- Circuit breaker + connection/statement timeouts
+`ControlPlaneDatabaseService` and `TenantDatabaseManager` use the same direct `DATABASE_URL` with separate bounded pools. `TenantDatabaseManager` validates the logical tenant ID and routes tenant queries to the shared `tenant_data` schema. Direct connections are required because routing uses session `search_path`; pooled Neon endpoints are rejected.
 
 ## Provisioning & deprovisioning
 
 See [TENANT-ARCHITECTURE.md](./TENANT-ARCHITECTURE.md). Summary:
 
 1. Idempotent saga (`Idempotency-Key`) → `PROVISIONING` / step machine → `ACTIVE` or `FAILED`
-2. `CREATE DATABASE` + dedicated `CREATE ROLE` on the shared cluster
-3. Tenant SQL migrations
+2. Ensure the shared `tenant_data` schema exists
+3. Apply tenant SQL migrations in `tenant_data`
 4. Default Keycloak **Organization** in the **shared** realm (not a realm-per-tenant)
 5. Optional primary subdomain `{slug}.{TENANT_BASE_DOMAIN}`
 6. Soft/hard deprovision via `DELETE /api/v1/admin/tenants/:id`
@@ -51,6 +46,7 @@ See [TENANT-ARCHITECTURE.md](./TENANT-ARCHITECTURE.md). Summary:
 Relevant CP migrations: `026_tenant_provisioning_saga`, `027_tenant_domains`, `028_tenant_plans_modules`, `029_tenant_status_locked_failed`.
 
 Configuration via environment:
+- `DATABASE_URL` — the single direct PostgreSQL connection string
 - `DB_POOL_MAX` — max connections per pool
 - `DB_POOL_IDLE_TIMEOUT_MS` — idle connection timeout
 - `DB_POOL_CONNECTION_TIMEOUT_MS` — connection acquisition timeout
@@ -65,18 +61,18 @@ Configuration via environment:
 # Control plane
 pnpm migrate:control
 
-# Per-tenant (skips already-applied versions via schema_migrations)
+# Tenant operational schema (skips already-applied versions)
 pnpm migrate:tenant <tenant-id>
 ```
 
 Migration files:
 - `migrations/control-plane/` — platform metadata and customer core
-- `migrations/tenant/` — per-tenant operational schema
+- `migrations/tenant/` — operational tables in the shared `tenant_data` schema
 
 Rules:
 - Migrations are versioned and deterministic
 - Never modify applied migrations in production
-- Each tenant migration file inserts its version into `schema_migrations`
+- Tenant migration versions are stored in `tenant_data.schema_migrations`
 - CLI and runtime migrator both skip applied versions
 
 ## Transactions
@@ -115,10 +111,10 @@ await outboxTransaction.runWithOutbox(tenantId, async (client, enqueue) => {
 
 ## Tenant Provisioning
 
-Control plane only — data plane services never provision databases:
+Control plane only — data plane services do not provision databases or roles:
 
 ```
-TenantDatabaseProvisioner → CREATE DATABASE → TenantDatabaseMigrator → ACTIVE
+TenantDatabaseProvisioner → ensure tenant_data schema → TenantDatabaseMigrator → ACTIVE
 ```
 
 Runtime migrator (`PgTenantDatabaseMigrator`) and CLI (`scripts/migrate-tenant.ts`) share the same `schema_migrations` skip semantics.

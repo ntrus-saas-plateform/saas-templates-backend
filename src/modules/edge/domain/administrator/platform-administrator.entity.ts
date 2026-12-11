@@ -1,4 +1,7 @@
-import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
+import {
+  DomainError,
+  ErrorCode,
+} from '../../../../core/domain/errors/domain-error.js';
 
 export enum PlatformAdministratorStatus {
   INVITED = 'INVITED',
@@ -7,6 +10,16 @@ export enum PlatformAdministratorStatus {
   SUSPENDED = 'SUSPENDED',
   DEACTIVATION_PENDING = 'DEACTIVATION_PENDING',
   DEACTIVATED = 'DEACTIVATED',
+  EXPIRED = 'EXPIRED',
+  LOCKED = 'LOCKED',
+  OFFBOARDING = 'OFFBOARDING',
+  ARCHIVED = 'ARCHIVED',
+}
+
+export enum PlatformAdministratorIdentityType {
+  HUMAN = 'HUMAN',
+  EXTERNAL = 'EXTERNAL',
+  SERVICE = 'SERVICE',
 }
 
 export interface PlatformAdministrator {
@@ -21,6 +34,14 @@ export interface PlatformAdministrator {
   readonly emailVerified: boolean;
   readonly mfaEnrolled: boolean;
   readonly lastSuccessfulAccessAt: Date | null;
+  readonly lastActivityAt?: Date | null;
+  readonly identityType?: PlatformAdministratorIdentityType;
+  readonly department?: string | null;
+  readonly jobTitle?: string | null;
+  readonly phone?: string | null;
+  readonly managerAdministratorId?: string | null;
+  readonly accountExpiresAt?: Date | null;
+  readonly administrativeNotes?: string | null;
   readonly suspendedAt: Date | null;
   readonly deactivatedAt: Date | null;
   readonly suspensionReason: string | null;
@@ -46,16 +67,32 @@ const ALLOWED_TRANSITIONS: Readonly<
   [PlatformAdministratorStatus.ACTIVE]: [
     PlatformAdministratorStatus.SUSPENDED,
     PlatformAdministratorStatus.DEACTIVATION_PENDING,
+    PlatformAdministratorStatus.LOCKED,
+    PlatformAdministratorStatus.EXPIRED,
+    PlatformAdministratorStatus.OFFBOARDING,
+    PlatformAdministratorStatus.ARCHIVED,
   ],
   [PlatformAdministratorStatus.SUSPENDED]: [
     PlatformAdministratorStatus.ACTIVE,
     PlatformAdministratorStatus.DEACTIVATION_PENDING,
+    PlatformAdministratorStatus.ARCHIVED,
   ],
   [PlatformAdministratorStatus.DEACTIVATION_PENDING]: [
     PlatformAdministratorStatus.DEACTIVATED,
     PlatformAdministratorStatus.ACTIVE,
   ],
-  [PlatformAdministratorStatus.DEACTIVATED]: [],
+  [PlatformAdministratorStatus.DEACTIVATED]: [
+    PlatformAdministratorStatus.ARCHIVED,
+  ],
+  [PlatformAdministratorStatus.EXPIRED]: [
+    PlatformAdministratorStatus.ACTIVE,
+    PlatformAdministratorStatus.ARCHIVED,
+  ],
+  [PlatformAdministratorStatus.LOCKED]: [PlatformAdministratorStatus.ACTIVE],
+  [PlatformAdministratorStatus.OFFBOARDING]: [
+    PlatformAdministratorStatus.DEACTIVATED,
+  ],
+  [PlatformAdministratorStatus.ARCHIVED]: [],
 };
 
 export function canTransitionAdministratorStatus(
@@ -79,10 +116,14 @@ export function assertAdministratorTransition(
   }
 }
 
-export function isAdministratorAccessible(status: PlatformAdministratorStatus): boolean {
+export function isAdministratorAccessible(
+  status: PlatformAdministratorStatus,
+): boolean {
   return status === PlatformAdministratorStatus.ACTIVE;
 }
 
-export function isAdministratorAuthenticatable(status: PlatformAdministratorStatus): boolean {
+export function isAdministratorAuthenticatable(
+  status: PlatformAdministratorStatus,
+): boolean {
   return status === PlatformAdministratorStatus.ACTIVE;
 }

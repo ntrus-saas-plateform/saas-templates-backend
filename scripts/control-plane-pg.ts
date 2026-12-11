@@ -1,26 +1,31 @@
 import pg from 'pg';
 
-/** SSL when CONTROL_PLANE_DB_SSL=true or DATABASE_URL points at Neon. */
+/** SSL when DATABASE_URL points at Neon. */
 export function controlPlaneSsl(): pg.PoolConfig['ssl'] {
-  const url = process.env.DATABASE_URL ?? process.env.DATABASE_URL_UNPOOLED ?? '';
-  const neonish = /neon\.tech/i.test(url) || process.env.CONTROL_PLANE_DB_SSL === 'true';
+  const url = process.env.DATABASE_URL ?? '';
+  const neonish = /neon\.tech/i.test(url);
   if (!neonish) return undefined;
   return {
-    rejectUnauthorized: process.env.CONTROL_PLANE_DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+    rejectUnauthorized: true,
   };
 }
 
 export function controlPlanePool(database?: string, opts?: { direct?: boolean }): pg.Pool {
   const ssl = controlPlaneSsl();
-  const preferDirect = opts?.direct === true;
-  const url = (
-    preferDirect
-      ? process.env.DATABASE_URL_UNPOOLED?.trim() || process.env.DATABASE_URL?.trim()
-      : process.env.DATABASE_URL?.trim()
-  );
-  if (url && !database) {
-    return new pg.Pool({ connectionString: url, ssl: ssl ?? true });
+  const configuredUrl = process.env.DATABASE_URL?.trim();
+  if (configuredUrl) {
+    const url = new URL(configuredUrl);
+    if (opts?.direct && url.hostname.includes('-pooler.')) {
+      throw new Error('DATABASE_URL must be direct (non-pooler) for this operation');
+    }
+    if (database) url.pathname = `/${encodeURIComponent(database)}`;
+    return new pg.Pool({
+      connectionString: url.toString(),
+      ...(ssl ? { ssl } : {}),
+    });
   }
+
+  const preferDirect = opts?.direct === true;
   const host = preferDirect
     ? (process.env.CONTROL_PLANE_DB_HOST ?? '127.0.0.1').replace('-pooler.', '.')
     : (process.env.CONTROL_PLANE_DB_HOST ?? '127.0.0.1');
@@ -36,13 +41,13 @@ export function controlPlanePool(database?: string, opts?: { direct?: boolean })
 
 export function controlPlaneClientConfig(database: string): pg.ClientConfig {
   const ssl = controlPlaneSsl();
-  const unpooled = process.env.DATABASE_URL_UNPOOLED?.trim();
-  if (unpooled) {
-    const u = new URL(unpooled.replace(/^postgresql:/, 'http:'));
-    u.pathname = `/${database}`;
+  const configuredUrl = process.env.DATABASE_URL?.trim();
+  if (configuredUrl) {
+    const u = new URL(configuredUrl);
+    u.pathname = `/${encodeURIComponent(database)}`;
     return {
-      connectionString: u.toString().replace(/^http:/, 'postgresql:'),
-      ssl: ssl ?? true,
+      connectionString: u.toString(),
+      ...(ssl ? { ssl } : {}),
     };
   }
   return {

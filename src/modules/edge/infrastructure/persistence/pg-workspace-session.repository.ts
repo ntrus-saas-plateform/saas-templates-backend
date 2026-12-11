@@ -4,6 +4,7 @@ import type { Pool } from 'pg';
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
 import type {
   CreateWorkspaceSessionParams,
+  WorkspaceSessionActivity,
   WorkspaceSessionRepositoryPort,
 } from '../../domain/ports/workspace-session-repository.port.js';
 import {
@@ -22,12 +23,18 @@ interface Row {
   last_renewed_at: Date | null;
   revoked_at: Date | null;
   revocation_reason: string | null;
+  ip_address: string | null;
+  user_agent: string | null;
+  device_name: string | null;
+  last_seen_at: Date | null;
   created_at: Date;
 }
 
 @Injectable()
 export class PgWorkspaceSessionRepository implements WorkspaceSessionRepositoryPort {
-  constructor(private readonly controlPlaneDatabase: ControlPlaneDatabaseService) {}
+  constructor(
+    private readonly controlPlaneDatabase: ControlPlaneDatabaseService,
+  ) {}
 
   private get pool(): Pool {
     return this.controlPlaneDatabase.getPool();
@@ -49,7 +56,9 @@ export class PgWorkspaceSessionRepository implements WorkspaceSessionRepositoryP
     return result.rows[0] ? this.map(result.rows[0]) : null;
   }
 
-  async listByAdministrator(administratorId: string): Promise<readonly WorkspaceSession[]> {
+  async listByAdministrator(
+    administratorId: string,
+  ): Promise<readonly WorkspaceSession[]> {
     const result = await this.pool.query<Row>(
       `SELECT * FROM edge_workspace_sessions
        WHERE administrator_id = $1
@@ -59,12 +68,15 @@ export class PgWorkspaceSessionRepository implements WorkspaceSessionRepositoryP
     return result.rows.map((r) => this.map(r));
   }
 
-  async create(params: CreateWorkspaceSessionParams): Promise<WorkspaceSession> {
+  async create(
+    params: CreateWorkspaceSessionParams,
+  ): Promise<WorkspaceSession> {
     const id = randomUUID();
     const result = await this.pool.query<Row>(
       `INSERT INTO edge_workspace_sessions (
-         id, administrator_id, membership_id, vertical_id, token_hash, status, expires_at
-       ) VALUES ($1,$2,$3,$4,$5,'ACTIVE',$6)
+         id, administrator_id, membership_id, vertical_id, token_hash, status,
+         expires_at, ip_address, user_agent, device_name, last_seen_at
+       ) VALUES ($1,$2,$3,$4,$5,'ACTIVE',$6,$7,$8,$9,NOW())
        RETURNING *`,
       [
         id,
@@ -73,15 +85,49 @@ export class PgWorkspaceSessionRepository implements WorkspaceSessionRepositoryP
         params.verticalId,
         params.tokenHash,
         params.expiresAt,
+        params.ipAddress?.slice(0, 64) ?? null,
+        params.userAgent?.slice(0, 1024) ?? null,
+        params.deviceName?.slice(0, 255) ?? null,
       ],
     );
     return this.map(result.rows[0]);
   }
 
-  async renew(id: string, expiresAt: Date, lastRenewedAt = new Date()): Promise<WorkspaceSession> {
+  async recordActivity(
+    id: string,
+    activity: WorkspaceSessionActivity,
+  ): Promise<void> {
+    await this.pool.query(
+      `UPDATE edge_workspace_sessions
+       SET ip_address=COALESCE($2,ip_address),
+           user_agent=COALESCE($3,user_agent),
+           device_name=COALESCE($4,device_name),
+           last_seen_at=NOW()
+       WHERE id=$1 AND status='ACTIVE' AND expires_at>NOW()
+         AND (
+           last_seen_at IS NULL
+           OR last_seen_at<=NOW()-INTERVAL '5 minutes'
+           OR ($2::varchar IS NOT NULL AND ip_address IS DISTINCT FROM $2)
+           OR ($3::text IS NOT NULL AND user_agent IS DISTINCT FROM $3)
+           OR ($4::varchar IS NOT NULL AND device_name IS DISTINCT FROM $4)
+         )`,
+      [
+        id,
+        activity.ipAddress?.slice(0, 64) ?? null,
+        activity.userAgent?.slice(0, 1024) ?? null,
+        activity.deviceName?.slice(0, 255) ?? null,
+      ],
+    );
+  }
+
+  async renew(
+    id: string,
+    expiresAt: Date,
+    lastRenewedAt = new Date(),
+  ): Promise<WorkspaceSession> {
     const result = await this.pool.query<Row>(
       `UPDATE edge_workspace_sessions
-       SET expires_at = $2, last_renewed_at = $3
+       SET expires_at = $2, last_renewed_at = $3, last_seen_at = $3
        WHERE id = $1
        RETURNING *`,
       [id, expiresAt, lastRenewedAt],
@@ -155,6 +201,10 @@ export class PgWorkspaceSessionRepository implements WorkspaceSessionRepositoryP
       lastRenewedAt: row.last_renewed_at,
       revokedAt: row.revoked_at,
       revocationReason: row.revocation_reason,
+      ipAddress: row.ip_address,
+      userAgent: row.user_agent,
+      deviceName: row.device_name,
+      lastSeenAt: row.last_seen_at,
       createdAt: row.created_at,
     };
   }

@@ -3,10 +3,17 @@ export enum EdgeRoleScope {
   VERTICAL = 'VERTICAL',
 }
 
+export enum EdgePermissionScope {
+  GLOBAL = 'GLOBAL',
+  VERTICAL = 'VERTICAL',
+  BOTH = 'BOTH',
+}
+
 export interface EdgePermission {
   readonly id: string;
   readonly code: string;
   readonly description: string | null;
+  readonly scope: EdgePermissionScope;
   readonly createdAt: Date;
 }
 
@@ -19,6 +26,7 @@ export interface EdgeRole {
   readonly isSystem: boolean;
   readonly isActive: boolean;
   readonly version: number;
+  readonly permissionCodes: readonly string[];
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }

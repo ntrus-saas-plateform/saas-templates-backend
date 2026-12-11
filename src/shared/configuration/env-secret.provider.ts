@@ -3,10 +3,14 @@ import { Injectable, Inject, Optional } from '@nestjs/common';
 import type { SecretProviderPort } from '../../core/domain/ports/secret-provider.port.js';
 import {
   SECRET_STORE_REF_PREFIX,
+  assertManagedSecretReference,
 } from '../../core/domain/ports/secret-provider.port.js';
 import { APP_CONFIG } from '../configuration/configuration.module.js';
 import type { EnvironmentConfig } from '../configuration/environment.schema.js';
-import { TENANT_DATABASE_CREDENTIALS_REF } from '../database/database.constants.js';
+import {
+  TENANT_DATABASE_CREDENTIALS_REF,
+  TENANT_DATABASE_URL_CREDENTIALS_REF,
+} from '../database/database.constants.js';
 import { ControlPlaneDatabaseService } from '../database/control-plane-database.service.js';
 
 const LEGACY_CONTROL_PLANE_CREDENTIALS_REF = 'CONTROL_PLANE_DB_PASSWORD';
@@ -24,6 +28,13 @@ export class EnvSecretProvider implements SecretProviderPort {
   ) {}
 
   async resolve(reference: string): Promise<string> {
+    if (reference === TENANT_DATABASE_URL_CREDENTIALS_REF) {
+      if (!this.config.DATABASE_URL) {
+        throw new Error('DATABASE_URL is required to resolve the tenant database connection');
+      }
+      return this.config.DATABASE_URL;
+    }
+
     if (
       reference === TENANT_DATABASE_CREDENTIALS_REF ||
       reference === LEGACY_CONTROL_PLANE_CREDENTIALS_REF
@@ -37,27 +48,47 @@ export class EnvSecretProvider implements SecretProviderPort {
 
     throw new Error(
       `Unsupported credentials reference "${reference}" in env secret provider. ` +
-        `Use ${TENANT_DATABASE_CREDENTIALS_REF} or ${SECRET_STORE_REF_PREFIX}tenants/{id}/db.`,
+        `Use ${TENANT_DATABASE_URL_CREDENTIALS_REF}, legacy ${TENANT_DATABASE_CREDENTIALS_REF}, or ${SECRET_STORE_REF_PREFIX}tenants/{id}/db.`,
     );
   }
 
   async putTenantDatabasePassword(tenantId: string, password: string): Promise<string> {
     const reference = `${SECRET_STORE_REF_PREFIX}tenants/${tenantId}/db`;
-    await this.writeToStore(reference, password);
+    await this.storeSecret(reference, password);
     return reference;
+  }
+
+  async storeSecret(reference: string, secret: string): Promise<void> {
+    assertManagedSecretReference(reference);
+    if (!reference.startsWith(SECRET_STORE_REF_PREFIX)) {
+      throw new Error('Env secret provider only supports secret: references');
+    }
+    if (!secret) throw new Error('Secret value must not be empty');
+    await this.writeToStore(reference, secret);
+  }
+
+  async deleteSecret(reference: string): Promise<void> {
+    assertManagedSecretReference(reference);
+    if (!reference.startsWith(SECRET_STORE_REF_PREFIX)) {
+      throw new Error('Env secret provider only supports secret: references');
+    }
+    if (!this.controlPlaneDb) {
+      throw new Error('Control plane database required to delete managed secrets');
+    }
+    const pool = this.controlPlaneDb.getPool();
+    await pool.query(`DELETE FROM secret_store WHERE reference = $1`, [reference]);
   }
 
   async deleteTenantDatabasePassword(reference: string): Promise<void> {
     if (
       reference === TENANT_DATABASE_CREDENTIALS_REF ||
+      reference === TENANT_DATABASE_URL_CREDENTIALS_REF ||
       reference === LEGACY_CONTROL_PLANE_CREDENTIALS_REF ||
       !reference.startsWith(SECRET_STORE_REF_PREFIX)
     ) {
       return;
     }
-    if (!this.controlPlaneDb) return;
-    const pool = this.controlPlaneDb.getPool();
-    await pool.query(`DELETE FROM secret_store WHERE reference = $1`, [reference]);
+    await this.deleteSecret(reference);
   }
 
   private deriveKey(): Buffer {

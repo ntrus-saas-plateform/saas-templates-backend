@@ -33,6 +33,7 @@ describe('OutboxPublisher broker-down (P5)', () => {
   };
   let rabbitMq: { isConnected: ReturnType<typeof vi.fn>; publish: ReturnType<typeof vi.fn> };
   let cache: { setNx: ReturnType<typeof vi.fn>; releaseLock: ReturnType<typeof vi.fn> };
+  let logger: { warn: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
   let publisher: OutboxPublisher;
 
   beforeEach(() => {
@@ -56,6 +57,7 @@ describe('OutboxPublisher broker-down (P5)', () => {
       setNx: vi.fn().mockResolvedValue(true),
       releaseLock: vi.fn(),
     };
+    logger = { warn: vi.fn(), error: vi.fn() };
     const dbManager = {
       getControlPlanePool: () => ({
         query: vi.fn().mockResolvedValue({ rows: [{ id: 't1' }] }),
@@ -67,7 +69,7 @@ describe('OutboxPublisher broker-down (P5)', () => {
       rabbitMq as never,
       dbManager as never,
       cache as never,
-      { warn: vi.fn() } as never,
+      logger as never,
       { OUTBOX_POLL_INTERVAL_MS: 60_000 } as never,
     );
   });
@@ -91,5 +93,20 @@ describe('OutboxPublisher broker-down (P5)', () => {
     await publisher.publishPending();
     expect(outboxStore.fetchPending).not.toHaveBeenCalled();
     expect(cache.setNx).not.toHaveBeenCalled();
+  });
+
+  it('logs polling failures instead of leaking an unhandled interval rejection', async () => {
+    vi.useFakeTimers();
+    const error = new Error('control-plane schema is unavailable');
+    vi.spyOn(publisher, 'publishPending').mockRejectedValue(error);
+    publisher.onModuleInit();
+
+    try {
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(logger.error).toHaveBeenCalledWith('Outbox polling failed', error);
+    } finally {
+      publisher.onModuleDestroy();
+      vi.useRealTimers();
+    }
   });
 });

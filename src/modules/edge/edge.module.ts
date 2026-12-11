@@ -21,6 +21,7 @@ import {
 import { EdgeAuthorizationController } from './presentation/controllers/authorization.controller.js';
 import { EdgeWorkspacesController } from './presentation/controllers/workspaces.controller.js';
 import { EdgeSecurityController } from './presentation/controllers/security.controller.js';
+import { EdgeIamGovernanceController } from './presentation/controllers/iam-governance.controller.js';
 import { EdgeProductsController } from './presentation/controllers/products.controller.js';
 import {
   EdgeBackendsController,
@@ -69,11 +70,22 @@ import { AcquisitionController } from './presentation/controllers/acquisition.co
 import { AcquisitionPublicController } from './presentation/controllers/acquisition-public.controller.js';
 import { EdgeSiteController } from './presentation/controllers/site.controller.js';
 import { EdgeSitePublicController } from './presentation/controllers/site-public.controller.js';
+import {
+  BusinessProfileCategoriesPublicController,
+  BusinessProfilesPublicController,
+  IndustryVerticalsPublicController,
+  IndustrySectorsPublicController,
+} from './presentation/controllers/business-profiles-public.controller.js';
 import { EdgeRevenueOperationsController } from './presentation/controllers/revenue-operations.controller.js';
 import { EdgeLiveCompleteController } from './presentation/controllers/live-complete.controller.js';
 import { EdgeCustomerSuccessController } from './presentation/controllers/customer-success.controller.js';
 import { EdgePartnerOpportunityController } from './presentation/controllers/partner-opportunity.controller.js';
 import { WorkflowWorkerBootstrap } from './infrastructure/workflow/workflow-worker.bootstrap.js';
+import { IamNotificationDeliveryBootstrap } from './infrastructure/iam-notification-delivery.bootstrap.js';
+import { INDUSTRY_CLASSIFICATION_REPOSITORY_PORT } from './domain/classification/industry-classification.port.js';
+import type { IndustryClassificationRepositoryPort } from './domain/classification/industry-classification.port.js';
+import { IndustryClassificationUseCases } from './application/classification/industry-classification.use-cases.js';
+import { EdgeIndustryClassificationController } from './presentation/controllers/industry-classification.controller.js';
 
 /**
  * Okapi Edge Admin bounded context — Hexagonal / DDD layout:
@@ -92,8 +104,10 @@ import { WorkflowWorkerBootstrap } from './infrastructure/workflow/workflow-work
     EdgeAuthorizationController,
     EdgeWorkspacesController,
     EdgeSecurityController,
+    EdgeIamGovernanceController,
     EdgeProductsController,
     EdgeMarketSegmentsController,
+    EdgeIndustryClassificationController,
     EdgeBusinessProfilesController,
     EdgeOperatingModelsController,
     EdgeCapabilitiesController,
@@ -134,6 +148,10 @@ import { WorkflowWorkerBootstrap } from './infrastructure/workflow/workflow-work
     AcquisitionPublicController,
     EdgeSiteController,
     EdgeSitePublicController,
+    BusinessProfilesPublicController,
+    BusinessProfileCategoriesPublicController,
+    IndustryVerticalsPublicController,
+    IndustrySectorsPublicController,
     EdgeRevenueOperationsController,
     EdgeLiveCompleteController,
     EdgeCustomerSuccessController,
@@ -141,6 +159,12 @@ import { WorkflowWorkerBootstrap } from './infrastructure/workflow/workflow-work
   ],
   providers: [
     ...edgeApplicationProviders,
+    {
+      provide: IndustryClassificationUseCases,
+      useFactory: (repository: IndustryClassificationRepositoryPort) =>
+        new IndustryClassificationUseCases(repository),
+      inject: [INDUSTRY_CLASSIFICATION_REPOSITORY_PORT],
+    },
     MarketingLeadQualifiedSalesHandler,
     SalesHandoffRequestedHandler,
     P10SubscriptionHandoffHandler,
@@ -148,6 +172,7 @@ import { WorkflowWorkerBootstrap } from './infrastructure/workflow/workflow-work
     BillingJobsBootstrap,
     ProvisioningJobsBootstrap,
     WorkflowWorkerBootstrap,
+    IamNotificationDeliveryBootstrap,
     {
       provide: EXTRA_INTEGRATION_EVENT_HANDLERS,
       useFactory: (

@@ -20,7 +20,7 @@ export interface TenantProvisioningResult {
 }
 
 export interface TenantDeprovisionOptions {
-  /** When true, DROP DATABASE + DROP ROLE after closing pools. Soft path only flips status. */
+  /** When true, drop the tenant_data schema. Soft deprovision only changes tenant status. */
   readonly hard?: boolean;
 }
 
@@ -32,12 +32,12 @@ export interface TenantDatabaseProvisionerPort {
   registerTenant(request: TenantProvisioningRequest): Promise<{ tenantId: string; created: boolean }>;
 
   /**
-   * CREATE DATABASE + ROLE + grants CONNECT. Does not delete the tenant row on failure.
+   * Ensures the shared tenant_data schema exists and stores the configured database target.
    */
   createDatabaseInfrastructure(tenantId: string): Promise<{ databaseName: string; databaseUsername: string }>;
 
   /**
-   * Runs tenant migrations then grants schema privileges. Does not delete the tenant row on failure.
+   * Runs tenant migrations in the shared tenant_data schema.
    */
   migrateAndGrant(tenantId: string): Promise<void>;
 

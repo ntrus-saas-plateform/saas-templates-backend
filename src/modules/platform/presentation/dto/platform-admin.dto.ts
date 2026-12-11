@@ -32,25 +32,35 @@ export class ProvisionTenantDto {
   @IsString()
   environment?: string;
 
-  @ApiPropertyOptional({ description: 'PostgreSQL database name for tenant pool' })
+  @ApiPropertyOptional({
+    description: 'Deprecated compatibility field; tenant storage is selected by DATABASE_URL.',
+    deprecated: true,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(63)
   databaseName?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'Deprecated compatibility field; ignored in favor of DATABASE_URL.',
+    deprecated: true,
+  })
   @IsOptional()
   @IsString()
   databaseHost?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'Deprecated compatibility field; ignored in favor of DATABASE_URL.',
+    deprecated: true,
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
   databasePort?: number;
 
   @ApiPropertyOptional({
-    description: 'Secret reference (env: TENANT_DB_PASSWORD). Defaults to TENANT_DB_PASSWORD.',
+    description: 'Deprecated compatibility field; tenant credentials come from DATABASE_URL.',
+    deprecated: true,
   })
   @IsOptional()
   @IsString()

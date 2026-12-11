@@ -27,6 +27,7 @@ import {
   UpdateProfileUseCase,
   UpdateSegmentUseCase,
 } from '../../application/market/market.use-cases.js';
+import { UpdateProfileArchitectureUseCase } from '../../application/market/profile-architecture.use-cases.js';
 import {
   AddCapabilityDependencyUseCase,
   CreateCapabilityUseCase,
@@ -116,6 +117,7 @@ export class EdgeBusinessProfilesController {
     private readonly list: ListProfilesUseCase,
     private readonly get: GetProfileUseCase,
     private readonly update: UpdateProfileUseCase,
+    private readonly updateArchitecture: UpdateProfileArchitectureUseCase,
   ) {}
 
   @Get()
@@ -169,6 +171,35 @@ export class EdgeBusinessProfilesController {
     },
   ) {
     return { data: await this.update.execute({ id, ...body }) };
+  }
+
+  @Patch(':id/architecture')
+  @RequireEdgePermissions('platform:profiles:manage')
+  @ApiOperation({
+    summary:
+      'Patch business profile architecture assessment (deep-merge into metadata.architecture)',
+  })
+  async patchArchitecture(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body()
+    body: {
+      orientation?: string;
+      status?: string;
+      essentialDomains?: Record<string, unknown>;
+      applications?: unknown[];
+      boundaryNotes?: Record<string, unknown>;
+      provenance?: Record<string, unknown>;
+      expectedVersion?: number;
+    },
+  ) {
+    const { expectedVersion, ...architecture } = body;
+    return {
+      data: await this.updateArchitecture.execute({
+        id,
+        architecture,
+        expectedVersion,
+      }),
+    };
   }
 }
 

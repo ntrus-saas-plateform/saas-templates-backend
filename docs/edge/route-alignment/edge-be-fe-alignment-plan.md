@@ -10,12 +10,12 @@
 
 | Métrique | Valeur |
 |---|---:|
-| Handlers Nest Edge | **927** |
-| Méthodes `edgeApi` | **905** |
-| Pages console | **59** |
+| Handlers Nest Edge | **1068** |
+| Méthodes `edgeApi` | **975** |
+| Pages console | **66** |
 | Pages acquisition publique | **6** |
-| Paths BE matchés (heuristique) | 731 / 741 |
-| Paths BE sans client FE | **10** |
+| Paths BE matchés (heuristique) | 773 / 848 |
+| Paths BE sans client FE | **75** |
 | Paths FE sans match BE | **2** |
 
 ### Verdict
@@ -28,19 +28,19 @@ Le backend Edge est une **control plane complète** (~900 handlers). Le frontend
 
 | Domaine | Priorité | #routes BE | Pages FE | Lecture statut |
 |---|---|---:|---|---|
-| Auth / Admins / Security / Workspaces | P0 | 35 | `/edge/administrators`, `/edge/administrators/[id]`, `/edge/audit`, `/edge/login`, `/edge/security`, `/edge/workspace` (+2) | 🟢 Surface large — compléter mutations + e2e |
-| Verticals / Products / Catalog / Backends | P0 | 64 | `/edge`, `/edge/backends`, `/edge/catalog`, `/edge/catalog/[productId]`, `/edge/catalog/new`, `/edge/markets` (+4) | 🟢 Surface large — compléter mutations + e2e |
-| Product Control (BB hub) | P0 | 19 | `/edge/provisioning/product-controls`, `/edge/provisioning/product-controls/endpoints/[id]`, `/edge/provisioning/product-controls/exchanges/[id]` | 🟢 Surface large — compléter mutations + e2e |
+| Auth / Admins / Security / Workspaces | P0 | 45 | `/edge/administrators`, `/edge/administrators/[id]`, `/edge/audit`, `/edge/login`, `/edge/security`, `/edge/workspace` (+3) | 🟢 Surface large — compléter mutations + e2e |
+| Verticals / Products / Catalog / Backends | P0 | 67 | `/edge`, `/edge/backends`, `/edge/catalog`, `/edge/catalog/[productId]`, `/edge/catalog/new`, `/edge/markets` (+4) | 🟢 Surface large — compléter mutations + e2e |
+| Product Control (BB hub) | P0 | 20 | `/edge/provisioning/product-controls`, `/edge/provisioning/product-controls/endpoints/[id]`, `/edge/provisioning/product-controls/exchanges/[id]` | 🟠 À auditer handler-par-handler |
 | Tenants & Provisioning requests | P0 | 63 | `/edge/provisioning-requests`, `/edge/provisioning-requests/[id]`, `/edge/tenants`, `/edge/tenants/[id]` | 🟢 Surface large — compléter mutations + e2e |
 | Subscriptions | P1 | 55 | `/edge/subscriptions`, `/edge/subscriptions/[id]` | 🟠 Page(s) présentes — profondeur MVP / partielle |
 | Billing | P1 | 70 | `/edge/billing`, `/edge/billing/portal` | 🟠 Page(s) présentes — profondeur MVP / partielle |
-| Acquisition admin + public | P1 | 65 | `/edge/acquisition` | 🟠 Page(s) présentes — profondeur MVP / partielle |
-| Commercial | P2 | 64 | `/edge/commercial`, `/edge/commercial/plans/[id]` | 🟠 Page(s) présentes — profondeur MVP / partielle |
+| Acquisition admin + public | P1 | 70 | `/edge/acquisition` | 🟠 Page(s) présentes — profondeur MVP / partielle |
+| Commercial | P2 | 68 | `/edge/commercial`, `/edge/commercial/plans/[id]` | 🟠 Page(s) présentes — profondeur MVP / partielle |
 | Marketing | P2 | 52 | `/edge/marketing` | 🟠 Page(s) présentes — profondeur MVP / partielle |
 | Sales + Partner opportunities | P2 | 103 | `/edge/sales`, `/edge/sales/opportunities/[id]` | 🟠 Page(s) présentes — profondeur MVP / partielle |
-| Revenue + Customer Success | P2 | 41 | `/edge/revenue` | 🟠 Page(s) présentes — profondeur MVP / partielle |
+| Revenue + Customer Success | P2 | 42 | `/edge/revenue` | 🟠 Page(s) présentes — profondeur MVP / partielle |
 | Platform Operations | P1 | 70 | `/edge/operations` | 🟠 Page(s) présentes — profondeur MVP / partielle |
-| Provisioning depth (Registry→Evidence+KC) | P1 | 225 | `/edge/provisioning-requests`, `/edge/provisioning-requests/[id]`, `/edge/provisioning/agents`, `/edge/provisioning/capacity`, `/edge/provisioning/capacity/decisions/[id]`, `/edge/provisioning/capacity/requests/[id]` (+21) | 🟢 Surface large — compléter mutations + e2e |
+| Provisioning depth (Registry→Evidence+KC) | P1 | 226 | `/edge/provisioning-requests`, `/edge/provisioning-requests/[id]`, `/edge/provisioning/agents`, `/edge/provisioning/capacity`, `/edge/provisioning/capacity/decisions/[id]`, `/edge/provisioning/capacity/requests/[id]` (+21) | 🟢 Surface large — compléter mutations + e2e |
 | Workers / M2M / Lab status | P3 | 8 | — | Hors console (M2M/lab) — documenter seulement |
 | Acquisition publique (sites) | P1 | (voir acquisition-public) | `/acquire/[slug]/apply`, `/acquire/[slug]/configure`, `/acquire/[slug]`, `/acquire/checkout/[sessionId]`, `/acquire` | 🟢 Parcours public — parity admin |
 
@@ -48,22 +48,87 @@ Le backend Edge est une **control plane complète** (~900 handlers). Le frontend
 
 ### 2.1 Backend sans client FE évident
 
-Count: **10**. Prioriser les paths `platform` console ; ignorer workers après annotation.
+Count: **75**. Prioriser les paths `platform` console ; ignorer workers après annotation.
 
 <details><summary>Liste complète BE-only</summary>
 
 | Path normalisé |
 |---|
+| `/business-profile-categories` |
+| `/business-profiles/:param/related` |
+| `/edge/acquisition/public/ecosystem` |
+| `/edge/acquisition/public/get-started-catalog` |
+| `/edge/administrator-groups/:param/members/:param` |
 | `/edge/billing/webhooks/payments` |
+| `/edge/iam/access-reviews/:param/complete` |
+| `/edge/iam/access-reviews/:param/items` |
+| `/edge/iam/delegations/:param/approve` |
+| `/edge/iam/notifications` |
+| `/edge/iam/policies/:param/activate` |
+| `/edge/iam/privileged-access/:param/revoke` |
+| `/edge/iam/service-identities/:param/revoke` |
+| `/edge/iam/service-identities/:param/suspend` |
 | `/edge/integrations/p5/provisioning/revocations` |
 | `/edge/marketing/deliveries/webhooks/resend` |
 | `/edge/marketing/deliveries/webhooks/whatsapp` |
 | `/edge/product-controls/callbacks/:param` |
+| `/edge/site/:param/:param/transition` |
+| `/edge/site/capabilities` |
+| `/edge/site/industries` |
+| `/edge/site/leads` |
+| `/edge/site/leads/:param` |
+| `/edge/site/media` |
+| `/edge/site/media/:param` |
+| `/edge/site/media/upload` |
+| `/edge/site/nav` |
+| `/edge/site/nav/:param` |
+| `/edge/site/newsletter/campaigns` |
+| `/edge/site/newsletter/campaigns/:param/send` |
+| `/edge/site/newsletter/subscribers` |
+| `/edge/site/newsletter/subscribers/:param` |
+| `/edge/site/pages` |
+| `/edge/site/pages/:param` |
+| `/edge/site/partners` |
+| `/edge/site/partners/:param` |
+| `/edge/site/partners/:param/logo` |
+| `/edge/site/plan-presentations` |
+| `/edge/site/pricing/:param` |
+| `/edge/site/products` |
+| `/edge/site/products/:param` |
+| `/edge/site/public/assets/*path` |
+| `/edge/site/public/bundle` |
+| `/edge/site/public/industries` |
+| `/edge/site/public/industries/:param` |
+| `/edge/site/public/leads` |
+| `/edge/site/public/media` |
+| `/edge/site/public/newsletter/subscribe` |
+| `/edge/site/public/newsletter/unsubscribe` |
+| `/edge/site/public/pages/:param` |
+| `/edge/site/public/partners` |
+| `/edge/site/public/partners/:param` |
+| `/edge/site/public/pricing/:param` |
+| `/edge/site/public/products` |
+| `/edge/site/public/products/:param` |
+| `/edge/site/public/resources` |
+| `/edge/site/public/resources/:param` |
+| `/edge/site/public/segments` |
+| `/edge/site/public/segments/:param` |
+| `/edge/site/public/solutions` |
+| `/edge/site/public/solutions/:param` |
+| `/edge/site/resource-categories` |
+| `/edge/site/resources` |
+| `/edge/site/resources/:param` |
+| `/edge/site/seed` |
+| `/edge/site/segments` |
+| `/edge/site/settings` |
+| `/edge/site/solutions` |
 | `/edge/workflow-workers/claim` |
 | `/edge/workflow-workers/heartbeat` |
 | `/edge/workflow-workers/steps/:param/complete` |
 | `/edge/workflow-workers/steps/:param/fail` |
 | `/edge/workflow-workers/steps/:param/renew` |
+| `/industry-sectors` |
+| `/industry-verticals` |
 
 </details>
 
@@ -222,42 +287,49 @@ Règles :
 | `sales.controller.ts` | 75 |
 | `billing.controller.ts` | 70 |
 | `platform-operations.controller.ts` | 70 |
-| `commercial.controller.ts` | 64 |
+| `commercial.controller.ts` | 68 |
+| `acquisition.controller.ts` | 56 |
 | `subscription.controller.ts` | 55 |
-| `acquisition.controller.ts` | 53 |
 | `tenant-management.controller.ts` | 53 |
 | `marketing.controller.ts` | 52 |
-| `revenue-operations.controller.ts` | 35 |
+| `site.controller.ts` | 45 |
+| `revenue-operations.controller.ts` | 36 |
 | `registry.controller.ts` | 33 |
 | `workflow.controller.ts` | 29 |
 | `sales-platform.controller.ts` | 25 |
 | `verticals.controller.ts` | 25 |
-| `catalog.controller.ts` | 21 |
+| `catalog.controller.ts` | 23 |
+| `iam-governance.controller.ts` | 22 |
 | `configuration.controller.ts` | 20 |
 | `placement.controller.ts` | 20 |
-| `product-control.controller.ts` | 19 |
-| `products.controller.ts` | 18 |
-| `experience.controller.ts` | 17 |
+| `product-control.controller.ts` | 20 |
+| `site-public.controller.ts` | 20 |
+| `products.controller.ts` | 19 |
+| `experience.controller.ts` | 18 |
+| `industry-classification.controller.ts` | 17 |
 | `infrastructure.controller.ts` | 17 |
 | `keycloak.controller.ts` | 16 |
+| `administrators.controller.ts` | 15 |
 | `reconciliation.controller.ts` | 15 |
+| `acquisition-public.controller.ts` | 14 |
 | `onboarding.controller.ts` | 13 |
-| `acquisition-public.controller.ts` | 12 |
+| `authorization.controller.ts` | 12 |
 | `activation.controller.ts` | 11 |
-| `administrators.controller.ts` | 11 |
 | `certification.controller.ts` | 11 |
 | `security.controller.ts` | 11 |
 | `connectivity-agent.controller.ts` | 9 |
 | `lifecycle.controller.ts` | 8 |
 | `provisioning.controller.ts` | 7 |
 | `workspaces.controller.ts` | 7 |
-| `authorization.controller.ts` | 6 |
+| `business-profiles-public.controller.ts` | 6 |
 | `customer-success.controller.ts` | 6 |
 | `workflow-worker.controller.ts` | 6 |
+| `product-market.controller.ts` | 5 |
 | `partner-opportunity.controller.ts` | 3 |
 | `provisioning-jobs.controller.ts` | 2 |
 | `live-complete.controller.ts` | 1 |
 | `p5-provisioning-integration.controller.ts` | 1 |
+| `runtime-status.controller.ts` | 1 |
 
 ## 7. Mapping BFF
 

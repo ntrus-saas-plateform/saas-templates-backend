@@ -44,5 +44,9 @@ export const EDGE_PERMISSIONS_KEY = 'edgePermissions';
 export const RequireEdgePermissions = (...permissions: string[]) =>
   SetMetadata(EDGE_PERMISSIONS_KEY, permissions);
 
+export const REQUIRE_EDGE_SERVICE_IDENTITY_KEY = 'requireEdgeServiceIdentity';
+export const RequireEdgeServiceIdentity = () =>
+  SetMetadata(REQUIRE_EDGE_SERVICE_IDENTITY_KEY, true);
+
 export const REQUIRE_EDGE_WORKSPACE_KEY = 'requireEdgeWorkspace';
 export const RequireEdgeWorkspace = () => SetMetadata(REQUIRE_EDGE_WORKSPACE_KEY, true);

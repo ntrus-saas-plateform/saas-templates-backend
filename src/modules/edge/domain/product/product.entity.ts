@@ -42,6 +42,10 @@ export interface EdgeProduct {
   readonly rowVersion: number;
 }
 
+/**
+ * A product is a distinct catalog entity assigned to exactly one vertical.
+ * Product IDs and vertical IDs are separate identities.
+ */
 const ALLOWED_TRANSITIONS: Readonly<
   Record<ProductLifecycleStatus, readonly ProductLifecycleStatus[]>
 > = {

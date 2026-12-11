@@ -1,8 +1,9 @@
 import { Injectable, Inject, OnModuleDestroy } from '@nestjs/common';
-import { Pool, type PoolConfig } from 'pg';
+import { Pool } from 'pg';
 import { APP_CONFIG } from '../configuration/configuration.module.js';
 import type { EnvironmentConfig } from '../configuration/environment.schema.js';
 import { CircuitBreaker } from '../security/resilience.js';
+import { getDatabaseUrl } from './database-url.js';
 
 /**
  * Control-plane PostgreSQL pool — isolated from TenantDatabaseManager to avoid
@@ -36,23 +37,14 @@ export class ControlPlaneDatabaseService implements OnModuleDestroy {
     }
   }
 
-  private buildSslConfig(): PoolConfig['ssl'] {
-    if (!this.config.CONTROL_PLANE_DB_SSL) return undefined;
-    return { rejectUnauthorized: this.config.CONTROL_PLANE_DB_SSL_REJECT_UNAUTHORIZED };
-  }
-
-  private buildConfig(): PoolConfig {
+  private buildConfig(): ConstructorParameters<typeof Pool>[0] {
+    const connectionString = getDatabaseUrl(this.config);
     return {
-      host: this.config.CONTROL_PLANE_DB_HOST,
-      port: this.config.CONTROL_PLANE_DB_PORT,
-      database: this.config.CONTROL_PLANE_DB_NAME,
-      user: this.config.CONTROL_PLANE_DB_USER,
-      password: this.config.CONTROL_PLANE_DB_PASSWORD,
+      connectionString,
       max: this.config.DB_POOL_MAX,
       idleTimeoutMillis: this.config.DB_POOL_IDLE_TIMEOUT_MS,
       connectionTimeoutMillis: this.config.DB_POOL_CONNECTION_TIMEOUT_MS,
       statement_timeout: this.config.DB_STATEMENT_TIMEOUT_MS,
-      ssl: this.buildSslConfig(),
     };
   }
 

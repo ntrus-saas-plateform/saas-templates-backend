@@ -8,29 +8,21 @@ loadEnvFile();
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-function buildSsl(): pg.PoolConfig['ssl'] {
-  if (process.env.CONTROL_PLANE_DB_SSL !== 'true') return undefined;
-  return {
-    rejectUnauthorized: process.env.CONTROL_PLANE_DB_SSL_REJECT_UNAUTHORIZED !== 'false',
-  };
-}
-
 async function migrate(): Promise<void> {
-  // Prefer Neon direct URL for migrations (session features; not PgBouncer pooled).
-  const unpooled = process.env.DATABASE_URL_UNPOOLED?.trim();
-  const pool = unpooled
-    ? new pg.Pool({ connectionString: unpooled, ssl: buildSsl() ?? { rejectUnauthorized: true } })
-    : new pg.Pool({
-        host: process.env.CONTROL_PLANE_DB_HOST ?? 'localhost',
-        port: Number(process.env.CONTROL_PLANE_DB_PORT ?? 5432),
-        database: process.env.CONTROL_PLANE_DB_NAME ?? 'platform_control',
-        user: process.env.CONTROL_PLANE_DB_USER ?? 'platform',
-        password: process.env.CONTROL_PLANE_DB_PASSWORD ?? 'platform',
-        ssl: buildSsl(),
-      });
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  if (!databaseUrl)
+    throw new Error('DATABASE_URL is required for control-plane migrations');
+  if (new URL(databaseUrl).hostname.includes('-pooler.')) {
+    throw new Error(
+      'DATABASE_URL must be a direct (non-pooler) URL when running migrations',
+    );
+  }
+  const pool = new pg.Pool({ connectionString: databaseUrl });
 
   const migrationsDir = join(__dirname, '..', 'migrations', 'control-plane');
-  const files = readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
+  const files = readdirSync(migrationsDir)
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
 
   const client = await pool.connect();
   try {
@@ -53,6 +45,10 @@ async function migrate(): Promise<void> {
       }
       const sql = readFileSync(join(migrationsDir, file), 'utf-8');
       await client.query(sql);
+      await client.query(
+        'INSERT INTO schema_migrations (version) VALUES ($1)',
+        [version],
+      );
       console.log(`Applied ${version}`);
     }
     await client.query('COMMIT');

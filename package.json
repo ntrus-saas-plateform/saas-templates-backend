@@ -58,6 +58,7 @@
     "seed:rgom:syntix": "node --import tsx scripts/seed-rgom-syntix-pharma.ts",
     "seed:ecosystem:complete": "node --import tsx scripts/seed-ecosystem-complete.ts",
     "seed:get-started": "node --import tsx scripts/seed-get-started.ts",
+    "seed:profile-architecture": "node --import tsx scripts/seed-profile-architecture.ts",
     "test:edge:marketing": "vitest run src/modules/edge/domain/marketing src/modules/edge/infrastructure/marketing src/modules/edge/application/marketing",
     "test:edge:sales": "vitest run src/modules/edge/domain/sales src/modules/edge/infrastructure/sales",
     "test:edge:sales:db": "vitest run --config ./vitest.config.integration.ts test/integration/edge-sales-db.spec.ts",

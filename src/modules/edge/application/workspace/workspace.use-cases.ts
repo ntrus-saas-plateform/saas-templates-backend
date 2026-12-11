@@ -47,6 +47,9 @@ export class SwitchWorkspaceUseCase {
   async execute(input: {
     administratorId: string;
     verticalId: string;
+    ipAddress?: string | null;
+    userAgent?: string | null;
+    deviceName?: string | null;
   }): Promise<{ session: WorkspaceSession; token: string }> {
     const [administrator, membership, vertical] = await Promise.all([
       this.administrators.findById(input.administratorId),
@@ -76,6 +79,9 @@ export class SwitchWorkspaceUseCase {
       verticalId: vertical.id,
       tokenHash,
       expiresAt,
+      ipAddress: input.ipAddress,
+      userAgent: input.userAgent,
+      deviceName: input.deviceName,
     });
     return { session, token };
   }

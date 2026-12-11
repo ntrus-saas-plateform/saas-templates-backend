@@ -13,6 +13,17 @@ export enum VerticalStatus {
   ARCHIVED = 'ARCHIVED',
 }
 
+export type VerticalThemeColors = Partial<
+  Record<'primary' | 'secondary' | 'accent', string>
+>;
+
+export type VerticalTranslations = Partial<
+  Record<
+    'en' | 'fr' | 'sw',
+    { displayName?: string; description?: string | null }
+  >
+>;
+
 export interface Vertical {
   readonly id: string;
   readonly code: string;
@@ -22,6 +33,9 @@ export interface Vertical {
   readonly status: VerticalStatus;
   readonly iconRef: string | null;
   readonly visualIdentityRef: string | null;
+  readonly imageRef: string | null;
+  readonly themeColors: VerticalThemeColors;
+  readonly translations: VerticalTranslations;
   readonly keycloakOrganizationId: string | null;
   readonly configurationVersion: number;
   readonly activatedAt: Date | null;

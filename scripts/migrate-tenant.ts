@@ -15,22 +15,15 @@ async function migrateTenant(): Promise<void> {
     process.exit(1);
   }
 
-  const controlPool = new pg.Pool({
-    host: process.env.CONTROL_PLANE_DB_HOST ?? 'localhost',
-    port: Number(process.env.CONTROL_PLANE_DB_PORT ?? 5432),
-    database: process.env.CONTROL_PLANE_DB_NAME ?? 'platform_control',
-    user: process.env.CONTROL_PLANE_DB_USER ?? 'platform',
-    password: process.env.CONTROL_PLANE_DB_PASSWORD ?? 'platform',
-  });
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  if (!databaseUrl) throw new Error('DATABASE_URL is required for tenant migrations');
+  if (new URL(databaseUrl).hostname.includes('-pooler.')) {
+    throw new Error('DATABASE_URL must be a direct (non-pooler) URL when running migrations');
+  }
+  const controlPool = new pg.Pool({ connectionString: databaseUrl });
 
-  const tenantResult = await controlPool.query<{
-    database_host: string;
-    database_port: number;
-    database_name: string;
-    database_credentials_ref: string;
-  }>(
-    `SELECT database_host, database_port, database_name, database_credentials_ref
-     FROM tenants WHERE id = $1`,
+  const tenantResult = await controlPool.query<{ id: string }>(
+    'SELECT id FROM tenants WHERE id = $1',
     [tenantId],
   );
 
@@ -40,17 +33,9 @@ async function migrateTenant(): Promise<void> {
     process.exit(1);
   }
 
-  const password =
-    process.env.TENANT_DB_PASSWORD ??
-    process.env.CONTROL_PLANE_DB_PASSWORD ??
-    'platform';
-
   const pool = new pg.Pool({
-    host: tenant.database_host,
-    port: tenant.database_port,
-    database: tenant.database_name,
-    user: process.env.CONTROL_PLANE_DB_USER ?? 'platform',
-    password,
+    connectionString: databaseUrl,
+    options: '-c search_path=tenant_data,public',
   });
 
   const migrationsDir = join(__dirname, '..', 'migrations', 'tenant');
@@ -59,6 +44,8 @@ async function migrateTenant(): Promise<void> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    await client.query('CREATE SCHEMA IF NOT EXISTS tenant_data');
+    await client.query('SET LOCAL search_path TO tenant_data, public');
     await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
         version VARCHAR(255) PRIMARY KEY,

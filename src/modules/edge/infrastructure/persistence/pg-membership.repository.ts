@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
 import type {
   CreateMembershipParams,
@@ -28,31 +28,44 @@ interface Row {
 
 @Injectable()
 export class PgMembershipRepository implements MembershipRepositoryPort {
-  constructor(private readonly controlPlaneDatabase: ControlPlaneDatabaseService) {}
+  constructor(
+    private readonly controlPlaneDatabase: ControlPlaneDatabaseService,
+  ) {}
 
   private get pool(): Pool {
     return this.controlPlaneDatabase.getPool();
   }
 
-  async findById(id: string): Promise<VerticalMembership | null> {
-    const result = await this.pool.query<Row>(`SELECT * FROM edge_memberships WHERE id = $1`, [
-      id,
-    ]);
+  private executor(transaction?: unknown): Pool | PoolClient {
+    return transaction ? (transaction as PoolClient) : this.pool;
+  }
+
+  async findById(
+    id: string,
+    transaction?: unknown,
+  ): Promise<VerticalMembership | null> {
+    const result = await this.executor(transaction).query<Row>(
+      `SELECT * FROM edge_memberships WHERE id = $1`,
+      [id],
+    );
     return result.rows[0] ? this.map(result.rows[0]) : null;
   }
 
   async findByAdminAndVertical(
     administratorId: string,
     verticalId: string,
+    transaction?: unknown,
   ): Promise<VerticalMembership | null> {
-    const result = await this.pool.query<Row>(
+    const result = await this.executor(transaction).query<Row>(
       `SELECT * FROM edge_memberships WHERE administrator_id = $1 AND vertical_id = $2`,
       [administratorId, verticalId],
     );
     return result.rows[0] ? this.map(result.rows[0]) : null;
   }
 
-  async listByVertical(verticalId: string): Promise<readonly VerticalMembership[]> {
+  async listByVertical(
+    verticalId: string,
+  ): Promise<readonly VerticalMembership[]> {
     const result = await this.pool.query<Row>(
       `SELECT * FROM edge_memberships WHERE vertical_id = $1 ORDER BY created_at DESC`,
       [verticalId],
@@ -60,7 +73,9 @@ export class PgMembershipRepository implements MembershipRepositoryPort {
     return result.rows.map((r) => this.map(r));
   }
 
-  async listByAdministrator(administratorId: string): Promise<readonly VerticalMembership[]> {
+  async listByAdministrator(
+    administratorId: string,
+  ): Promise<readonly VerticalMembership[]> {
     const result = await this.pool.query<Row>(
       `SELECT * FROM edge_memberships WHERE administrator_id = $1 ORDER BY created_at DESC`,
       [administratorId],
@@ -68,9 +83,12 @@ export class PgMembershipRepository implements MembershipRepositoryPort {
     return result.rows.map((r) => this.map(r));
   }
 
-  async create(params: CreateMembershipParams): Promise<VerticalMembership> {
+  async create(
+    params: CreateMembershipParams,
+    transaction?: unknown,
+  ): Promise<VerticalMembership> {
     const id = randomUUID();
-    const result = await this.pool.query<Row>(
+    const result = await this.executor(transaction).query<Row>(
       `INSERT INTO edge_memberships (
          id, administrator_id, vertical_id, status, invitation_id, invited_by, reason
        ) VALUES ($1,$2,$3,$4,$5,$6,$7)
@@ -97,10 +115,11 @@ export class PgMembershipRepository implements MembershipRepositoryPort {
       suspendedAt?: Date | null;
       revokedAt?: Date | null;
     },
+    transaction?: unknown,
   ): Promise<VerticalMembership> {
-    const current = await this.findById(id);
+    const current = await this.findById(id, transaction);
     if (!current) throw new Error(`Membership not found: ${id}`);
-    const result = await this.pool.query<Row>(
+    const result = await this.executor(transaction).query<Row>(
       `UPDATE edge_memberships SET
          status = $2,
          reason = $3,
@@ -114,8 +133,12 @@ export class PgMembershipRepository implements MembershipRepositoryPort {
         id,
         status,
         extras?.reason !== undefined ? extras.reason : current.reason,
-        extras?.activatedAt !== undefined ? extras.activatedAt : current.activatedAt,
-        extras?.suspendedAt !== undefined ? extras.suspendedAt : current.suspendedAt,
+        extras?.activatedAt !== undefined
+          ? extras.activatedAt
+          : current.activatedAt,
+        extras?.suspendedAt !== undefined
+          ? extras.suspendedAt
+          : current.suspendedAt,
         extras?.revokedAt !== undefined ? extras.revokedAt : current.revokedAt,
       ],
     );

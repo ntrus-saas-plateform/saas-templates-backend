@@ -1,0 +1,12 @@
+E:\whatif\saas-templates-backend\docs\procurement\ARCHITECTURE.md
+E:\whatif\saas-templates-backend\docs\procurement\EVENTS.md
+E:\whatif\saas-templates-backend\docs\procurement\EVIDENCE-AUDIT.md
+E:\whatif\saas-templates-backend\docs\procurement\OPS.md
+E:\whatif\saas-templates-backend\docs\sales\CASH-SESSION-ENGINE.md
+E:\whatif\saas-templates-backend\docs\sales\MASTER-AUDIT-SALES-COMMERCE-ADVERSARIAL-P0-P5.md
+E:\whatif\saas-templates-backend\docs\sales\MASTER-AUDIT-SALES-SESSION-P0-P5.md
+E:\whatif\saas-templates-backend\docs\warehouse\API.md
+E:\whatif\saas-templates-backend\docs\warehouse\ARCHITECTURE.md
+E:\whatif\saas-templates-backend\docs\warehouse\EVENTS.md
+E:\whatif\saas-templates-backend\docs\warehouse\EVIDENCE-AUDIT.md
+E:\whatif\saas-templates-backend\docs\warehouse\OPS.md

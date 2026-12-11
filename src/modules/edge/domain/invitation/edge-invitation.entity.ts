@@ -1,5 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
+import {
+  DomainError,
+  ErrorCode,
+} from '../../../../core/domain/errors/domain-error.js';
 
 export enum EdgeInvitationStatus {
   PENDING = 'PENDING',
@@ -15,6 +18,7 @@ export interface EdgeInvitation {
   readonly invitedBy: string;
   readonly tokenHash: string;
   readonly status: EdgeInvitationStatus;
+  readonly effectiveStatus?: EdgeInvitationStatus;
   readonly expiresAt: Date;
   readonly acceptedAt: Date | null;
   readonly verticalIds: readonly string[];
@@ -25,7 +29,10 @@ export interface EdgeInvitation {
   readonly updatedAt: Date;
 }
 
-export function generateInvitationToken(): { token: string; tokenHash: string } {
+export function generateInvitationToken(): {
+  token: string;
+  tokenHash: string;
+} {
   const token = randomBytes(32).toString('hex');
   return { token, tokenHash: hashInvitationToken(token) };
 }
@@ -34,12 +41,18 @@ export function hashInvitationToken(token: string): string {
   return createHash('sha256').update(token.trim()).digest('hex');
 }
 
-export function isInvitationUsable(invitation: EdgeInvitation, now = new Date()): boolean {
+export function isInvitationUsable(
+  invitation: EdgeInvitation,
+  now = new Date(),
+): boolean {
   if (invitation.status !== EdgeInvitationStatus.PENDING) return false;
   return invitation.expiresAt > now;
 }
 
-export function assertInvitationUsable(invitation: EdgeInvitation, now = new Date()): void {
+export function assertInvitationUsable(
+  invitation: EdgeInvitation,
+  now = new Date(),
+): void {
   if (invitation.status !== EdgeInvitationStatus.PENDING) {
     throw new DomainError(
       ErrorCode.CONFLICT,
@@ -48,9 +61,11 @@ export function assertInvitationUsable(invitation: EdgeInvitation, now = new Dat
     );
   }
   if (invitation.expiresAt <= now) {
-    throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Invitation has expired', [
-      { invitationId: invitation.id },
-    ]);
+    throw new DomainError(
+      ErrorCode.VALIDATION_ERROR,
+      'Invitation has expired',
+      [{ invitationId: invitation.id }],
+    );
   }
 }
 

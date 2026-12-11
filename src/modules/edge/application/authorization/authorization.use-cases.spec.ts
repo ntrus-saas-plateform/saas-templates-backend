@@ -4,8 +4,91 @@ import { EdgeRoleScope } from '../../domain/role/edge-role.entity.js';
 import { MembershipStatus } from '../../domain/membership/vertical-membership.entity.js';
 import {
   AssignEdgeRoleUseCase,
+  CreateCustomEdgeRoleUseCase,
+  DeleteCustomEdgeRoleUseCase,
+  ListEdgeRoleAssignmentsUseCase,
   ResolveEffectivePermissionsUseCase,
 } from './authorization.use-cases.js';
+
+describe('DeleteCustomEdgeRoleUseCase', () => {
+  it('deletes a custom role and records the audit event', async () => {
+    const role = {
+      id: 'role-1',
+      code: 'SUPPORT_ANALYST',
+      name: 'Support analyst',
+      scope: EdgeRoleScope.GLOBAL,
+      isSystem: false,
+      permissionCodes: ['platform:overview:read'],
+    };
+    const roles = {
+      findRoleById: vi.fn().mockResolvedValue(role),
+      deleteRole: vi.fn().mockResolvedValue(undefined),
+    };
+    const audit = { create: vi.fn().mockResolvedValue(undefined) };
+    const useCase = new DeleteCustomEdgeRoleUseCase(roles as never, audit as never);
+
+    await expect(useCase.execute({ actorId: 'actor-1', id: role.id })).resolves.toBeUndefined();
+    expect(roles.deleteRole).toHaveBeenCalledWith(role.id);
+    expect(audit.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'edge.authorization.role.deleted',
+        actorId: 'actor-1',
+        subjectId: role.id,
+      }),
+    );
+  });
+
+  it('refuses to delete system roles', async () => {
+    const roles = {
+      findRoleById: vi.fn().mockResolvedValue({ id: 'system-role', isSystem: true }),
+      deleteRole: vi.fn(),
+    };
+    const audit = { create: vi.fn() };
+    const useCase = new DeleteCustomEdgeRoleUseCase(roles as never, audit as never);
+
+    await expect(
+      useCase.execute({ actorId: 'actor-1', id: 'system-role' }),
+    ).rejects.toMatchObject({ code: ErrorCode.FORBIDDEN });
+    expect(roles.deleteRole).not.toHaveBeenCalled();
+    expect(audit.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('CreateCustomEdgeRoleUseCase', () => {
+  it('does not allow administrators to grant permissions they do not hold', async () => {
+    const roles = {
+      findRoleByCode: vi.fn().mockResolvedValue(null),
+      createRole: vi.fn(),
+    };
+    const audit = { create: vi.fn() };
+    const useCase = new CreateCustomEdgeRoleUseCase(roles as never, audit as never);
+
+    await expect(
+      useCase.execute({
+        actorId: 'actor-1',
+        actorPermissions: ['authorization:roles:create'],
+        code: 'SUPPORT_ANALYST',
+        name: 'Support analyst',
+        scope: EdgeRoleScope.GLOBAL,
+        permissionCodes: ['platform:administrators:deactivate'],
+      }),
+    ).rejects.toMatchObject({ code: ErrorCode.FORBIDDEN });
+    expect(roles.createRole).not.toHaveBeenCalled();
+  });
+});
+
+describe('ListEdgeRoleAssignmentsUseCase', () => {
+  it('lists every assignment for the selected Edge administrator', async () => {
+    const assignments = [{ id: 'assignment-1', administratorId: 'admin-1' }];
+    const roles = {
+      listAssignmentsForAdministrator: vi.fn().mockResolvedValue(assignments),
+    };
+    const useCase = new ListEdgeRoleAssignmentsUseCase(roles as never);
+
+    await expect(useCase.execute('admin-1')).resolves.toEqual(assignments);
+    expect(roles.listAssignmentsForAdministrator).toHaveBeenCalledWith('admin-1');
+  });
+});
 
 describe('AssignEdgeRoleUseCase', () => {
   it('rejects global role assignment by actor without global roles', async () => {
@@ -21,11 +104,12 @@ describe('AssignEdgeRoleUseCase', () => {
       createAssignment: vi.fn(),
     };
     const memberships = { findById: vi.fn() };
-    const useCase = new AssignEdgeRoleUseCase(roles as never, memberships as never);
+    const useCase = new AssignEdgeRoleUseCase(roles as never, memberships as never, {} as never);
 
     await expect(
       useCase.execute({
         actorId: 'vertical-admin-1',
+        actorPermissions: [],
         administratorId: 'target-1',
         roleId: 'role-global',
       }),
@@ -46,7 +130,11 @@ describe('AssignEdgeRoleUseCase', () => {
       listActiveAssignmentsForAdministrator: vi.fn(),
       createAssignment: vi.fn(),
     };
-    const useCase = new AssignEdgeRoleUseCase(roles as never, { findById: vi.fn() } as never);
+    const useCase = new AssignEdgeRoleUseCase(
+      roles as never,
+      { findById: vi.fn() } as never,
+      {} as never,
+    );
 
     await expect(
       useCase.execute({
@@ -55,6 +143,7 @@ describe('AssignEdgeRoleUseCase', () => {
         roleId: 'role-global',
         membershipId: 'mem-1',
         scopeVerticalId: 'vert-1',
+        actorPermissions: [],
       }),
     ).rejects.toBeInstanceOf(DomainError);
   });
@@ -76,7 +165,7 @@ describe('AssignEdgeRoleUseCase', () => {
         status: MembershipStatus.ACTIVE,
       }),
     };
-    const useCase = new AssignEdgeRoleUseCase(roles as never, memberships as never);
+    const useCase = new AssignEdgeRoleUseCase(roles as never, memberships as never, {} as never);
 
     await expect(
       useCase.execute({
@@ -85,8 +174,38 @@ describe('AssignEdgeRoleUseCase', () => {
         roleId: 'role-v',
         membershipId: 'mem-1',
         scopeVerticalId: 'restaurant',
+        actorPermissions: [],
       }),
     ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_ERROR });
+  });
+
+  it('does not allow assigning roles with permissions the actor does not hold', async () => {
+    const roles = {
+      findRoleById: vi.fn().mockResolvedValue({
+        id: 'role-1',
+        scope: EdgeRoleScope.VERTICAL,
+        isActive: true,
+        permissionCodes: ['platform:administrators:deactivate'],
+      }),
+      createAssignment: vi.fn(),
+    };
+    const useCase = new AssignEdgeRoleUseCase(
+      roles as never,
+      { findById: vi.fn() } as never,
+      {} as never,
+    );
+
+    await expect(
+      useCase.execute({
+        actorId: 'actor-1',
+        administratorId: 'target-1',
+        roleId: 'role-1',
+        membershipId: 'membership-1',
+        scopeVerticalId: 'vertical-1',
+        actorPermissions: ['authorization:roles:assign'],
+      }),
+    ).rejects.toMatchObject({ code: ErrorCode.FORBIDDEN });
+    expect(roles.createAssignment).not.toHaveBeenCalled();
   });
 });
 

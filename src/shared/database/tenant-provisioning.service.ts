@@ -2,8 +2,6 @@ import { Injectable, Inject } from '@nestjs/common';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomBytes } from 'node:crypto';
-import pg, { type Pool } from 'pg';
 import type {
   TenantDatabaseMigratorPort,
   TenantDatabaseProvisionerPort,
@@ -15,40 +13,20 @@ import type {
 import { TENANT_REGISTRY_PORT } from '../../modules/identity/domain/ports/tenant-registry.port.js';
 import type { TenantRegistryPort } from '../../modules/identity/domain/ports/tenant-registry.port.js';
 import { TENANT_DATABASE_MIGRATOR_PORT } from '../../core/domain/ports/tenant-provisioning.port.js';
-import { SECRET_PROVIDER_PORT } from '../../core/domain/ports/secret-provider.port.js';
-import type { SecretProviderPort } from '../../core/domain/ports/secret-provider.port.js';
 import { TenantDatabaseManager } from '../database/tenant-database.manager.js';
-import { TENANT_DATABASE_CREDENTIALS_REF } from './database.constants.js';
-import { withRetry } from '../security/resilience.js';
+import { getDatabaseLocation, getDatabaseUrl, SINGLE_TENANT_DATA_SCHEMA } from './database-url.js';
 import { APP_CONFIG } from '../configuration/configuration.module.js';
 import type { EnvironmentConfig } from '../configuration/environment.schema.js';
 import { DomainError, ErrorCode } from '../../core/domain/errors/domain-error.js';
 import { TenantProvisioningStep, TenantStatus } from '../../modules/identity/domain/tenant/tenant.entity.js';
+import { TENANT_DATABASE_URL_CREDENTIALS_REF } from './database.constants.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-
-function quoteDatabaseIdentifier(name: string): string {
-  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
-    throw new Error(`Invalid database identifier: ${name}`);
-  }
-  return `"${name.replace(/"/g, '""')}"`;
-}
-
-/** Stable LOGIN role name for a tenant slug (shared-cluster, DB-per-tenant). */
-export function tenantDatabaseRoleName(slug: string): string {
-  const base = `t_${slug.replace(/[^a-z0-9_]/g, '_')}`.slice(0, 50);
-  return `${base}_app`;
-}
-
-function quoteLiteral(value: string): string {
-  return `'${value.replace(/'/g, "''")}'`;
-}
 
 @Injectable()
 export class PgTenantDatabaseProvisioner implements TenantDatabaseProvisionerPort {
   constructor(
     private readonly dbManager: TenantDatabaseManager,
-    @Inject(SECRET_PROVIDER_PORT) private readonly secretProvider: SecretProviderPort,
     @Inject(TENANT_DATABASE_MIGRATOR_PORT) private readonly migrator: TenantDatabaseMigratorPort,
     @Inject(APP_CONFIG) private readonly config: EnvironmentConfig,
   ) {}
@@ -57,177 +35,131 @@ export class PgTenantDatabaseProvisioner implements TenantDatabaseProvisionerPor
     request: TenantProvisioningRequest,
   ): Promise<{ tenantId: string; created: boolean }> {
     const pool = this.dbManager.getControlPlanePool();
+    const client = await pool.connect();
+    const location = getDatabaseLocation(getDatabaseUrl(this.config));
+    try {
+      await client.query('BEGIN');
+      await client.query(`SELECT pg_advisory_xact_lock(hashtext('single-tenant-provisioning'))`);
 
-    // Idempotency: if key provided, look for existing row
-    if (request.provisionIdempotencyKey) {
-      const existing = await pool.query<{ id: string }>(
-        `SELECT id FROM tenants WHERE provision_idempotency_key = $1`,
-        [request.provisionIdempotencyKey],
-      );
-      if (existing.rows[0]) {
-        return { tenantId: existing.rows[0].id, created: false };
+      if (request.provisionIdempotencyKey) {
+        const existing = await client.query<{ id: string }>(
+          `SELECT id FROM tenants WHERE provision_idempotency_key = $1`,
+          [request.provisionIdempotencyKey],
+        );
+        if (existing.rows[0]) {
+          await client.query('COMMIT');
+          return { tenantId: existing.rows[0].id, created: false };
+        }
       }
+
+      const activeTenant = await client.query<{ id: string; slug: string }>(
+        `SELECT id, slug FROM tenants WHERE status <> 'DELETED' LIMIT 1`,
+      );
+      if (activeTenant.rows[0]) {
+        throw new DomainError(
+          ErrorCode.CONFLICT,
+          `This deployment supports one tenant; '${activeTenant.rows[0].slug}' already exists`,
+        );
+      }
+
+      const tenantSchema = await client.query<{ exists: boolean }>(
+        `SELECT EXISTS (
+           SELECT 1 FROM pg_namespace WHERE nspname = $1
+         ) AS exists`,
+        [SINGLE_TENANT_DATA_SCHEMA],
+      );
+      if (tenantSchema.rows[0]?.exists) {
+        throw new DomainError(
+          ErrorCode.CONFLICT,
+          'Retained tenant_data exists; hard-deprovision the previous tenant before replacing it',
+        );
+      }
+
+      const values = [
+        request.slug,
+        location.host,
+        location.port,
+        location.database,
+        location.user,
+        TENANT_DATABASE_URL_CREDENTIALS_REF,
+        request.region,
+        request.environment,
+        TenantProvisioningStep.REQUESTED,
+        request.provisionIdempotencyKey ?? null,
+      ];
+      const insert = request.tenantId
+        ? await client.query<{ id: string }>(
+            `INSERT INTO tenants (id, slug, status, database_host, database_port, database_name,
+                database_username, database_credentials_ref, region, environment,
+                provisioning_step, provision_idempotency_key)
+             VALUES ($11, $1, 'PROVISIONING', $2, $3, $4, $5, $6, $7, $8, $9, $10)
+             RETURNING id`,
+            [...values, request.tenantId],
+          )
+        : await client.query<{ id: string }>(
+            `INSERT INTO tenants (slug, status, database_host, database_port, database_name,
+                database_username, database_credentials_ref, region, environment,
+                provisioning_step, provision_idempotency_key)
+             VALUES ($1, 'PROVISIONING', $2, $3, $4, $5, $6, $7, $8, $9, $10)
+             RETURNING id`,
+            values,
+          );
+      await client.query('COMMIT');
+      return { tenantId: insert.rows[0].id, created: true };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
     }
-
-    // Slug uniqueness check
-    const slugCheck = await pool.query<{ id: string }>(
-      `SELECT id FROM tenants WHERE slug = $1 AND status != 'DELETED'`,
-      [request.slug],
-    );
-    if (slugCheck.rows[0]) {
-      throw new DomainError(ErrorCode.CONFLICT, `Tenant slug '${request.slug}' already exists`, [
-        { slug: request.slug },
-      ]);
-    }
-
-    const databaseUsername = tenantDatabaseRoleName(request.slug);
-
-    const insertValues: unknown[] = [
-      request.slug,
-      request.databaseHost,
-      request.databasePort,
-      request.databaseName,
-      databaseUsername,
-      request.credentialsReference,
-      request.region,
-      request.environment,
-      TenantProvisioningStep.REQUESTED,
-      request.provisionIdempotencyKey ?? null,
-    ];
-
-    let insertSql: string;
-    if (request.tenantId) {
-      insertSql = `INSERT INTO tenants (id, slug, status, database_host, database_port, database_name,
-          database_username, database_credentials_ref, region, environment,
-          provisioning_step, provision_idempotency_key)
-         VALUES ($11, $1, 'PROVISIONING', $2, $3, $4, $5, $6, $7, $8, $9, $10)
-         RETURNING id`;
-      insertValues.push(request.tenantId);
-    } else {
-      insertSql = `INSERT INTO tenants (slug, status, database_host, database_port, database_name,
-          database_username, database_credentials_ref, region, environment,
-          provisioning_step, provision_idempotency_key)
-         VALUES ($1, 'PROVISIONING', $2, $3, $4, $5, $6, $7, $8, $9, $10)
-         RETURNING id`;
-    }
-
-    const result = await pool.query<{ id: string }>(insertSql, insertValues);
-    return { tenantId: result.rows[0].id, created: true };
   }
 
   async createDatabaseInfrastructure(
     tenantId: string,
   ): Promise<{ databaseName: string; databaseUsername: string }> {
     const pool = this.dbManager.getControlPlanePool();
-    const tenantRow = await pool.query<{
-      database_host: string;
-      database_port: number;
-      database_name: string;
-      slug: string;
-      database_credentials_ref: string;
-    }>(
-      `SELECT database_host, database_port, database_name, slug, database_credentials_ref FROM tenants WHERE id = $1`,
+    const location = getDatabaseLocation(getDatabaseUrl(this.config));
+    const tenant = await pool.query<{ id: string }>(
+      'SELECT id FROM tenants WHERE id = $1',
       [tenantId],
     );
+    if (!tenant.rows[0]) {
+      throw new DomainError(ErrorCode.TENANT_NOT_FOUND, `Tenant not found: ${tenantId}`);
+    }
 
-    const row = tenantRow.rows[0];
-    if (!row) throw new DomainError(ErrorCode.TENANT_NOT_FOUND, `Tenant not found: ${tenantId}`);
-
-    const databaseUsername = tenantDatabaseRoleName(row.slug);
-    // Cluster admin password (CREATE DATABASE / ROLE) — shared cluster credential
-    const adminPassword = await this.secretProvider.resolve(TENANT_DATABASE_CREDENTIALS_REF);
-    // Dedicated app-role password — unique per tenant when secret provider supports put
-    const tenantPassword = randomBytes(32).toString('base64url');
-    const credentialsRef = await this.secretProvider.putTenantDatabasePassword(
-      tenantId,
-      tenantPassword,
-    );
-    const adminUser = this.config.CONTROL_PLANE_DB_USER;
-
-    await withRetry(async () => {
-      const adminPool = new pg.Pool({
-        host: row.database_host,
-        port: row.database_port,
-        database: 'postgres',
-        user: adminUser,
-        password: adminPassword,
-      });
-      try {
-        const dbName = quoteDatabaseIdentifier(row.database_name);
-        const roleName = quoteDatabaseIdentifier(databaseUsername);
-
-        const exists = await adminPool.query<{ exists: boolean }>(
-          `SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname = $1) AS exists`,
-          [row.database_name],
-        );
-        if (!exists.rows[0]?.exists) {
-          await adminPool.query(`CREATE DATABASE ${dbName}`);
-        }
-
-        try {
-          await adminPool.query(
-            `CREATE ROLE ${roleName} WITH LOGIN PASSWORD ${quoteLiteral(tenantPassword)}`,
-          );
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          if (!/already exists/i.test(message)) throw error;
-          await adminPool.query(
-            `ALTER ROLE ${roleName} WITH LOGIN PASSWORD ${quoteLiteral(tenantPassword)}`,
-          );
-        }
-
-        await adminPool.query(`REVOKE ALL ON DATABASE ${dbName} FROM PUBLIC`);
-        await adminPool.query(`GRANT CONNECT ON DATABASE ${dbName} TO ${roleName}`);
-        await adminPool.query(
-          `GRANT CONNECT ON DATABASE ${dbName} TO ${quoteDatabaseIdentifier(adminUser)}`,
-        );
-      } finally {
-        await adminPool.end();
-      }
-    });
+    await pool.query(`CREATE SCHEMA IF NOT EXISTS ${SINGLE_TENANT_DATA_SCHEMA}`);
 
     await pool.query(
       `UPDATE tenants
-       SET database_username = $2,
-           database_credentials_ref = $3,
-           provisioning_step = $4,
+       SET database_host = $2,
+           database_port = $3,
+           database_name = $4,
+           database_username = $5,
+           database_credentials_ref = $7,
+           provisioning_step = $6,
            updated_at = NOW()
        WHERE id = $1`,
-      [tenantId, databaseUsername, credentialsRef, TenantProvisioningStep.DB_CREATED],
+      [
+        tenantId,
+        location.host,
+        location.port,
+        location.database,
+        location.user,
+        TenantProvisioningStep.DB_CREATED,
+        TENANT_DATABASE_URL_CREDENTIALS_REF,
+      ],
     );
 
-    return { databaseName: row.database_name, databaseUsername };
+    return { databaseName: location.database, databaseUsername: location.user };
   }
 
   async migrateAndGrant(tenantId: string): Promise<void> {
     const pool = this.dbManager.getControlPlanePool();
-    const tenantRow = await pool.query<{
-      database_host: string;
-      database_port: number;
-      database_name: string;
-      database_username: string | null;
-    }>(
-      `SELECT database_host, database_port, database_name, database_username
-       FROM tenants WHERE id = $1`,
-      [tenantId],
-    );
-    const row = tenantRow.rows[0];
-    if (!row) throw new DomainError(ErrorCode.TENANT_NOT_FOUND, `Tenant not found: ${tenantId}`);
-
-    await this.migrator.migrate(tenantId);
-
-    // Grants run as cluster admin (shared control-plane DB password), not the tenant app role.
-    const adminPassword = await this.secretProvider.resolve(TENANT_DATABASE_CREDENTIALS_REF);
-    if (row.database_username) {
-      await this.grantSchemaPrivileges(
-        row.database_host,
-        row.database_port,
-        row.database_name,
-        row.database_username,
-        adminPassword,
-      );
+    const tenant = await pool.query('SELECT id FROM tenants WHERE id = $1', [tenantId]);
+    if (!tenant.rows[0]) {
+      throw new DomainError(ErrorCode.TENANT_NOT_FOUND, `Tenant not found: ${tenantId}`);
     }
-
+    await this.migrator.migrate(tenantId);
     await this.dbManager.evictPool(tenantId);
 
     await pool.query(
@@ -255,108 +187,58 @@ export class PgTenantDatabaseProvisioner implements TenantDatabaseProvisionerPor
     };
   }
 
-  private async grantSchemaPrivileges(
-    host: string,
-    port: number,
-    databaseName: string,
-    databaseUsername: string,
-    password: string,
-  ): Promise<void> {
-    const tenantPool = new pg.Pool({
-      host,
-      port,
-      database: databaseName,
-      user: this.config.CONTROL_PLANE_DB_USER,
-      password,
-    });
-    try {
-      const roleName = quoteDatabaseIdentifier(databaseUsername);
-      await tenantPool.query(`GRANT USAGE, CREATE ON SCHEMA public TO ${roleName}`);
-      await tenantPool.query(
-        `GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO ${roleName}`,
-      );
-      await tenantPool.query(
-        `GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO ${roleName}`,
-      );
-      await tenantPool.query(
-        `ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO ${roleName}`,
-      );
-      await tenantPool.query(
-        `ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO ${roleName}`,
-      );
-    } finally {
-      await tenantPool.end();
-    }
-  }
-
   async deprovision(tenantId: string, options?: TenantDeprovisionOptions): Promise<void> {
     const pool = this.dbManager.getControlPlanePool();
     const hard = options?.hard === true;
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`SELECT pg_advisory_xact_lock(hashtext('single-tenant-provisioning'))`);
 
-    const tenant = await pool.query<{
-      database_host: string;
-      database_port: number;
-      database_name: string;
-      database_username: string | null;
-      database_credentials_ref: string;
-      status: string;
-    }>(
-      `SELECT database_host, database_port, database_name, database_username,
-              database_credentials_ref, status
-       FROM tenants WHERE id = $1`,
-      [tenantId],
-    );
-    const row = tenant.rows[0];
-    if (!row) {
-      throw new Error(`Tenant not found: ${tenantId}`);
-    }
+      const tenant = await client.query('SELECT id FROM tenants WHERE id = $1', [tenantId]);
+      if (!tenant.rows[0]) {
+        throw new DomainError(ErrorCode.TENANT_NOT_FOUND, `Tenant not found: ${tenantId}`);
+      }
 
-    await pool.query(`UPDATE tenants SET status = 'DEACTIVATING', updated_at = NOW() WHERE id = $1`, [
-      tenantId,
-    ]);
-
-    await this.dbManager.evictPool(tenantId);
-
-    if (hard) {
-      const password = await this.secretProvider.resolve(TENANT_DATABASE_CREDENTIALS_REF);
-      const adminPool = new pg.Pool({
-        host: row.database_host,
-        port: row.database_port,
-        database: 'postgres',
-        user: this.config.CONTROL_PLANE_DB_USER,
-        password,
-      });
-      try {
-        const dbName = quoteDatabaseIdentifier(row.database_name);
-        await adminPool.query(
-          `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`,
-          [row.database_name],
+      if (hard) {
+        const otherTenant = await client.query(
+          `SELECT id FROM tenants WHERE id <> $1 AND status <> 'DELETED' LIMIT 1`,
+          [tenantId],
         );
-        await adminPool.query(`DROP DATABASE IF EXISTS ${dbName}`);
-        if (row.database_username) {
-          await adminPool.query(
-            `DROP ROLE IF EXISTS ${quoteDatabaseIdentifier(row.database_username)}`,
+        if (otherTenant.rows[0]) {
+          throw new DomainError(
+            ErrorCode.CONFLICT,
+            'Cannot hard-deprovision shared tenant_data while another tenant is active',
           );
         }
-      } finally {
-        await adminPool.end();
       }
 
-      try {
-        await this.secretProvider.deleteTenantDatabasePassword(row.database_credentials_ref);
-      } catch {
-        // Best-effort secret revocation; DB/role already dropped
+      await client.query(
+        `UPDATE tenants SET status = 'DEACTIVATING', updated_at = NOW() WHERE id = $1`,
+        [tenantId],
+      );
+      await this.dbManager.evictPool(tenantId);
+
+      if (hard) {
+        await client.query(`DROP SCHEMA IF EXISTS ${SINGLE_TENANT_DATA_SCHEMA} CASCADE`);
       }
+
+      await client.query(
+        `UPDATE tenants
+         SET status = 'DELETED',
+             database_credentials_ref = $2,
+             updated_at = NOW()
+         WHERE id = $1`,
+        [tenantId, TENANT_DATABASE_URL_CREDENTIALS_REF],
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
     }
-
-    await pool.query(
-      `UPDATE tenants
-       SET status = 'DELETED',
-           database_credentials_ref = $2,
-           updated_at = NOW()
-       WHERE id = $1`,
-      [tenantId, TENANT_DATABASE_CREDENTIALS_REF],
-    );  }
+  }
 }
 
 @Injectable()
@@ -379,6 +261,8 @@ export class PgTenantDatabaseMigrator implements TenantDatabaseMigratorPort {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query(`CREATE SCHEMA IF NOT EXISTS ${SINGLE_TENANT_DATA_SCHEMA}`);
+      await client.query(`SET LOCAL search_path TO ${SINGLE_TENANT_DATA_SCHEMA}, public`);
       await client.query(`
         CREATE TABLE IF NOT EXISTS schema_migrations (
           version VARCHAR(255) PRIMARY KEY,

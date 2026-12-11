@@ -25,7 +25,7 @@ export interface TenantDatabaseConfig {
   host: string;
   port: number;
   name: string;
-  /** PostgreSQL LOGIN role; falls back to CONTROL_PLANE_DB_USER when null (legacy rows). */
+  /** Compatibility field populated from DATABASE_URL; no per-tenant role is created. */
   username: string | null;
   credentialsReference: string;
 }

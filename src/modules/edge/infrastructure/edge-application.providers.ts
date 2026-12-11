@@ -2,10 +2,18 @@ import type { Provider } from '@nestjs/common';
 import { APP_CONFIG } from '../../../shared/configuration/configuration.module.js';
 import type { EnvironmentConfig } from '../../../shared/configuration/environment.schema.js';
 import { ADMINISTRATOR_REPOSITORY_PORT } from '../domain/ports/administrator-repository.port.js';
-import { VERTICAL_REPOSITORY_PORT, type VerticalRepositoryPort } from '../domain/ports/vertical-repository.port.js';
+import { EDGE_TRANSACTION_RUNNER_PORT } from '../domain/ports/transaction-runner.port.js';
+import {
+  VERTICAL_REPOSITORY_PORT,
+  type VerticalRepositoryPort,
+} from '../domain/ports/vertical-repository.port.js';
 import { MEMBERSHIP_REPOSITORY_PORT } from '../domain/ports/membership-repository.port.js';
 import { INVITATION_REPOSITORY_PORT } from '../domain/ports/invitation-repository.port.js';
 import { ROLE_REPOSITORY_PORT } from '../domain/ports/role-repository.port.js';
+import { ADMINISTRATOR_GROUP_REPOSITORY_PORT } from '../domain/ports/administrator-group-repository.port.js';
+import { IAM_ADVANCED_REPOSITORY_PORT } from '../domain/ports/iam-advanced-repository.port.js';
+import { EDGE_IDENTITY_ADMIN_PORT } from '../domain/ports/edge-identity-admin.port.js';
+import { SECRET_PROVIDER_PORT } from '../../../core/domain/ports/secret-provider.port.js';
 import { WORKSPACE_SESSION_REPOSITORY_PORT } from '../domain/ports/workspace-session-repository.port.js';
 import { DELEGATION_REPOSITORY_PORT } from '../domain/ports/delegation-repository.port.js';
 import { EMERGENCY_ACCESS_REPOSITORY_PORT } from '../domain/ports/emergency-access-repository.port.js';
@@ -14,14 +22,19 @@ import { AUDIT_EVENT_REPOSITORY_PORT } from '../domain/ports/audit-event-reposit
 import {
   AcceptInvitationUseCase,
   DeactivateAdministratorUseCase,
+  ExportAdministratorDirectoryUseCase,
   GetAdministratorByIdUseCase,
   GetAdministratorMeUseCase,
   InviteAdministratorUseCase,
   ListAdministratorsUseCase,
+  ListAdministratorInvitationsUseCase,
+  ResendAdministratorInvitationUseCase,
+  RevokeAdministratorInvitationUseCase,
   ReinstateAdministratorUseCase,
   SuspendAdministratorUseCase,
   UpdateAdministratorProfileUseCase,
 } from '../application/administrator/administrator.use-cases.js';
+import { IamGovernanceUseCases } from '../application/iam-governance/iam-governance.use-cases.js';
 import {
   ActivateVerticalUseCase,
   ArchiveVerticalUseCase,
@@ -70,6 +83,19 @@ import {
   UpdateProfileUseCase,
   UpdateSegmentUseCase,
 } from '../application/market/market.use-cases.js';
+import {
+  ListProfilesWithArchitectureUseCase,
+  UpdateProfileArchitectureUseCase,
+  UpsertProfileArchitectureByCodeUseCase,
+} from '../application/market/profile-architecture.use-cases.js';
+import {
+  GetPublicBusinessProfileBySlugUseCase,
+  ListPublicBusinessProfileCategoriesUseCase,
+  ListPublicIndustrySectorsUseCase,
+  ListPublicIndustryVerticalsUseCase,
+  ListPublicBusinessProfilesUseCase,
+  ListPublicRelatedBusinessProfilesUseCase,
+} from '../application/market/public-business-profiles.use-cases.js';
 import {
   AddCapabilityDependencyUseCase,
   CreateCapabilityUseCase,
@@ -209,7 +235,7 @@ import {
 } from '../application/site/site-newsletter-partners.use-cases.js';
 import { SITE_ASSET_STORAGE_PORT } from './site/site-asset-storage.js';
 import { EMAIL_SENDER_PORT } from '../../../core/domain/ports/email-sender.port.js';
-
+import { EdgeKeycloakAdminAdapter } from './edge-keycloak-admin.adapter.js';
 
 import { SALES_REPOSITORY_PORT } from '../domain/ports/sales-repository.port.js';
 import { SALES_COMMERCE_REPOSITORY_PORT } from '../domain/ports/sales-commerce-repository.port.js';
@@ -314,12 +340,8 @@ import {
 import { createLiveProductControlExecutor } from './product-control/live-product-control.executor.js';
 import { INFRASTRUCTURE_REPOSITORY_PORT } from '../domain/infrastructure-provisioning/infrastructure-repository.port.js';
 import { SECRETS_PROVIDER_PORT } from '../domain/infrastructure-provisioning/secrets-provider.port.js';
-import {
-  DATABASE_ENGINE_ADAPTER_REGISTRY_PORT,
-} from '../domain/infrastructure-provisioning/database-engine.port.js';
-import {
-  INFRASTRUCTURE_PROVIDER_REGISTRY_PORT,
-} from '../domain/infrastructure-provisioning/database-provider.port.js';
+import { DATABASE_ENGINE_ADAPTER_REGISTRY_PORT } from '../domain/infrastructure-provisioning/database-engine.port.js';
+import { INFRASTRUCTURE_PROVIDER_REGISTRY_PORT } from '../domain/infrastructure-provisioning/database-provider.port.js';
 import {
   ConfigureDatabaseBackupUseCase,
   ConfigureDatabaseSecurityUseCase,
@@ -1144,6 +1166,7 @@ import { ControlPlaneOutboxTransactionService } from '../../../shared/messaging/
 import { PRODUCT_VERSION_REPOSITORY_PORT } from '../domain/ports/product-version-repository.port.js';
 import { SEGMENT_REPOSITORY_PORT } from '../domain/ports/segment-repository.port.js';
 import { PROFILE_REPOSITORY_PORT } from '../domain/ports/profile-repository.port.js';
+import { INDUSTRY_CLASSIFICATION_REPOSITORY_PORT } from '../domain/classification/industry-classification.port.js';
 import { OPERATING_MODEL_REPOSITORY_PORT } from '../domain/ports/operating-model-repository.port.js';
 import { COMPATIBILITY_REPOSITORY_PORT } from '../domain/ports/compatibility-repository.port.js';
 import { CAPABILITY_REPOSITORY_PORT } from '../domain/ports/capability-repository.port.js';
@@ -1163,10 +1186,17 @@ import {
 } from '../application/membership/membership.use-cases.js';
 import {
   AssignEdgeRoleUseCase,
+  CreateAdministratorGroupUseCase,
   CreateCustomEdgeRoleUseCase,
+  DeleteCustomEdgeRoleUseCase,
+  ListEdgeRoleAssignmentsUseCase,
   ListEdgePermissionsUseCase,
   ListEdgeRolesUseCase,
+  ListAdministratorGroupsUseCase,
   ResolveEffectivePermissionsUseCase,
+  RevokeAdministratorGroupMembershipUseCase,
+  UpdateAdministratorGroupUseCase,
+  UpdateAdministratorGroupMembershipUseCase,
   RevokeEdgeRoleAssignmentUseCase,
   UpdateCustomEdgeRoleUseCase,
 } from '../application/authorization/authorization.use-cases.js';
@@ -1202,26 +1232,143 @@ import {
 
 export const edgeApplicationProviders: Provider[] = [
   {
-    provide: InviteAdministratorUseCase,
-    useFactory: (admins, invitations, audit, config: EnvironmentConfig) =>
-      new InviteAdministratorUseCase(admins, invitations, audit, config.EDGE_INVITATION_TTL_HOURS),
+    provide: IamGovernanceUseCases,
+    useFactory: (iam, audit, transactions, identityAdmin, secrets, config) =>
+      new IamGovernanceUseCases(
+        iam,
+        audit,
+        transactions,
+        identityAdmin,
+        secrets,
+        config,
+      ),
     inject: [
-      ADMINISTRATOR_REPOSITORY_PORT,
-      INVITATION_REPOSITORY_PORT,
+      IAM_ADVANCED_REPOSITORY_PORT,
       AUDIT_EVENT_REPOSITORY_PORT,
+      EDGE_TRANSACTION_RUNNER_PORT,
+      EDGE_IDENTITY_ADMIN_PORT,
+      SECRET_PROVIDER_PORT,
       APP_CONFIG,
     ],
   },
   {
+    provide: EDGE_IDENTITY_ADMIN_PORT,
+    useClass: EdgeKeycloakAdminAdapter,
+  },
+  {
+    provide: InviteAdministratorUseCase,
+    useFactory: (
+      admins,
+      invitations,
+      audit,
+      roles,
+      memberships,
+      verticals,
+      identityAdmin,
+      config: EnvironmentConfig,
+      transactions,
+    ) =>
+      new InviteAdministratorUseCase(
+        admins,
+        invitations,
+        audit,
+        roles,
+        memberships,
+        verticals,
+        identityAdmin,
+        config.EDGE_INVITATION_TTL_HOURS,
+        config.PUBLIC_EDGE_APP_URL,
+        transactions,
+      ),
+    inject: [
+      ADMINISTRATOR_REPOSITORY_PORT,
+      INVITATION_REPOSITORY_PORT,
+      AUDIT_EVENT_REPOSITORY_PORT,
+      ROLE_REPOSITORY_PORT,
+      MEMBERSHIP_REPOSITORY_PORT,
+      VERTICAL_REPOSITORY_PORT,
+      EDGE_IDENTITY_ADMIN_PORT,
+      APP_CONFIG,
+      EDGE_TRANSACTION_RUNNER_PORT,
+    ],
+  },
+  {
+    provide: ListAdministratorInvitationsUseCase,
+    useFactory: (invitations) =>
+      new ListAdministratorInvitationsUseCase(invitations),
+    inject: [INVITATION_REPOSITORY_PORT],
+  },
+  {
+    provide: ResendAdministratorInvitationUseCase,
+    useFactory: (
+      admins,
+      invitations,
+      identityAdmin,
+      audit,
+      transactions,
+      config: EnvironmentConfig,
+    ) =>
+      new ResendAdministratorInvitationUseCase(
+        admins,
+        invitations,
+        identityAdmin,
+        audit,
+        transactions,
+        config.EDGE_INVITATION_TTL_HOURS,
+        config.PUBLIC_EDGE_APP_URL,
+      ),
+    inject: [
+      ADMINISTRATOR_REPOSITORY_PORT,
+      INVITATION_REPOSITORY_PORT,
+      EDGE_IDENTITY_ADMIN_PORT,
+      AUDIT_EVENT_REPOSITORY_PORT,
+      EDGE_TRANSACTION_RUNNER_PORT,
+      APP_CONFIG,
+    ],
+  },
+  {
+    provide: RevokeAdministratorInvitationUseCase,
+    useFactory: (admins, invitations, identityAdmin, audit, transactions) =>
+      new RevokeAdministratorInvitationUseCase(
+        admins,
+        invitations,
+        identityAdmin,
+        audit,
+        transactions,
+      ),
+    inject: [
+      ADMINISTRATOR_REPOSITORY_PORT,
+      INVITATION_REPOSITORY_PORT,
+      EDGE_IDENTITY_ADMIN_PORT,
+      AUDIT_EVENT_REPOSITORY_PORT,
+      EDGE_TRANSACTION_RUNNER_PORT,
+    ],
+  },
+  {
     provide: AcceptInvitationUseCase,
-    useFactory: (admins, invitations, memberships, roles, audit) =>
-      new AcceptInvitationUseCase(admins, invitations, memberships, roles, audit),
+    useFactory: (
+      admins,
+      invitations,
+      memberships,
+      roles,
+      audit,
+      transactions,
+    ) =>
+      new AcceptInvitationUseCase(
+        admins,
+        invitations,
+        memberships,
+        roles,
+        audit,
+        transactions,
+      ),
     inject: [
       ADMINISTRATOR_REPOSITORY_PORT,
       INVITATION_REPOSITORY_PORT,
       MEMBERSHIP_REPOSITORY_PORT,
       ROLE_REPOSITORY_PORT,
       AUDIT_EVENT_REPOSITORY_PORT,
+      EDGE_TRANSACTION_RUNNER_PORT,
     ],
   },
   {
@@ -1240,38 +1387,66 @@ export const edgeApplicationProviders: Provider[] = [
     inject: [ADMINISTRATOR_REPOSITORY_PORT],
   },
   {
+    provide: ExportAdministratorDirectoryUseCase,
+    useFactory: (admins, audit, transactions) =>
+      new ExportAdministratorDirectoryUseCase(admins, audit, transactions),
+    inject: [
+      ADMINISTRATOR_REPOSITORY_PORT,
+      AUDIT_EVENT_REPOSITORY_PORT,
+      EDGE_TRANSACTION_RUNNER_PORT,
+    ],
+  },
+  {
     provide: UpdateAdministratorProfileUseCase,
-    useFactory: (admins) => new UpdateAdministratorProfileUseCase(admins),
-    inject: [ADMINISTRATOR_REPOSITORY_PORT],
+    useFactory: (admins, audit, transactions) =>
+      new UpdateAdministratorProfileUseCase(admins, audit, transactions),
+    inject: [
+      ADMINISTRATOR_REPOSITORY_PORT,
+      AUDIT_EVENT_REPOSITORY_PORT,
+      EDGE_TRANSACTION_RUNNER_PORT,
+    ],
   },
   {
     provide: SuspendAdministratorUseCase,
-    useFactory: (admins, sessions, audit) =>
-      new SuspendAdministratorUseCase(admins, sessions, audit),
+    useFactory: (admins, sessions, audit, identityAdmin) =>
+      new SuspendAdministratorUseCase(admins, sessions, audit, identityAdmin),
     inject: [
       ADMINISTRATOR_REPOSITORY_PORT,
       WORKSPACE_SESSION_REPOSITORY_PORT,
       AUDIT_EVENT_REPOSITORY_PORT,
+      EDGE_IDENTITY_ADMIN_PORT,
     ],
   },
   {
     provide: ReinstateAdministratorUseCase,
-    useFactory: (admins, audit) => new ReinstateAdministratorUseCase(admins, audit),
-    inject: [ADMINISTRATOR_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (admins, audit, identityAdmin) =>
+      new ReinstateAdministratorUseCase(admins, audit, identityAdmin),
+    inject: [
+      ADMINISTRATOR_REPOSITORY_PORT,
+      AUDIT_EVENT_REPOSITORY_PORT,
+      EDGE_IDENTITY_ADMIN_PORT,
+    ],
   },
   {
     provide: DeactivateAdministratorUseCase,
-    useFactory: (admins, sessions, audit) =>
-      new DeactivateAdministratorUseCase(admins, sessions, audit),
+    useFactory: (admins, sessions, audit, identityAdmin) =>
+      new DeactivateAdministratorUseCase(
+        admins,
+        sessions,
+        audit,
+        identityAdmin,
+      ),
     inject: [
       ADMINISTRATOR_REPOSITORY_PORT,
       WORKSPACE_SESSION_REPOSITORY_PORT,
       AUDIT_EVENT_REPOSITORY_PORT,
+      EDGE_IDENTITY_ADMIN_PORT,
     ],
   },
   {
     provide: CreateVerticalUseCase,
-    useFactory: (verticals, audit) => new CreateVerticalUseCase(verticals, audit),
+    useFactory: (verticals, audit) =>
+      new CreateVerticalUseCase(verticals, audit),
     inject: [VERTICAL_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
   },
   {
@@ -1387,7 +1562,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ActivateMembershipUseCase,
-    useFactory: (memberships, audit) => new ActivateMembershipUseCase(memberships, audit),
+    useFactory: (memberships, audit) =>
+      new ActivateMembershipUseCase(memberships, audit),
     inject: [MEMBERSHIP_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
   },
   {
@@ -1422,12 +1598,14 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ListMembershipsByVerticalUseCase,
-    useFactory: (memberships) => new ListMembershipsByVerticalUseCase(memberships),
+    useFactory: (memberships) =>
+      new ListMembershipsByVerticalUseCase(memberships),
     inject: [MEMBERSHIP_REPOSITORY_PORT],
   },
   {
     provide: ListMembershipsByAdministratorUseCase,
-    useFactory: (memberships) => new ListMembershipsByAdministratorUseCase(memberships),
+    useFactory: (memberships) =>
+      new ListMembershipsByAdministratorUseCase(memberships),
     inject: [MEMBERSHIP_REPOSITORY_PORT],
   },
   {
@@ -1437,13 +1615,18 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateCustomEdgeRoleUseCase,
-    useFactory: (roles) => new CreateCustomEdgeRoleUseCase(roles),
-    inject: [ROLE_REPOSITORY_PORT],
+    useFactory: (roles, audit) => new CreateCustomEdgeRoleUseCase(roles, audit),
+    inject: [ROLE_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
   },
   {
     provide: UpdateCustomEdgeRoleUseCase,
-    useFactory: (roles) => new UpdateCustomEdgeRoleUseCase(roles),
-    inject: [ROLE_REPOSITORY_PORT],
+    useFactory: (roles, audit) => new UpdateCustomEdgeRoleUseCase(roles, audit),
+    inject: [ROLE_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
+  },
+  {
+    provide: DeleteCustomEdgeRoleUseCase,
+    useFactory: (roles, audit) => new DeleteCustomEdgeRoleUseCase(roles, audit),
+    inject: [ROLE_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
   },
   {
     provide: ListEdgePermissionsUseCase,
@@ -1451,19 +1634,87 @@ export const edgeApplicationProviders: Provider[] = [
     inject: [ROLE_REPOSITORY_PORT],
   },
   {
+    provide: ListEdgeRoleAssignmentsUseCase,
+    useFactory: (roles) => new ListEdgeRoleAssignmentsUseCase(roles),
+    inject: [ROLE_REPOSITORY_PORT],
+  },
+  {
     provide: AssignEdgeRoleUseCase,
-    useFactory: (roles, memberships) => new AssignEdgeRoleUseCase(roles, memberships),
-    inject: [ROLE_REPOSITORY_PORT, MEMBERSHIP_REPOSITORY_PORT],
+    useFactory: (roles, memberships, audit) =>
+      new AssignEdgeRoleUseCase(roles, memberships, audit),
+    inject: [
+      ROLE_REPOSITORY_PORT,
+      MEMBERSHIP_REPOSITORY_PORT,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: RevokeEdgeRoleAssignmentUseCase,
-    useFactory: (roles) => new RevokeEdgeRoleAssignmentUseCase(roles),
-    inject: [ROLE_REPOSITORY_PORT],
+    useFactory: (roles, audit) =>
+      new RevokeEdgeRoleAssignmentUseCase(roles, audit),
+    inject: [ROLE_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
   },
   {
     provide: ResolveEffectivePermissionsUseCase,
     useFactory: (roles) => new ResolveEffectivePermissionsUseCase(roles),
     inject: [ROLE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListAdministratorGroupsUseCase,
+    useFactory: (groups) => new ListAdministratorGroupsUseCase(groups),
+    inject: [ADMINISTRATOR_GROUP_REPOSITORY_PORT],
+  },
+  {
+    provide: CreateAdministratorGroupUseCase,
+    useFactory: (groups, roles, audit, transactions) =>
+      new CreateAdministratorGroupUseCase(groups, roles, audit, transactions),
+    inject: [
+      ADMINISTRATOR_GROUP_REPOSITORY_PORT,
+      ROLE_REPOSITORY_PORT,
+      AUDIT_EVENT_REPOSITORY_PORT,
+      EDGE_TRANSACTION_RUNNER_PORT,
+    ],
+  },
+  {
+    provide: UpdateAdministratorGroupUseCase,
+    useFactory: (groups, roles, audit, transactions) =>
+      new UpdateAdministratorGroupUseCase(groups, roles, audit, transactions),
+    inject: [
+      ADMINISTRATOR_GROUP_REPOSITORY_PORT,
+      ROLE_REPOSITORY_PORT,
+      AUDIT_EVENT_REPOSITORY_PORT,
+      EDGE_TRANSACTION_RUNNER_PORT,
+    ],
+  },
+  {
+    provide: UpdateAdministratorGroupMembershipUseCase,
+    useFactory: (groups, roles, audit, transactions) =>
+      new UpdateAdministratorGroupMembershipUseCase(
+        groups,
+        roles,
+        audit,
+        transactions,
+      ),
+    inject: [
+      ADMINISTRATOR_GROUP_REPOSITORY_PORT,
+      ROLE_REPOSITORY_PORT,
+      AUDIT_EVENT_REPOSITORY_PORT,
+      EDGE_TRANSACTION_RUNNER_PORT,
+    ],
+  },
+  {
+    provide: RevokeAdministratorGroupMembershipUseCase,
+    useFactory: (groups, audit, transactions) =>
+      new RevokeAdministratorGroupMembershipUseCase(
+        groups,
+        audit,
+        transactions,
+      ),
+    inject: [
+      ADMINISTRATOR_GROUP_REPOSITORY_PORT,
+      AUDIT_EVENT_REPOSITORY_PORT,
+      EDGE_TRANSACTION_RUNNER_PORT,
+    ],
   },
   {
     provide: ListAvailableWorkspacesUseCase,
@@ -1473,7 +1724,13 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: SwitchWorkspaceUseCase,
-    useFactory: (memberships, verticals, admins, sessions, config: EnvironmentConfig) =>
+    useFactory: (
+      memberships,
+      verticals,
+      admins,
+      sessions,
+      config: EnvironmentConfig,
+    ) =>
       new SwitchWorkspaceUseCase(
         memberships,
         verticals,
@@ -1508,7 +1765,13 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RenewWorkspaceUseCase,
-    useFactory: (sessions, admins, memberships, verticals, config: EnvironmentConfig) =>
+    useFactory: (
+      sessions,
+      admins,
+      memberships,
+      verticals,
+      config: EnvironmentConfig,
+    ) =>
       new RenewWorkspaceUseCase(
         sessions,
         admins,
@@ -1541,13 +1804,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RevokeSecuritySessionUseCase,
-    useFactory: (sessions) => new RevokeSecuritySessionUseCase(sessions),
-    inject: [WORKSPACE_SESSION_REPOSITORY_PORT],
+    useFactory: (sessions, audit) =>
+      new RevokeSecuritySessionUseCase(sessions, audit),
+    inject: [WORKSPACE_SESSION_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
   },
   {
     provide: RevokeAllSecuritySessionsUseCase,
-    useFactory: (sessions) => new RevokeAllSecuritySessionsUseCase(sessions),
-    inject: [WORKSPACE_SESSION_REPOSITORY_PORT],
+    useFactory: (sessions, audit) =>
+      new RevokeAllSecuritySessionsUseCase(sessions, audit),
+    inject: [WORKSPACE_SESSION_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
   },
   {
     provide: ListSecurityAuditEventsUseCase,
@@ -1556,22 +1821,26 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: GetMfaStateUseCase,
-    useFactory: (admins) => new GetMfaStateUseCase(admins),
-    inject: [ADMINISTRATOR_REPOSITORY_PORT],
+    useFactory: (admins, identityAdmin) =>
+      new GetMfaStateUseCase(admins, identityAdmin),
+    inject: [ADMINISTRATOR_REPOSITORY_PORT, EDGE_IDENTITY_ADMIN_PORT],
   },
   {
     provide: RequestEmergencyAccessUseCase,
-    useFactory: (emergency, audit) => new RequestEmergencyAccessUseCase(emergency, audit),
+    useFactory: (emergency, audit) =>
+      new RequestEmergencyAccessUseCase(emergency, audit),
     inject: [EMERGENCY_ACCESS_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
   },
   {
     provide: ApproveEmergencyAccessUseCase,
-    useFactory: (emergency, audit) => new ApproveEmergencyAccessUseCase(emergency, audit),
+    useFactory: (emergency, audit) =>
+      new ApproveEmergencyAccessUseCase(emergency, audit),
     inject: [EMERGENCY_ACCESS_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
   },
   {
     provide: RevokeEmergencyAccessUseCase,
-    useFactory: (emergency, audit) => new RevokeEmergencyAccessUseCase(emergency, audit),
+    useFactory: (emergency, audit) =>
+      new RevokeEmergencyAccessUseCase(emergency, audit),
     inject: [EMERGENCY_ACCESS_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
   },
   {
@@ -1581,17 +1850,20 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateDelegationUseCase,
-    useFactory: (delegations, audit) => new CreateDelegationUseCase(delegations, audit),
+    useFactory: (delegations, audit) =>
+      new CreateDelegationUseCase(delegations, audit),
     inject: [DELEGATION_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
   },
   {
     provide: RevokeDelegationUseCase,
-    useFactory: (delegations, audit) => new RevokeDelegationUseCase(delegations, audit),
+    useFactory: (delegations, audit) =>
+      new RevokeDelegationUseCase(delegations, audit),
     inject: [DELEGATION_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
   },
   {
     provide: GetWorkspaceConfigurationUseCase,
-    useFactory: (configurations) => new GetWorkspaceConfigurationUseCase(configurations),
+    useFactory: (configurations) =>
+      new GetWorkspaceConfigurationUseCase(configurations),
     inject: [CONFIGURATION_REPOSITORY_PORT],
   },
   {
@@ -1602,7 +1874,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ValidateConfigurationUseCase,
-    useFactory: (configurations) => new ValidateConfigurationUseCase(configurations),
+    useFactory: (configurations) =>
+      new ValidateConfigurationUseCase(configurations),
     inject: [CONFIGURATION_REPOSITORY_PORT],
   },
   {
@@ -1617,12 +1890,14 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ListConfigurationHistoryUseCase,
-    useFactory: (configurations) => new ListConfigurationHistoryUseCase(configurations),
+    useFactory: (configurations) =>
+      new ListConfigurationHistoryUseCase(configurations),
     inject: [CONFIGURATION_REPOSITORY_PORT],
   },
   {
     provide: CreateProductUseCase,
-    useFactory: (products, verticals) => new CreateProductUseCase(products, verticals),
+    useFactory: (products, verticals) =>
+      new CreateProductUseCase(products, verticals),
     inject: [PRODUCT_REPOSITORY_PORT, VERTICAL_REPOSITORY_PORT],
   },
   {
@@ -1647,7 +1922,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateProductVersionUseCase,
-    useFactory: (products, versions) => new CreateProductVersionUseCase(products, versions),
+    useFactory: (products, versions) =>
+      new CreateProductVersionUseCase(products, versions),
     inject: [PRODUCT_REPOSITORY_PORT, PRODUCT_VERSION_REPOSITORY_PORT],
   },
   {
@@ -1658,7 +1934,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: GetProductVersionUseCase,
-    useFactory: (products, versions) => new GetProductVersionUseCase(products, versions),
+    useFactory: (products, versions) =>
+      new GetProductVersionUseCase(products, versions),
     inject: [PRODUCT_REPOSITORY_PORT, PRODUCT_VERSION_REPOSITORY_PORT],
   },
   {
@@ -1669,7 +1946,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: PublishProductVersionUseCase,
-    useFactory: (products, versions) => new PublishProductVersionUseCase(products, versions),
+    useFactory: (products, versions) =>
+      new PublishProductVersionUseCase(products, versions),
     inject: [PRODUCT_REPOSITORY_PORT, PRODUCT_VERSION_REPOSITORY_PORT],
   },
   {
@@ -1680,7 +1958,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: UpsertCompatibilityUseCase,
-    useFactory: (products, compat) => new UpsertCompatibilityUseCase(products, compat),
+    useFactory: (products, compat) =>
+      new UpsertCompatibilityUseCase(products, compat),
     inject: [PRODUCT_REPOSITORY_PORT, COMPATIBILITY_REPOSITORY_PORT],
   },
   {
@@ -1690,7 +1969,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateSegmentUseCase,
-    useFactory: (segments, verticals) => new CreateSegmentUseCase(segments, verticals),
+    useFactory: (segments, verticals) =>
+      new CreateSegmentUseCase(segments, verticals),
     inject: [SEGMENT_REPOSITORY_PORT, VERTICAL_REPOSITORY_PORT],
   },
   {
@@ -1710,7 +1990,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateProfileUseCase,
-    useFactory: (profiles, verticals) => new CreateProfileUseCase(profiles, verticals),
+    useFactory: (profiles, verticals) =>
+      new CreateProfileUseCase(profiles, verticals),
     inject: [PROFILE_REPOSITORY_PORT, VERTICAL_REPOSITORY_PORT],
   },
   {
@@ -1727,6 +2008,59 @@ export const edgeApplicationProviders: Provider[] = [
     provide: UpdateProfileUseCase,
     useFactory: (profiles) => new UpdateProfileUseCase(profiles),
     inject: [PROFILE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpdateProfileArchitectureUseCase,
+    useFactory: (profiles) => new UpdateProfileArchitectureUseCase(profiles),
+    inject: [PROFILE_REPOSITORY_PORT],
+  },
+  {
+    provide: UpsertProfileArchitectureByCodeUseCase,
+    useFactory: (profiles) =>
+      new UpsertProfileArchitectureByCodeUseCase(profiles),
+    inject: [PROFILE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListProfilesWithArchitectureUseCase,
+    useFactory: (profiles) => new ListProfilesWithArchitectureUseCase(profiles),
+    inject: [PROFILE_REPOSITORY_PORT],
+  },
+  {
+    provide: ListPublicBusinessProfilesUseCase,
+    useFactory: (profiles, classifications) =>
+      new ListPublicBusinessProfilesUseCase(profiles, classifications),
+    inject: [PROFILE_REPOSITORY_PORT, INDUSTRY_CLASSIFICATION_REPOSITORY_PORT],
+  },
+  {
+    provide: GetPublicBusinessProfileBySlugUseCase,
+    useFactory: (profiles, classifications) =>
+      new GetPublicBusinessProfileBySlugUseCase(profiles, classifications),
+    inject: [PROFILE_REPOSITORY_PORT, INDUSTRY_CLASSIFICATION_REPOSITORY_PORT],
+  },
+  {
+    provide: ListPublicRelatedBusinessProfilesUseCase,
+    useFactory: (getBySlug, list) =>
+      new ListPublicRelatedBusinessProfilesUseCase(getBySlug, list),
+    inject: [
+      GetPublicBusinessProfileBySlugUseCase,
+      ListPublicBusinessProfilesUseCase,
+    ],
+  },
+  {
+    provide: ListPublicBusinessProfileCategoriesUseCase,
+    useFactory: () => new ListPublicBusinessProfileCategoriesUseCase(),
+  },
+  {
+    provide: ListPublicIndustrySectorsUseCase,
+    useFactory: (classifications) =>
+      new ListPublicIndustrySectorsUseCase(classifications),
+    inject: [INDUSTRY_CLASSIFICATION_REPOSITORY_PORT],
+  },
+  {
+    provide: ListPublicIndustryVerticalsUseCase,
+    useFactory: (classifications) =>
+      new ListPublicIndustryVerticalsUseCase(classifications),
+    inject: [INDUSTRY_CLASSIFICATION_REPOSITORY_PORT],
   },
   {
     provide: CreateOperatingModelUseCase,
@@ -1760,7 +2094,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: AddCapabilityDependencyUseCase,
-    useFactory: (capabilities) => new AddCapabilityDependencyUseCase(capabilities),
+    useFactory: (capabilities) =>
+      new AddCapabilityDependencyUseCase(capabilities),
     inject: [CAPABILITY_REPOSITORY_PORT],
   },
   {
@@ -1771,7 +2106,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ListProductCapabilityMappingsUseCase,
-    useFactory: (capabilities) => new ListProductCapabilityMappingsUseCase(capabilities),
+    useFactory: (capabilities) =>
+      new ListProductCapabilityMappingsUseCase(capabilities),
     inject: [CAPABILITY_REPOSITORY_PORT],
   },
   {
@@ -1791,7 +2127,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateProductBackendBindingUseCase,
-    useFactory: (products, backends) => new CreateProductBackendBindingUseCase(products, backends),
+    useFactory: (products, backends) =>
+      new CreateProductBackendBindingUseCase(products, backends),
     inject: [PRODUCT_REPOSITORY_PORT, BACKEND_REPOSITORY_PORT],
   },
   {
@@ -1839,7 +2176,14 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: PublishProductUseCase,
-    useFactory: (products, versions, capabilities, backends, publications, evaluate) =>
+    useFactory: (
+      products,
+      versions,
+      capabilities,
+      backends,
+      publications,
+      evaluate,
+    ) =>
       new PublishProductUseCase(
         products,
         versions,
@@ -2117,7 +2461,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: UpsertSegmentIntelligenceUseCase,
-    useFactory: (commercial) => new UpsertSegmentIntelligenceUseCase(commercial),
+    useFactory: (commercial) =>
+      new UpsertSegmentIntelligenceUseCase(commercial),
     inject: [COMMERCIAL_REPOSITORY_PORT],
   },
   {
@@ -2161,13 +2506,19 @@ export const edgeApplicationProviders: Provider[] = [
     provide: PublishCommercialAddonUseCase,
     useFactory: (commercial, evaluate) =>
       new PublishCommercialAddonUseCase(commercial, evaluate),
-    inject: [COMMERCIAL_REPOSITORY_PORT, EvaluateCommercialOfferReadinessUseCase],
+    inject: [
+      COMMERCIAL_REPOSITORY_PORT,
+      EvaluateCommercialOfferReadinessUseCase,
+    ],
   },
   {
     provide: PublishEnterpriseTemplateUseCase,
     useFactory: (commercial, evaluate) =>
       new PublishEnterpriseTemplateUseCase(commercial, evaluate),
-    inject: [COMMERCIAL_REPOSITORY_PORT, EvaluateCommercialOfferReadinessUseCase],
+    inject: [
+      COMMERCIAL_REPOSITORY_PORT,
+      EvaluateCommercialOfferReadinessUseCase,
+    ],
   },
   {
     provide: PublishPriceBookUseCase,
@@ -2316,7 +2667,12 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: CreateMarketingCampaignUseCase,
     useFactory: (marketing, products, commercial, outbox) =>
-      new CreateMarketingCampaignUseCase(marketing, products, commercial, outbox),
+      new CreateMarketingCampaignUseCase(
+        marketing,
+        products,
+        commercial,
+        outbox,
+      ),
     inject: [
       MARKETING_REPOSITORY_PORT,
       PRODUCT_REPOSITORY_PORT,
@@ -2336,7 +2692,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: TransitionMarketingCampaignUseCase,
-    useFactory: (marketing) => new TransitionMarketingCampaignUseCase(marketing),
+    useFactory: (marketing) =>
+      new TransitionMarketingCampaignUseCase(marketing),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   {
@@ -2347,7 +2704,12 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: PublishMarketingCampaignUseCase,
     useFactory: (marketing, products, commercial, outbox) =>
-      new PublishMarketingCampaignUseCase(marketing, products, commercial, outbox),
+      new PublishMarketingCampaignUseCase(
+        marketing,
+        products,
+        commercial,
+        outbox,
+      ),
     inject: [
       MARKETING_REPOSITORY_PORT,
       PRODUCT_REPOSITORY_PORT,
@@ -2388,7 +2750,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: WithdrawMarketingLeadConsentUseCase,
-    useFactory: (marketing) => new WithdrawMarketingLeadConsentUseCase(marketing),
+    useFactory: (marketing) =>
+      new WithdrawMarketingLeadConsentUseCase(marketing),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   {
@@ -2440,7 +2803,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: PublishMarketingLandingPageUseCase,
-    useFactory: (marketing) => new PublishMarketingLandingPageUseCase(marketing),
+    useFactory: (marketing) =>
+      new PublishMarketingLandingPageUseCase(marketing),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   {
@@ -2455,12 +2819,14 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateMarketingMessageTemplateUseCase,
-    useFactory: (marketing) => new CreateMarketingMessageTemplateUseCase(marketing),
+    useFactory: (marketing) =>
+      new CreateMarketingMessageTemplateUseCase(marketing),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   {
     provide: ListMarketingMessageTemplatesUseCase,
-    useFactory: (marketing) => new ListMarketingMessageTemplatesUseCase(marketing),
+    useFactory: (marketing) =>
+      new ListMarketingMessageTemplatesUseCase(marketing),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   UnavailableMarketingChannelAdapter,
@@ -2481,7 +2847,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: IngestMarketingDeliveryReceiptUseCase,
-    useFactory: (marketing) => new IngestMarketingDeliveryReceiptUseCase(marketing),
+    useFactory: (marketing) =>
+      new IngestMarketingDeliveryReceiptUseCase(marketing),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   {
@@ -2530,23 +2897,27 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: UpdateMarketingContentStudioUseCase,
-    useFactory: (marketing) => new UpdateMarketingContentStudioUseCase(marketing),
+    useFactory: (marketing) =>
+      new UpdateMarketingContentStudioUseCase(marketing),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   {
     provide: UpdateMarketingLandingStudioUseCase,
-    useFactory: (marketing) => new UpdateMarketingLandingStudioUseCase(marketing),
+    useFactory: (marketing) =>
+      new UpdateMarketingLandingStudioUseCase(marketing),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   {
     provide: ResumeWaitingMarketingJourneysUseCase,
-    useFactory: (marketing) => new ResumeWaitingMarketingJourneysUseCase(marketing),
+    useFactory: (marketing) =>
+      new ResumeWaitingMarketingJourneysUseCase(marketing),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   MarketingJourneyWaitWorker,
   {
     provide: SummarizeMarketingAnalyticsUseCase,
-    useFactory: (marketing) => new SummarizeMarketingAnalyticsUseCase(marketing),
+    useFactory: (marketing) =>
+      new SummarizeMarketingAnalyticsUseCase(marketing),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   {
@@ -2576,27 +2947,32 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: StartMarketingJourneyExecutionUseCase,
-    useFactory: (marketing) => new StartMarketingJourneyExecutionUseCase(marketing),
+    useFactory: (marketing) =>
+      new StartMarketingJourneyExecutionUseCase(marketing),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   {
     provide: ListMarketingAttributionModelsUseCase,
-    useFactory: (marketing) => new ListMarketingAttributionModelsUseCase(marketing),
+    useFactory: (marketing) =>
+      new ListMarketingAttributionModelsUseCase(marketing),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   {
     provide: CalculateMarketingAttributionUseCase,
-    useFactory: (marketing) => new CalculateMarketingAttributionUseCase(marketing),
+    useFactory: (marketing) =>
+      new CalculateMarketingAttributionUseCase(marketing),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   {
     provide: CreateMarketingPerformanceSnapshotUseCase,
-    useFactory: (marketing) => new CreateMarketingPerformanceSnapshotUseCase(marketing),
+    useFactory: (marketing) =>
+      new CreateMarketingPerformanceSnapshotUseCase(marketing),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   {
     provide: ListMarketingPerformanceSnapshotsUseCase,
-    useFactory: (marketing) => new ListMarketingPerformanceSnapshotsUseCase(marketing),
+    useFactory: (marketing) =>
+      new ListMarketingPerformanceSnapshotsUseCase(marketing),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   {
@@ -2653,7 +3029,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateCommercialAccountUseCase,
-    useFactory: (sales, outbox) => new CreateCommercialAccountUseCase(sales, outbox),
+    useFactory: (sales, outbox) =>
+      new CreateCommercialAccountUseCase(sales, outbox),
     inject: [SALES_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
@@ -2678,7 +3055,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: MergeCommercialAccountsUseCase,
-    useFactory: (sales, outbox) => new MergeCommercialAccountsUseCase(sales, outbox),
+    useFactory: (sales, outbox) =>
+      new MergeCommercialAccountsUseCase(sales, outbox),
     inject: [SALES_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
@@ -2839,7 +3217,10 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: CompleteNeedsAssessmentUseCase,
     useFactory: (c, outbox) => new CompleteNeedsAssessmentUseCase(c, outbox),
-    inject: [SALES_COMMERCE_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SALES_COMMERCE_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ListNeedsAssessmentsUseCase,
@@ -2883,7 +3264,10 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: TransitionSalesQuoteUseCase,
     useFactory: (c, outbox) => new TransitionSalesQuoteUseCase(c, outbox),
-    inject: [SALES_COMMERCE_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SALES_COMMERCE_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ReviseSalesQuoteUseCase,
@@ -2903,7 +3287,10 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: IssueSalesProposalUseCase,
     useFactory: (c, outbox) => new IssueSalesProposalUseCase(c, outbox),
-    inject: [SALES_COMMERCE_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SALES_COMMERCE_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: RequestSalesDiscountUseCase,
@@ -2917,7 +3304,10 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: DecideSalesDiscountUseCase,
     useFactory: (c, outbox) => new DecideSalesDiscountUseCase(c, outbox),
-    inject: [SALES_COMMERCE_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SALES_COMMERCE_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ListSalesDiscountRequestsUseCase,
@@ -2983,22 +3373,34 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: TransitionSalesOrderUseCase,
     useFactory: (c, outbox) => new TransitionSalesOrderUseCase(c, outbox),
-    inject: [SALES_COMMERCE_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SALES_COMMERCE_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: RequestSalesHandoffUseCase,
     useFactory: (c, outbox) => new RequestSalesHandoffUseCase(c, outbox),
-    inject: [SALES_COMMERCE_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SALES_COMMERCE_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: AcceptSalesHandoffUseCase,
     useFactory: (c, outbox) => new AcceptSalesHandoffUseCase(c, outbox),
-    inject: [SALES_COMMERCE_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SALES_COMMERCE_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ReceiveProvisioningStatusUseCase,
     useFactory: (c, outbox) => new ReceiveProvisioningStatusUseCase(c, outbox),
-    inject: [SALES_COMMERCE_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SALES_COMMERCE_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ListSalesHandoffsUseCase,
@@ -3015,7 +3417,10 @@ export const edgeApplicationProviders: Provider[] = [
     useFactory: (c) => new GetSalesPerformanceUseCase(c),
     inject: [SALES_COMMERCE_REPOSITORY_PORT],
   },
-  { provide: SALES_PROPOSAL_DOCUMENT_ADAPTER_PORT, useClass: MinimalPdfProposalAdapter },
+  {
+    provide: SALES_PROPOSAL_DOCUMENT_ADAPTER_PORT,
+    useClass: MinimalPdfProposalAdapter,
+  },
   UnavailableSalesCalendarAdapter,
   GoogleSalesCalendarAdapter,
   OutlookSalesCalendarAdapter,
@@ -3056,7 +3461,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateContractAmendmentUseCase,
-    useFactory: (p, c, outbox) => new CreateContractAmendmentUseCase(p, c, outbox),
+    useFactory: (p, c, outbox) =>
+      new CreateContractAmendmentUseCase(p, c, outbox),
     inject: [
       SALES_PLATFORM_REPOSITORY_PORT,
       SALES_COMMERCE_REPOSITORY_PORT,
@@ -3165,7 +3571,10 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: ValidateSolutionFitUseCase,
     useFactory: (c, outbox) => new ValidateSolutionFitUseCase(c, outbox),
-    inject: [SALES_COMMERCE_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SALES_COMMERCE_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ResolveSalesIdempotencyUseCase,
@@ -3208,18 +3617,22 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: LabBbProvisioningAdapter,
-    useFactory: (bb: ControlV1BusinessBackendClient) => new LabBbProvisioningAdapter(bb),
+    useFactory: (bb: ControlV1BusinessBackendClient) =>
+      new LabBbProvisioningAdapter(bb),
     inject: [CONTROL_V1_BB_CLIENT_PORT],
   },
   {
     provide: BbControlProvisioningAdapter,
-    useFactory: (bb: ControlV1BusinessBackendClient, config: EnvironmentConfig) =>
-      new BbControlProvisioningAdapter(bb, config),
+    useFactory: (
+      bb: ControlV1BusinessBackendClient,
+      config: EnvironmentConfig,
+    ) => new BbControlProvisioningAdapter(bb, config),
     inject: [CONTROL_V1_BB_CLIENT_PORT, APP_CONFIG],
   },
   {
     provide: PROVISIONING_JOB_PORT,
-    useFactory: (db: ControlPlaneDatabaseService) => new PgProvisioningJobRepository(db),
+    useFactory: (db: ControlPlaneDatabaseService) =>
+      new PgProvisioningJobRepository(db),
     inject: [ControlPlaneDatabaseService],
   },
   {
@@ -3324,17 +3737,28 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: UpdateProductRegistryUseCase,
-    useFactory: (repo, outbox, audit) => new UpdateProductRegistryUseCase(repo, outbox, audit),
-    inject: [REGISTRY_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new UpdateProductRegistryUseCase(repo, outbox, audit),
+    inject: [
+      REGISTRY_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: TransitionProductRegistryUseCase,
-    useFactory: (repo, outbox, audit) => new TransitionProductRegistryUseCase(repo, outbox, audit),
-    inject: [REGISTRY_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new TransitionProductRegistryUseCase(repo, outbox, audit),
+    inject: [
+      REGISTRY_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: CreateTechnicalVersionUseCase,
-    useFactory: (repo, outbox, audit) => new CreateTechnicalVersionUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new CreateTechnicalVersionUseCase(repo, outbox, audit),
     inject: [
       REGISTRY_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -3363,12 +3787,18 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RegisterPlatformUseCase,
-    useFactory: (repo, outbox, audit) => new RegisterPlatformUseCase(repo, outbox, audit),
-    inject: [REGISTRY_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new RegisterPlatformUseCase(repo, outbox, audit),
+    inject: [
+      REGISTRY_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: UpdatePlatformUseCase,
-    useFactory: (repo, outbox, audit) => new UpdatePlatformUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new UpdatePlatformUseCase(repo, outbox, audit),
     inject: [
       REGISTRY_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -3377,17 +3807,28 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: TransitionPlatformUseCase,
-    useFactory: (repo, outbox, audit) => new TransitionPlatformUseCase(repo, outbox, audit),
-    inject: [REGISTRY_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new TransitionPlatformUseCase(repo, outbox, audit),
+    inject: [
+      REGISTRY_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: RegisterEnvironmentUseCase,
-    useFactory: (repo, outbox, audit) => new RegisterEnvironmentUseCase(repo, outbox, audit),
-    inject: [REGISTRY_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new RegisterEnvironmentUseCase(repo, outbox, audit),
+    inject: [
+      REGISTRY_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: UpdateEnvironmentUseCase,
-    useFactory: (repo, outbox, audit) => new UpdateEnvironmentUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new UpdateEnvironmentUseCase(repo, outbox, audit),
     inject: [
       REGISTRY_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -3396,7 +3837,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: TransitionEnvironmentUseCase,
-    useFactory: (repo, outbox, audit) => new TransitionEnvironmentUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new TransitionEnvironmentUseCase(repo, outbox, audit),
     inject: [
       REGISTRY_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -3405,18 +3847,28 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: UpdateDeploymentProfileUseCase,
-    useFactory: (repo, outbox, audit) => new UpdateDeploymentProfileUseCase(repo, outbox, audit),
-    inject: [REGISTRY_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new UpdateDeploymentProfileUseCase(repo, outbox, audit),
+    inject: [
+      REGISTRY_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: TransitionDeploymentProfileUseCase,
     useFactory: (repo, outbox, audit) =>
       new TransitionDeploymentProfileUseCase(repo, outbox, audit),
-    inject: [REGISTRY_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    inject: [
+      REGISTRY_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: CreateControlContractUseCase,
-    useFactory: (repo, outbox, audit) => new CreateControlContractUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new CreateControlContractUseCase(repo, outbox, audit),
     inject: [
       REGISTRY_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -3435,13 +3887,23 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: TransitionControlContractUseCase,
-    useFactory: (repo, outbox, audit) => new TransitionControlContractUseCase(repo, outbox, audit),
-    inject: [REGISTRY_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new TransitionControlContractUseCase(repo, outbox, audit),
+    inject: [
+      REGISTRY_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: EvaluateCompatibilityUseCase,
-    useFactory: (repo, outbox, audit) => new EvaluateCompatibilityUseCase(repo, outbox, audit),
-    inject: [REGISTRY_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new EvaluateCompatibilityUseCase(repo, outbox, audit),
+    inject: [
+      REGISTRY_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: ListPlacementResourcesUseCase,
@@ -3451,7 +3913,13 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: CreatePlacementRequestUseCase,
     useFactory: (repo, authView, registry, outbox, audit) =>
-      new CreatePlacementRequestUseCase(repo, authView, registry, outbox, audit),
+      new CreatePlacementRequestUseCase(
+        repo,
+        authView,
+        registry,
+        outbox,
+        audit,
+      ),
     inject: [
       PLACEMENT_REPOSITORY_PORT,
       PLACEMENT_AUTHORIZATION_VIEW_PORT,
@@ -3473,7 +3941,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ConfirmPlacementUseCase,
-    useFactory: (repo, outbox, audit) => new ConfirmPlacementUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new ConfirmPlacementUseCase(repo, outbox, audit),
     inject: [
       PLACEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -3482,7 +3951,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CancelPlacementUseCase,
-    useFactory: (repo, outbox, audit) => new CancelPlacementUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new CancelPlacementUseCase(repo, outbox, audit),
     inject: [
       PLACEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -3491,7 +3961,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ReleaseReservationUseCase,
-    useFactory: (repo, outbox, audit) => new ReleaseReservationUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new ReleaseReservationUseCase(repo, outbox, audit),
     inject: [
       PLACEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -3500,7 +3971,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ExpireReservationUseCase,
-    useFactory: (repo, outbox, audit) => new ExpireReservationUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new ExpireReservationUseCase(repo, outbox, audit),
     inject: [
       PLACEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -3509,7 +3981,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: SupersedeDecisionUseCase,
-    useFactory: (repo, outbox, audit) => new SupersedeDecisionUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new SupersedeDecisionUseCase(repo, outbox, audit),
     inject: [
       PLACEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -3520,7 +3993,11 @@ export const edgeApplicationProviders: Provider[] = [
     provide: ReEvaluatePlacementUseCase,
     useFactory: (evaluate, supersede, repo) =>
       new ReEvaluatePlacementUseCase(evaluate, supersede, repo),
-    inject: [EvaluatePlacementUseCase, SupersedeDecisionUseCase, PLACEMENT_REPOSITORY_PORT],
+    inject: [
+      EvaluatePlacementUseCase,
+      SupersedeDecisionUseCase,
+      PLACEMENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: UpsertCapacityInventoryUseCase,
@@ -3535,7 +4012,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: PatchCapacityInventoryUseCase,
-    useFactory: (repo, outbox, audit) => new PatchCapacityInventoryUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new PatchCapacityInventoryUseCase(repo, outbox, audit),
     inject: [
       PLACEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -3544,7 +4022,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreatePlacementPolicyUseCase,
-    useFactory: (repo, outbox, audit) => new CreatePlacementPolicyUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new CreatePlacementPolicyUseCase(repo, outbox, audit),
     inject: [
       PLACEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -3553,7 +4032,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: PatchPlacementPolicyUseCase,
-    useFactory: (repo, outbox, audit) => new PatchPlacementPolicyUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new PatchPlacementPolicyUseCase(repo, outbox, audit),
     inject: [
       PLACEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -3583,7 +4063,10 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: GetSubscriptionWorkspaceUseCase,
     useFactory: (s, assoc) => new GetSubscriptionWorkspaceUseCase(s, assoc),
-    inject: [SUBSCRIPTION_REPOSITORY_PORT, SUBSCRIPTION_TENANT_ASSOCIATION_PORT],
+    inject: [
+      SUBSCRIPTION_REPOSITORY_PORT,
+      SUBSCRIPTION_TENANT_ASSOCIATION_PORT,
+    ],
   },
   {
     provide: GetSubscriptionHistoryUseCase,
@@ -3592,13 +4075,24 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateSubscriptionUseCase,
-    useFactory: (s, outbox, commercial) => new CreateSubscriptionUseCase(s, outbox, commercial),
-    inject: [SUBSCRIPTION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, COMMERCIAL_REPOSITORY_PORT],
+    useFactory: (s, outbox, commercial) =>
+      new CreateSubscriptionUseCase(s, outbox, commercial),
+    inject: [
+      SUBSCRIPTION_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      COMMERCIAL_REPOSITORY_PORT,
+    ],
   },
   {
     provide: CreateSubscriptionFromHandoffUseCase,
     useFactory: (s, c, accept, outbox, commercial) =>
-      new CreateSubscriptionFromHandoffUseCase(s, c, accept, outbox, commercial),
+      new CreateSubscriptionFromHandoffUseCase(
+        s,
+        c,
+        accept,
+        outbox,
+        commercial,
+      ),
     inject: [
       SUBSCRIPTION_REPOSITORY_PORT,
       SALES_COMMERCE_REPOSITORY_PORT,
@@ -3610,16 +4104,23 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: SubmitSubscriptionUseCase,
     useFactory: (s, outbox) => new SubmitSubscriptionUseCase(s, outbox),
-    inject: [SUBSCRIPTION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SUBSCRIPTION_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ApproveSubscriptionUseCase,
     useFactory: (s, outbox) => new ApproveSubscriptionUseCase(s, outbox),
-    inject: [SUBSCRIPTION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SUBSCRIPTION_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: RequestActivationUseCase,
-    useFactory: (s, prov, outbox) => new RequestActivationUseCase(s, prov, outbox),
+    useFactory: (s, prov, outbox) =>
+      new RequestActivationUseCase(s, prov, outbox),
     inject: [
       SUBSCRIPTION_REPOSITORY_PORT,
       SUBSCRIPTION_PROVISIONING_COORDINATION_PORT,
@@ -3639,7 +4140,10 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: MarkSubscriptionPastDueUseCase,
     useFactory: (s, outbox) => new MarkSubscriptionPastDueUseCase(s, outbox),
-    inject: [SUBSCRIPTION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SUBSCRIPTION_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: SuspendSubscriptionUseCase,
@@ -3695,12 +4199,18 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: CancelSubscriptionUseCase,
     useFactory: (s, outbox) => new CancelSubscriptionUseCase(s, outbox),
-    inject: [SUBSCRIPTION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SUBSCRIPTION_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: TerminateSubscriptionUseCase,
     useFactory: (s, outbox) => new TerminateSubscriptionUseCase(s, outbox),
-    inject: [SUBSCRIPTION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SUBSCRIPTION_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: AddSubscriptionItemUseCase,
@@ -3714,8 +4224,12 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CalculateAndSnapshotEntitlementsUseCase,
-    useFactory: (s, outbox) => new CalculateAndSnapshotEntitlementsUseCase(s, outbox),
-    inject: [SUBSCRIPTION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    useFactory: (s, outbox) =>
+      new CalculateAndSnapshotEntitlementsUseCase(s, outbox),
+    inject: [
+      SUBSCRIPTION_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ListEntitlementSnapshotsUseCase,
@@ -3724,7 +4238,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: PublishEntitlementsUseCase,
-    useFactory: (s, outbox, bb) => new PublishEntitlementsUseCase(s, outbox, bb),
+    useFactory: (s, outbox, bb) =>
+      new PublishEntitlementsUseCase(s, outbox, bb),
     inject: [
       SUBSCRIPTION_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -3756,7 +4271,10 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: RenewSubscriptionUseCase,
     useFactory: (s, outbox) => new RenewSubscriptionUseCase(s, outbox),
-    inject: [SUBSCRIPTION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SUBSCRIPTION_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ListRenewalsUseCase,
@@ -3766,7 +4284,10 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: StartTrialUseCase,
     useFactory: (s, outbox) => new StartTrialUseCase(s, outbox),
-    inject: [SUBSCRIPTION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SUBSCRIPTION_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ListTrialsUseCase,
@@ -3776,7 +4297,10 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: ConvertTrialUseCase,
     useFactory: (s, outbox) => new ConvertTrialUseCase(s, outbox),
-    inject: [SUBSCRIPTION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SUBSCRIPTION_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ExpireTrialUseCase,
@@ -3785,7 +4309,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestBillingCoordinationUseCase,
-    useFactory: (s, b, outbox) => new RequestBillingCoordinationUseCase(s, b, outbox),
+    useFactory: (s, b, outbox) =>
+      new RequestBillingCoordinationUseCase(s, b, outbox),
     inject: [
       SUBSCRIPTION_REPOSITORY_PORT,
       SUBSCRIPTION_BILLING_COORDINATION_PORT,
@@ -3804,7 +4329,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestProvisioningUseCase,
-    useFactory: (s, p, outbox, commercial) => new RequestProvisioningUseCase(s, p, outbox, commercial),
+    useFactory: (s, p, outbox, commercial) =>
+      new RequestProvisioningUseCase(s, p, outbox, commercial),
     inject: [
       SUBSCRIPTION_REPOSITORY_PORT,
       SUBSCRIPTION_PROVISIONING_COORDINATION_PORT,
@@ -3826,7 +4352,14 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: AdvanceProvisioningAfterPaidUseCase,
     useFactory: (s, p, complete, calc, publish, activate) =>
-      new AdvanceProvisioningAfterPaidUseCase(s, p, complete, calc, publish, activate),
+      new AdvanceProvisioningAfterPaidUseCase(
+        s,
+        p,
+        complete,
+        calc,
+        publish,
+        activate,
+      ),
     inject: [
       SUBSCRIPTION_REPOSITORY_PORT,
       SUBSCRIPTION_PROVISIONING_COORDINATION_PORT,
@@ -3839,7 +4372,10 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: BindSubscriptionTenantAssociationUseCase,
     useFactory: (s, a) => new BindSubscriptionTenantAssociationUseCase(s, a),
-    inject: [SUBSCRIPTION_REPOSITORY_PORT, SUBSCRIPTION_TENANT_ASSOCIATION_PORT],
+    inject: [
+      SUBSCRIPTION_REPOSITORY_PORT,
+      SUBSCRIPTION_TENANT_ASSOCIATION_PORT,
+    ],
   },
   {
     provide: ListSubscriptionTenantAssociationsUseCase,
@@ -3854,7 +4390,10 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: CloseSubscriptionTenantAssociationUseCase,
     useFactory: (s, a) => new CloseSubscriptionTenantAssociationUseCase(s, a),
-    inject: [SUBSCRIPTION_REPOSITORY_PORT, SUBSCRIPTION_TENANT_ASSOCIATION_PORT],
+    inject: [
+      SUBSCRIPTION_REPOSITORY_PORT,
+      SUBSCRIPTION_TENANT_ASSOCIATION_PORT,
+    ],
   },
   {
     provide: ResolveSubscriptionIdempotencyUseCase,
@@ -3869,7 +4408,10 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: ApproveChangeRequestUseCase,
     useFactory: (s, outbox) => new ApproveChangeRequestUseCase(s, outbox),
-    inject: [SUBSCRIPTION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      SUBSCRIPTION_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: RejectChangeRequestUseCase,
@@ -3939,7 +4481,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ProcessEntitlementDriftBatchUseCase,
-    useFactory: (s, reconcile) => new ProcessEntitlementDriftBatchUseCase(s, reconcile),
+    useFactory: (s, reconcile) =>
+      new ProcessEntitlementDriftBatchUseCase(s, reconcile),
     inject: [SUBSCRIPTION_REPOSITORY_PORT, ReconcileEntitlementsUseCase],
   },
   UnavailablePaymentProviderAdapter,
@@ -4105,11 +4648,16 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: ApproveRefundUseCase,
     useFactory: (b, p, outbox) => new ApproveRefundUseCase(b, p, outbox),
-    inject: [BILLING_REPOSITORY_PORT, PAYMENT_PROVIDER_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      BILLING_REPOSITORY_PORT,
+      PAYMENT_PROVIDER_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: OpenCollectionCaseUseCase,
-    useFactory: (b, outbox, apply) => new OpenCollectionCaseUseCase(b, outbox, apply),
+    useFactory: (b, outbox, apply) =>
+      new OpenCollectionCaseUseCase(b, outbox, apply),
     inject: [
       BILLING_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -4148,12 +4696,18 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ProcessPaymentWebhookUseCase,
-    useFactory: (b, confirm, outbox) => new ProcessPaymentWebhookUseCase(b, confirm, outbox),
-    inject: [BILLING_REPOSITORY_PORT, ConfirmPaymentIntentUseCase, ControlPlaneOutboxTransactionService],
+    useFactory: (b, confirm, outbox) =>
+      new ProcessPaymentWebhookUseCase(b, confirm, outbox),
+    inject: [
+      BILLING_REPOSITORY_PORT,
+      ConfirmPaymentIntentUseCase,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: IngestSubscriptionBillingCoordinationUseCase,
-    useFactory: (b, s) => new IngestSubscriptionBillingCoordinationUseCase(b, s),
+    useFactory: (b, s) =>
+      new IngestSubscriptionBillingCoordinationUseCase(b, s),
     inject: [BILLING_REPOSITORY_PORT, SUBSCRIPTION_REPOSITORY_PORT],
   },
   {
@@ -4329,7 +4883,10 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: ProcessDueBillingSchedulesUseCase,
     useFactory: (b, draft) => new ProcessDueBillingSchedulesUseCase(b, draft),
-    inject: [BILLING_REPOSITORY_PORT, CreateDraftInvoiceFromSubscriptionUseCase],
+    inject: [
+      BILLING_REPOSITORY_PORT,
+      CreateDraftInvoiceFromSubscriptionUseCase,
+    ],
   },
   {
     provide: MarkOverdueInvoicesUseCase,
@@ -4370,7 +4927,8 @@ export const edgeApplicationProviders: Provider[] = [
     provide: CREDENTIAL_PROVIDER_PORT,
     useFactory: (config: EnvironmentConfig) =>
       new EnvCredentialProvider(
-        (config as { EDGE_PCI_CREDENTIALS_JSON?: string }).EDGE_PCI_CREDENTIALS_JSON,
+        (config as { EDGE_PCI_CREDENTIALS_JSON?: string })
+          .EDGE_PCI_CREDENTIALS_JSON,
       ),
     inject: [APP_CONFIG],
   },
@@ -4384,10 +4942,12 @@ export const edgeApplicationProviders: Provider[] = [
     useFactory: (creds, sigs, config: EnvironmentConfig) =>
       new HttpProductControlClient(creds, sigs, {
         allowInsecureHttp: Boolean(
-          (config as { EDGE_PCI_ALLOW_INSECURE_HTTP?: boolean }).EDGE_PCI_ALLOW_INSECURE_HTTP,
+          (config as { EDGE_PCI_ALLOW_INSECURE_HTTP?: boolean })
+            .EDGE_PCI_ALLOW_INSECURE_HTTP,
         ),
         timeoutMs:
-          (config as { EDGE_PCI_TIMEOUT_MS?: number }).EDGE_PCI_TIMEOUT_MS ?? 10_000,
+          (config as { EDGE_PCI_TIMEOUT_MS?: number }).EDGE_PCI_TIMEOUT_MS ??
+          10_000,
       }),
     inject: [CREDENTIAL_PROVIDER_PORT, SIGNATURE_VERIFIER_PORT, APP_CONFIG],
   },
@@ -4461,7 +5021,12 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: DiscoverProductControlCapabilitiesUseCase,
     useFactory: (repo, client, outbox, audit) =>
-      new DiscoverProductControlCapabilitiesUseCase(repo, client, outbox, audit),
+      new DiscoverProductControlCapabilitiesUseCase(
+        repo,
+        client,
+        outbox,
+        audit,
+      ),
     inject: [
       PRODUCT_CONTROL_REPOSITORY_PORT,
       PRODUCT_CONTROL_CLIENT_PORT,
@@ -4538,7 +5103,9 @@ export const edgeApplicationProviders: Provider[] = [
         discoverCapabilities,
         health,
         authorization: auth,
-        lease: new RepositoryWorkflowLeaseValidator((stepId) => wfRepo.getStep(stepId)),
+        lease: new RepositoryWorkflowLeaseValidator((stepId) =>
+          wfRepo.getStep(stepId),
+        ),
         bbControl,
       }),
     inject: [
@@ -4551,7 +5118,10 @@ export const edgeApplicationProviders: Provider[] = [
       CONTROL_V1_BB_CLIENT_PORT,
     ],
   },
-  { provide: SECRETS_PROVIDER_PORT, useFactory: () => new EncryptedSecretsProvider() },
+  {
+    provide: SECRETS_PROVIDER_PORT,
+    useFactory: () => new EncryptedSecretsProvider(),
+  },
   {
     provide: DATABASE_ENGINE_ADAPTER_REGISTRY_PORT,
     useFactory: () => new DatabaseEngineAdapterRegistry(),
@@ -4576,7 +5146,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateResourcePlanUseCase,
-    useFactory: (repo, outbox, audit) => new CreateResourcePlanUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new CreateResourcePlanUseCase(repo, outbox, audit),
     inject: [
       INFRASTRUCTURE_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -4585,7 +5156,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ValidateResourcePlanUseCase,
-    useFactory: (repo, outbox, audit) => new ValidateResourcePlanUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new ValidateResourcePlanUseCase(repo, outbox, audit),
     inject: [
       INFRASTRUCTURE_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -4717,7 +5289,9 @@ export const edgeApplicationProviders: Provider[] = [
         reconcile,
         deprovision,
         authorization: auth,
-        lease: new RepositoryWorkflowLeaseValidator((stepId) => wfRepo.getStep(stepId)),
+        lease: new RepositoryWorkflowLeaseValidator((stepId) =>
+          wfRepo.getStep(stepId),
+        ),
       }),
     inject: [
       ValidateResourcePlanUseCase,
@@ -4745,23 +5319,43 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateWorkflowDefinitionUseCase,
-    useFactory: (repo, outbox, audit) => new CreateWorkflowDefinitionUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new CreateWorkflowDefinitionUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: ValidateWorkflowDefinitionUseCase,
-    useFactory: (repo, outbox, audit) => new ValidateWorkflowDefinitionUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new ValidateWorkflowDefinitionUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: PublishWorkflowDefinitionUseCase,
-    useFactory: (repo, outbox, audit) => new PublishWorkflowDefinitionUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new PublishWorkflowDefinitionUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: DeprecateWorkflowDefinitionUseCase,
-    useFactory: (repo, outbox, audit) => new DeprecateWorkflowDefinitionUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new DeprecateWorkflowDefinitionUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: CreateWorkflowInstanceUseCase,
@@ -4789,12 +5383,18 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: PauseWorkflowUseCase,
-    useFactory: (repo, outbox, audit) => new PauseWorkflowUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new PauseWorkflowUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: ResumeWorkflowUseCase,
-    useFactory: (repo, auth, outbox, audit) => new ResumeWorkflowUseCase(repo, auth, outbox, audit),
+    useFactory: (repo, auth, outbox, audit) =>
+      new ResumeWorkflowUseCase(repo, auth, outbox, audit),
     inject: [
       WORKFLOW_REPOSITORY_PORT,
       WORKFLOW_AUTHORIZATION_PORT,
@@ -4804,12 +5404,18 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CancelWorkflowUseCase,
-    useFactory: (repo, outbox, audit) => new CancelWorkflowUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new CancelWorkflowUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: RetryWorkflowUseCase,
-    useFactory: (repo, auth, outbox, audit) => new RetryWorkflowUseCase(repo, auth, outbox, audit),
+    useFactory: (repo, auth, outbox, audit) =>
+      new RetryWorkflowUseCase(repo, auth, outbox, audit),
     inject: [
       WORKFLOW_REPOSITORY_PORT,
       WORKFLOW_AUTHORIZATION_PORT,
@@ -4835,8 +5441,13 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ClaimStepUseCase,
-    useFactory: (repo, outbox, audit) => new ClaimStepUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new ClaimStepUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: RenewLeaseUseCase,
@@ -4845,48 +5456,93 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CompleteStepUseCase,
-    useFactory: (repo, outbox, audit) => new CompleteStepUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new CompleteStepUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: FailStepUseCase,
-    useFactory: (repo, outbox, audit) => new FailStepUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new FailStepUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: ScheduleRetryUseCase,
-    useFactory: (repo, outbox, audit) => new ScheduleRetryUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new ScheduleRetryUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: StartCompensationUseCase,
-    useFactory: (repo, outbox, audit) => new StartCompensationUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new StartCompensationUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: CompleteCompensationUseCase,
-    useFactory: (repo, outbox, audit) => new CompleteCompensationUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new CompleteCompensationUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: AssignHumanTaskUseCase,
-    useFactory: (repo, outbox, audit) => new AssignHumanTaskUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new AssignHumanTaskUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: ApproveHumanTaskUseCase,
-    useFactory: (repo, outbox, audit) => new ApproveHumanTaskUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new ApproveHumanTaskUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: RejectHumanTaskUseCase,
-    useFactory: (repo, outbox, audit) => new RejectHumanTaskUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new RejectHumanTaskUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: CompleteHumanTaskUseCase,
-    useFactory: (repo, outbox, audit) => new CompleteHumanTaskUseCase(repo, outbox, audit),
-    inject: [WORKFLOW_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new CompleteHumanTaskUseCase(repo, outbox, audit),
+    inject: [
+      WORKFLOW_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: WorkerHeartbeatUseCase,
@@ -4896,7 +5552,14 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: ExecuteClaimedStepUseCase,
     useFactory: (handlers, complete, fail, repo, outbox, audit) =>
-      new ExecuteClaimedStepUseCase(handlers, complete, fail, repo, outbox, audit),
+      new ExecuteClaimedStepUseCase(
+        handlers,
+        complete,
+        fail,
+        repo,
+        outbox,
+        audit,
+      ),
     inject: [
       WORKFLOW_HANDLER_REGISTRY,
       CompleteStepUseCase,
@@ -4926,28 +5589,58 @@ export const edgeApplicationProviders: Provider[] = [
     provide: RegisterKeycloakServerUseCase,
     useFactory: (repo, outbox, audit, secrets) =>
       new RegisterKeycloakServerUseCase(repo, outbox, audit, secrets),
-    inject: [KEYCLOAK_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT, SECRETS_PROVIDER_PORT],
+    inject: [
+      KEYCLOAK_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+      SECRETS_PROVIDER_PORT,
+    ],
   },
   {
     provide: DiscoverKeycloakCapabilitiesUseCase,
     useFactory: (repo, provider, outbox, audit) =>
       new DiscoverKeycloakCapabilitiesUseCase(repo, provider, outbox, audit),
-    inject: [KEYCLOAK_REPOSITORY_PORT, KEYCLOAK_PROVIDER_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    inject: [
+      KEYCLOAK_REPOSITORY_PORT,
+      KEYCLOAK_PROVIDER_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: CreateKeycloakTopologyUseCase,
     useFactory: (repo, auth, placement, outbox, audit) =>
       new CreateKeycloakTopologyUseCase(repo, auth, placement, outbox, audit),
-    inject: [KEYCLOAK_REPOSITORY_PORT, WORKFLOW_AUTHORIZATION_PORT, WORKFLOW_PLACEMENT_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    inject: [
+      KEYCLOAK_REPOSITORY_PORT,
+      WORKFLOW_AUTHORIZATION_PORT,
+      WORKFLOW_PLACEMENT_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: TransitionKeycloakTopologyStatusUseCase,
-    useFactory: (repo, outbox, audit) => new TransitionKeycloakTopologyStatusUseCase(repo, outbox, audit),
-    inject: [KEYCLOAK_REPOSITORY_PORT, ControlPlaneOutboxTransactionService, AUDIT_EVENT_REPOSITORY_PORT],
+    useFactory: (repo, outbox, audit) =>
+      new TransitionKeycloakTopologyStatusUseCase(repo, outbox, audit),
+    inject: [
+      KEYCLOAK_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
   },
   {
     provide: RequestKeycloakProvisioningUseCase,
-    useFactory: (repo, wfRepo, auth, placement, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      placement,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestKeycloakProvisioningUseCase(
         repo,
         wfRepo,
@@ -4971,7 +5664,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: LaunchTopologyWorkflowUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new LaunchTopologyWorkflowUseCase(
         repo,
         wfRepo,
@@ -4993,15 +5694,28 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ProvisionKeycloakRealmUseCase,
-    useFactory: (repo, provider, secrets) => new ProvisionKeycloakRealmUseCase(repo, provider, secrets),
-    inject: [KEYCLOAK_REPOSITORY_PORT, KEYCLOAK_PROVIDER_PORT, SECRETS_PROVIDER_PORT],
+    useFactory: (repo, provider, secrets) =>
+      new ProvisionKeycloakRealmUseCase(repo, provider, secrets),
+    inject: [
+      KEYCLOAK_REPOSITORY_PORT,
+      KEYCLOAK_PROVIDER_PORT,
+      SECRETS_PROVIDER_PORT,
+    ],
   },
   {
     // Live executor: bridges P7.4 handlers → P7.7 use cases + REAL Keycloak API.
     // P7.1 authorization + P7.4 lease validation are injected as authoritative
     // dependencies (fail-closed when either is missing).
     provide: KEYCLOAK_LIVE_EXECUTOR,
-    useFactory: (repo, wfRepo, provider, secrets, discover, createTopology, auth) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      provider,
+      secrets,
+      discover,
+      createTopology,
+      auth,
+    ) =>
       createLiveKeycloakExecutor({
         repo,
         provider,
@@ -5009,7 +5723,9 @@ export const edgeApplicationProviders: Provider[] = [
         discoverCapabilities: discover,
         createTopology,
         authorization: auth,
-        lease: new RepositoryWorkflowLeaseValidator((stepId) => wfRepo.getStep(stepId)),
+        lease: new RepositoryWorkflowLeaseValidator((stepId) =>
+          wfRepo.getStep(stepId),
+        ),
       }),
     inject: [
       KEYCLOAK_REPOSITORY_PORT,
@@ -5092,7 +5808,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestConfigurationDeploymentUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestConfigurationDeploymentUseCase(
         repo,
         wfRepo,
@@ -5114,7 +5838,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestConfigurationRollbackUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestConfigurationRollbackUseCase(
         repo,
         wfRepo,
@@ -5136,7 +5868,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestConfigurationReconcileUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestConfigurationReconcileUseCase(
         repo,
         wfRepo,
@@ -5162,7 +5902,9 @@ export const edgeApplicationProviders: Provider[] = [
       createLiveConfigurationExecutor({
         repo,
         authorization: auth,
-        lease: new RepositoryWorkflowLeaseValidator((stepId) => wfRepo.getStep(stepId)),
+        lease: new RepositoryWorkflowLeaseValidator((stepId) =>
+          wfRepo.getStep(stepId),
+        ),
         secrets,
       }),
     inject: [
@@ -5253,7 +5995,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestExperienceProvisionUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestExperienceProvisionUseCase(
         repo,
         wfRepo,
@@ -5275,7 +6025,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestExperienceDeactivateUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestExperienceDeactivateUseCase(
         repo,
         wfRepo,
@@ -5301,7 +6059,9 @@ export const edgeApplicationProviders: Provider[] = [
       createLiveExperienceExecutor({
         repo,
         authorization: auth,
-        lease: new RepositoryWorkflowLeaseValidator((stepId) => wfRepo.getStep(stepId)),
+        lease: new RepositoryWorkflowLeaseValidator((stepId) =>
+          wfRepo.getStep(stepId),
+        ),
         secrets,
       }),
     inject: [
@@ -5343,7 +6103,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestReadinessEvaluateUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestReadinessEvaluateUseCase(
         repo,
         wfRepo,
@@ -5365,7 +6133,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestTechnicalActivationUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestTechnicalActivationUseCase(
         repo,
         wfRepo,
@@ -5403,7 +6179,9 @@ export const edgeApplicationProviders: Provider[] = [
       createLiveActivationExecutor({
         repo,
         authorization: auth,
-        lease: new RepositoryWorkflowLeaseValidator((stepId) => wfRepo.getStep(stepId)),
+        lease: new RepositoryWorkflowLeaseValidator((stepId) =>
+          wfRepo.getStep(stepId),
+        ),
         infrastructure: infra,
         keycloak,
         configuration,
@@ -5438,7 +6216,13 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: CreateLifecycleRecordUseCase,
     useFactory: (repo, activationRepo, auth, outbox, audit) =>
-      new CreateLifecycleRecordUseCase(repo, activationRepo, auth, outbox, audit),
+      new CreateLifecycleRecordUseCase(
+        repo,
+        activationRepo,
+        auth,
+        outbox,
+        audit,
+      ),
     inject: [
       LIFECYCLE_REPOSITORY_PORT,
       ACTIVATION_REPOSITORY_PORT,
@@ -5449,7 +6233,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestLifecycleSuspendUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestLifecycleSuspendUseCase(
         repo,
         wfRepo,
@@ -5471,7 +6263,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestLifecycleResumeUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestLifecycleResumeUseCase(
         repo,
         wfRepo,
@@ -5493,7 +6293,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestLifecycleDeprovisionUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestLifecycleDeprovisionUseCase(
         repo,
         wfRepo,
@@ -5520,7 +6328,9 @@ export const edgeApplicationProviders: Provider[] = [
         repo,
         activationRepo,
         authorization: auth,
-        lease: new RepositoryWorkflowLeaseValidator((stepId) => wfRepo.getStep(stepId)),
+        lease: new RepositoryWorkflowLeaseValidator((stepId) =>
+          wfRepo.getStep(stepId),
+        ),
       }),
     inject: [
       LIFECYCLE_REPOSITORY_PORT,
@@ -5560,7 +6370,13 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: CreateOnboardingJourneyUseCase,
     useFactory: (repo, activationRepo, auth, outbox, audit) =>
-      new CreateOnboardingJourneyUseCase(repo, activationRepo, auth, outbox, audit),
+      new CreateOnboardingJourneyUseCase(
+        repo,
+        activationRepo,
+        auth,
+        outbox,
+        audit,
+      ),
     inject: [
       ONBOARDING_REPOSITORY_PORT,
       ACTIVATION_REPOSITORY_PORT,
@@ -5571,7 +6387,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestOnboardingStartUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestOnboardingStartUseCase(
         repo,
         wfRepo,
@@ -5593,7 +6417,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestOnboardingAdvanceUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestOnboardingAdvanceUseCase(
         repo,
         wfRepo,
@@ -5615,7 +6447,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestOnboardingCloseUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestOnboardingCloseUseCase(
         repo,
         wfRepo,
@@ -5637,7 +6477,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: DecideOnboardingTaskUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new DecideOnboardingTaskUseCase(
         repo,
         wfRepo,
@@ -5664,7 +6512,9 @@ export const edgeApplicationProviders: Provider[] = [
         repo,
         activationRepo,
         authorization: auth,
-        lease: new RepositoryWorkflowLeaseValidator((stepId) => wfRepo.getStep(stepId)),
+        lease: new RepositoryWorkflowLeaseValidator((stepId) =>
+          wfRepo.getStep(stepId),
+        ),
       }),
     inject: [
       ONBOARDING_REPOSITORY_PORT,
@@ -5704,7 +6554,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestReconciliationObserveUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestReconciliationObserveUseCase(
         repo,
         wfRepo,
@@ -5726,7 +6584,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestReconciliationRemediateUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestReconciliationRemediateUseCase(
         repo,
         wfRepo,
@@ -5748,7 +6614,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ApproveReconciliationRemediationUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new ApproveReconciliationRemediationUseCase(
         repo,
         wfRepo,
@@ -5795,7 +6669,9 @@ export const edgeApplicationProviders: Provider[] = [
       createLiveReconciliationExecutor({
         repo,
         authorization: auth,
-        lease: new RepositoryWorkflowLeaseValidator((stepId) => wfRepo.getStep(stepId)),
+        lease: new RepositoryWorkflowLeaseValidator((stepId) =>
+          wfRepo.getStep(stepId),
+        ),
       }),
     inject: [
       RECONCILIATION_REPOSITORY_PORT,
@@ -5824,7 +6700,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestConnectivityAgentRegisterUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestConnectivityAgentRegisterUseCase(
         repo,
         wfRepo,
@@ -5846,7 +6730,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestConnectivityAgentCommandUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestConnectivityAgentCommandUseCase(
         repo,
         wfRepo,
@@ -5868,7 +6760,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestConnectivityAgentRevokeUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestConnectivityAgentRevokeUseCase(
         repo,
         wfRepo,
@@ -5894,7 +6794,9 @@ export const edgeApplicationProviders: Provider[] = [
       createLiveConnectivityAgentExecutor({
         repo,
         authorization: auth,
-        lease: new RepositoryWorkflowLeaseValidator((stepId) => wfRepo.getStep(stepId)),
+        lease: new RepositoryWorkflowLeaseValidator((stepId) =>
+          wfRepo.getStep(stepId),
+        ),
       }),
     inject: [
       CONNECTIVITY_AGENT_REPOSITORY_PORT,
@@ -5932,7 +6834,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestCertificationAssembleUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestCertificationAssembleUseCase(
         repo,
         wfRepo,
@@ -5954,7 +6864,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestCertificationCertifyUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestCertificationCertifyUseCase(
         repo,
         wfRepo,
@@ -5976,7 +6894,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestCertificationRevokeUseCase,
-    useFactory: (repo, wfRepo, auth, outbox, audit, createInstance, startWorkflow) =>
+    useFactory: (
+      repo,
+      wfRepo,
+      auth,
+      outbox,
+      audit,
+      createInstance,
+      startWorkflow,
+    ) =>
       new RequestCertificationRevokeUseCase(
         repo,
         wfRepo,
@@ -6002,7 +6928,9 @@ export const edgeApplicationProviders: Provider[] = [
       createLiveCertificationExecutor({
         repo,
         authorization: auth,
-        lease: new RepositoryWorkflowLeaseValidator((stepId) => wfRepo.getStep(stepId)),
+        lease: new RepositoryWorkflowLeaseValidator((stepId) =>
+          wfRepo.getStep(stepId),
+        ),
       }),
     inject: [
       CERTIFICATION_REPOSITORY_PORT,
@@ -6084,7 +7012,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RegisterTenantUseCase,
-    useFactory: (repo, outbox, audit) => new RegisterTenantUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new RegisterTenantUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6108,7 +7037,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: AssignTenantOwnerUseCase,
-    useFactory: (repo, outbox, audit) => new AssignTenantOwnerUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new AssignTenantOwnerUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6158,7 +7088,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestExceptionUseCase,
-    useFactory: (repo, outbox, audit) => new RequestExceptionUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new RequestExceptionUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6167,7 +7098,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ApproveExceptionUseCase,
-    useFactory: (repo, outbox, audit) => new ApproveExceptionUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new ApproveExceptionUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6176,7 +7108,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RevokeExceptionUseCase,
-    useFactory: (repo, outbox, audit) => new RevokeExceptionUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new RevokeExceptionUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6220,7 +7153,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestMigrationUseCase,
-    useFactory: (repo, outbox, audit) => new RequestMigrationUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new RequestMigrationUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6229,7 +7163,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ApproveMigrationUseCase,
-    useFactory: (repo, outbox, audit) => new ApproveMigrationUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new ApproveMigrationUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6238,7 +7173,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RejectMigrationUseCase,
-    useFactory: (repo, outbox, audit) => new RejectMigrationUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new RejectMigrationUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6262,7 +7198,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ApproveRecoveryUseCase,
-    useFactory: (repo, outbox, audit) => new ApproveRecoveryUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new ApproveRecoveryUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6271,7 +7208,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RejectRecoveryUseCase,
-    useFactory: (repo, outbox, audit) => new RejectRecoveryUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new RejectRecoveryUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6285,7 +7223,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestTerminationUseCase,
-    useFactory: (repo, outbox, audit) => new RequestTerminationUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new RequestTerminationUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6294,7 +7233,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ApproveTerminationUseCase,
-    useFactory: (repo, outbox, audit) => new ApproveTerminationUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new ApproveTerminationUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6303,7 +7243,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RejectTerminationUseCase,
-    useFactory: (repo, outbox, audit) => new RejectTerminationUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new RejectTerminationUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6317,7 +7258,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ExportTenantsUseCase,
-    useFactory: (repo, outbox, audit) => new ExportTenantsUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new ExportTenantsUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6331,7 +7273,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ExecuteBulkOperationUseCase,
-    useFactory: (repo, outbox, audit) => new ExecuteBulkOperationUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new ExecuteBulkOperationUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6345,7 +7288,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RecordHealthSnapshotUseCase,
-    useFactory: (repo, outbox, audit) => new RecordHealthSnapshotUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new RecordHealthSnapshotUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6359,7 +7303,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: EvaluateTenantRiskUseCase,
-    useFactory: (repo, outbox, audit) => new EvaluateTenantRiskUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new EvaluateTenantRiskUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6373,7 +7318,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: UpdateTenantPoliciesUseCase,
-    useFactory: (repo, outbox, audit) => new UpdateTenantPoliciesUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new UpdateTenantPoliciesUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6427,7 +7373,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: UpdateLegalHoldUseCase,
-    useFactory: (repo, outbox, audit) => new UpdateLegalHoldUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new UpdateLegalHoldUseCase(repo, outbox, audit),
     inject: [
       TENANT_MANAGEMENT_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6618,7 +7565,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ResolveAlertUseCase,
-    useFactory: (repo, outbox, audit) => new ResolveAlertUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new ResolveAlertUseCase(repo, outbox, audit),
     inject: [
       SERVICE_OPERATIONS_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6627,7 +7575,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateIncidentUseCase,
-    useFactory: (repo, outbox, audit) => new CreateIncidentUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new CreateIncidentUseCase(repo, outbox, audit),
     inject: [
       SERVICE_OPERATIONS_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6656,7 +7605,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateProblemUseCase,
-    useFactory: (repo, outbox, audit) => new CreateProblemUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new CreateProblemUseCase(repo, outbox, audit),
     inject: [
       SERVICE_OPERATIONS_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6685,7 +7635,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateChangeUseCase,
-    useFactory: (repo, outbox, audit) => new CreateChangeUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new CreateChangeUseCase(repo, outbox, audit),
     inject: [
       SERVICE_OPERATIONS_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6694,7 +7645,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: SubmitChangeUseCase,
-    useFactory: (repo, outbox, audit) => new SubmitChangeUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new SubmitChangeUseCase(repo, outbox, audit),
     inject: [
       SERVICE_OPERATIONS_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6703,7 +7655,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: ApproveChangeUseCase,
-    useFactory: (repo, outbox, audit) => new ApproveChangeUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new ApproveChangeUseCase(repo, outbox, audit),
     inject: [
       SERVICE_OPERATIONS_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6712,7 +7665,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RejectChangeUseCase,
-    useFactory: (repo, outbox, audit) => new RejectChangeUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new RejectChangeUseCase(repo, outbox, audit),
     inject: [
       SERVICE_OPERATIONS_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6761,7 +7715,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateSloUseCase,
-    useFactory: (repo, outbox, audit) => new CreateSloUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new CreateSloUseCase(repo, outbox, audit),
     inject: [
       SERVICE_OPERATIONS_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6810,7 +7765,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateRunbookUseCase,
-    useFactory: (repo, outbox, audit) => new CreateRunbookUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new CreateRunbookUseCase(repo, outbox, audit),
     inject: [
       SERVICE_OPERATIONS_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6934,7 +7890,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateReleaseUseCase,
-    useFactory: (repo, outbox, audit) => new CreateReleaseUseCase(repo, outbox, audit),
+    useFactory: (repo, outbox, audit) =>
+      new CreateReleaseUseCase(repo, outbox, audit),
     inject: [
       SERVICE_OPERATIONS_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -6985,37 +7942,44 @@ export const edgeApplicationProviders: Provider[] = [
   AcquisitionPublicRateLimiter,
   {
     provide: CreateProductPresentationUseCase,
-    useFactory: (repo, outbox) => new CreateProductPresentationUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new CreateProductPresentationUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
     provide: CreateProductContentVersionUseCase,
-    useFactory: (repo, outbox) => new CreateProductContentVersionUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new CreateProductContentVersionUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
     provide: PublishProductContentUseCase,
-    useFactory: (repo, outbox) => new PublishProductContentUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new PublishProductContentUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
     provide: ListPublicProductDiscoveryUseCase,
-    useFactory: (repo, products) => new ListPublicProductDiscoveryUseCase(repo, products),
+    useFactory: (repo, products) =>
+      new ListPublicProductDiscoveryUseCase(repo, products),
     inject: [ACQUISITION_REPOSITORY_PORT, PRODUCT_REPOSITORY_PORT],
   },
   {
     provide: GetPublicProductPageUseCase,
-    useFactory: (repo, products) => new GetPublicProductPageUseCase(repo, products),
+    useFactory: (repo, products) =>
+      new GetPublicProductPageUseCase(repo, products),
     inject: [ACQUISITION_REPOSITORY_PORT, PRODUCT_REPOSITORY_PORT],
   },
   {
     provide: CreateSegmentPresentationUseCase,
-    useFactory: (repo, outbox) => new CreateSegmentPresentationUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new CreateSegmentPresentationUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
     provide: CreatePlanPresentationUseCase,
-    useFactory: (repo, outbox) => new CreatePlanPresentationUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new CreatePlanPresentationUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
@@ -7060,7 +8024,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: UpdateFormPublicationUseCase,
-    useFactory: (repo, outbox) => new UpdateFormPublicationUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new UpdateFormPublicationUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
@@ -7100,7 +8065,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CaptureAcquisitionLeadUseCase,
-    useFactory: (repo, outbox) => new CaptureAcquisitionLeadUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new CaptureAcquisitionLeadUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
@@ -7111,7 +8077,14 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: PublicSubmitApplicationUseCase,
     useFactory: (form, lead, promote, draft, answers, submit) =>
-      new PublicSubmitApplicationUseCase(form, lead, promote, draft, answers, submit),
+      new PublicSubmitApplicationUseCase(
+        form,
+        lead,
+        promote,
+        draft,
+        answers,
+        submit,
+      ),
     inject: [
       GetPublicFormBySlugUseCase,
       CaptureAcquisitionLeadUseCase,
@@ -7160,7 +8133,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateFormSchemaUseCase,
-    useFactory: (repo, outbox, products) => new CreateFormSchemaUseCase(repo, outbox, products),
+    useFactory: (repo, outbox, products) =>
+      new CreateFormSchemaUseCase(repo, outbox, products),
     inject: [
       ACQUISITION_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -7184,7 +8158,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: PublishFormVersionUseCase,
-    useFactory: (repo, outbox, products) => new PublishFormVersionUseCase(repo, outbox, products),
+    useFactory: (repo, outbox, products) =>
+      new PublishFormVersionUseCase(repo, outbox, products),
     inject: [
       ACQUISITION_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -7198,7 +8173,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateDocumentRequirementUseCase,
-    useFactory: (repo, outbox) => new CreateDocumentRequirementUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new CreateDocumentRequirementUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
@@ -7253,12 +8229,14 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateApplicationDraftUseCase,
-    useFactory: (repo, outbox) => new CreateApplicationDraftUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new CreateApplicationDraftUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
     provide: SaveApplicationAnswersUseCase,
-    useFactory: (repo, outbox) => new SaveApplicationAnswersUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new SaveApplicationAnswersUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
@@ -7268,17 +8246,20 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: TransitionApplicationReviewUseCase,
-    useFactory: (repo, outbox) => new TransitionApplicationReviewUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new TransitionApplicationReviewUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
     provide: RequestMissingInformationUseCase,
-    useFactory: (repo, outbox) => new RequestMissingInformationUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new RequestMissingInformationUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
     provide: CreateCheckoutSessionUseCase,
-    useFactory: (repo, outbox) => new CreateCheckoutSessionUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new CreateCheckoutSessionUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
@@ -7303,13 +8284,19 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: AttachPaymentReferenceUseCase,
-    useFactory: (repo, outbox) => new AttachPaymentReferenceUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new AttachPaymentReferenceUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
     provide: InitiateAcquisitionPaymentUseCase,
     useFactory: (repo, createPaymentIntent, attachPayment, outbox) =>
-      new InitiateAcquisitionPaymentUseCase(repo, createPaymentIntent, attachPayment, outbox),
+      new InitiateAcquisitionPaymentUseCase(
+        repo,
+        createPaymentIntent,
+        attachPayment,
+        outbox,
+      ),
     inject: [
       ACQUISITION_REPOSITORY_PORT,
       CreatePaymentIntentUseCase,
@@ -7324,22 +8311,26 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestSubscriptionHandoffUseCase,
-    useFactory: (repo, outbox) => new RequestSubscriptionHandoffUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new RequestSubscriptionHandoffUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
     provide: CompleteSubscriptionHandoffUseCase,
-    useFactory: (repo, outbox) => new CompleteSubscriptionHandoffUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new CompleteSubscriptionHandoffUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
     provide: RevalidatePlanBeforeCheckoutUseCase,
-    useFactory: (repo, commercial) => new RevalidatePlanBeforeCheckoutUseCase(repo, commercial),
+    useFactory: (repo, commercial) =>
+      new RevalidatePlanBeforeCheckoutUseCase(repo, commercial),
     inject: [ACQUISITION_REPOSITORY_PORT, COMMERCIAL_REPOSITORY_PORT],
   },
   {
     provide: GetOrCreateJourneyInstanceUseCase,
-    useFactory: (repo, outbox) => new GetOrCreateJourneyInstanceUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new GetOrCreateJourneyInstanceUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
@@ -7349,8 +8340,10 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: TENANT_RUNTIME_STATUS_PORT,
-    useFactory: (config: EnvironmentConfig, bbClient: ControlV1BusinessBackendClient) =>
-      new ResolvingTenantRuntimeStatusAdapter(config, bbClient),
+    useFactory: (
+      config: EnvironmentConfig,
+      bbClient: ControlV1BusinessBackendClient,
+    ) => new ResolvingTenantRuntimeStatusAdapter(config, bbClient),
     inject: [APP_CONFIG, CONTROL_V1_BB_CLIENT_PORT],
   },
   {
@@ -7376,7 +8369,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: MarkCommunicationStatusUseCase,
-    useFactory: (repo, outbox) => new MarkCommunicationStatusUseCase(repo, outbox),
+    useFactory: (repo, outbox) =>
+      new MarkCommunicationStatusUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
@@ -7416,13 +8410,21 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RegisterMetricDefinitionUseCase,
-    useFactory: (repo, outbox) => new RegisterMetricDefinitionUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    useFactory: (repo, outbox) =>
+      new RegisterMetricDefinitionUseCase(repo, outbox),
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: PublishMetricDefinitionUseCase,
-    useFactory: (repo, outbox) => new PublishMetricDefinitionUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    useFactory: (repo, outbox) =>
+      new PublishMetricDefinitionUseCase(repo, outbox),
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ListMetricDefinitionsUseCase,
@@ -7432,11 +8434,15 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: RecordMetricSnapshotUseCase,
     useFactory: (repo, outbox) => new RecordMetricSnapshotUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: GetRevenueOverviewUseCase,
-    useFactory: (repo, projection) => new GetRevenueOverviewUseCase(repo, projection),
+    useFactory: (repo, projection) =>
+      new GetRevenueOverviewUseCase(repo, projection),
     inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, REVENUE_PROJECTION_INPUT_PORT],
   },
   {
@@ -7462,12 +8468,19 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: ComputeChurnRatesUseCase,
     useFactory: (repo, outbox) => new ComputeChurnRatesUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: CreateRevenueForecastUseCase,
-    useFactory: (repo, outbox) => new CreateRevenueForecastUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    useFactory: (repo, outbox) =>
+      new CreateRevenueForecastUseCase(repo, outbox),
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ListRevenueForecastsUseCase,
@@ -7476,8 +8489,12 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateForecastScenarioUseCase,
-    useFactory: (repo, outbox) => new CreateForecastScenarioUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    useFactory: (repo, outbox) =>
+      new CreateForecastScenarioUseCase(repo, outbox),
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: BuildNamedForecastScenariosUseCase,
@@ -7486,27 +8503,43 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: CreateLeakageCaseUseCase,
     useFactory: (repo, outbox) => new CreateLeakageCaseUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: TransitionLeakageCaseUseCase,
-    useFactory: (repo, outbox) => new TransitionLeakageCaseUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    useFactory: (repo, outbox) =>
+      new TransitionLeakageCaseUseCase(repo, outbox),
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: CreateCommissionPlanUseCase,
     useFactory: (repo, outbox) => new CreateCommissionPlanUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: CalculateCommissionUseCase,
     useFactory: (repo, outbox) => new CalculateCommissionUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ApproveCommissionUseCase,
     useFactory: (repo, outbox) => new ApproveCommissionUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: GetRetentionOverviewUseCase,
@@ -7515,18 +8548,29 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RecordRetentionSnapshotUseCase,
-    useFactory: (repo, outbox) => new RecordRetentionSnapshotUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    useFactory: (repo, outbox) =>
+      new RecordRetentionSnapshotUseCase(repo, outbox),
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: RecordProductProfitabilitySnapshotUseCase,
-    useFactory: (repo, outbox) => new RecordProductProfitabilitySnapshotUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    useFactory: (repo, outbox) =>
+      new RecordProductProfitabilitySnapshotUseCase(repo, outbox),
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: RunAssuranceScanUseCase,
     useFactory: (repo, outbox) => new RunAssuranceScanUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: GetBusinessAuditUseCase,
@@ -7536,12 +8580,19 @@ export const edgeApplicationProviders: Provider[] = [
   {
     provide: AppendBusinessAuditUseCase,
     useFactory: (repo, outbox) => new AppendBusinessAuditUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: RecordUnitEconomicsSnapshotUseCase,
-    useFactory: (repo, outbox) => new RecordUnitEconomicsSnapshotUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    useFactory: (repo, outbox) =>
+      new RecordUnitEconomicsSnapshotUseCase(repo, outbox),
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: GetRenewalIntelligenceOverviewUseCase,
@@ -7550,13 +8601,21 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateBusinessAlertPolicyUseCase,
-    useFactory: (repo, outbox) => new CreateBusinessAlertPolicyUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    useFactory: (repo, outbox) =>
+      new CreateBusinessAlertPolicyUseCase(repo, outbox),
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: EvaluateBusinessAlertUseCase,
-    useFactory: (repo, outbox) => new EvaluateBusinessAlertUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    useFactory: (repo, outbox) =>
+      new EvaluateBusinessAlertUseCase(repo, outbox),
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ListBusinessAlertsUseCase,
@@ -7565,13 +8624,20 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: AcknowledgeBusinessAlertUseCase,
-    useFactory: (repo, outbox) => new AcknowledgeBusinessAlertUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    useFactory: (repo, outbox) =>
+      new AcknowledgeBusinessAlertUseCase(repo, outbox),
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: CreateRevenueTargetUseCase,
     useFactory: (repo, outbox) => new CreateRevenueTargetUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ListRevenueTargetsUseCase,
@@ -7580,8 +8646,12 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CreateBusinessDecisionUseCase,
-    useFactory: (repo, outbox) => new CreateBusinessDecisionUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    useFactory: (repo, outbox) =>
+      new CreateBusinessDecisionUseCase(repo, outbox),
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: ListBusinessReportsUseCase,
@@ -7590,8 +8660,12 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: GenerateBusinessReportUseCase,
-    useFactory: (repo, outbox) => new GenerateBusinessReportUseCase(repo, outbox),
-    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+    useFactory: (repo, outbox) =>
+      new GenerateBusinessReportUseCase(repo, outbox),
+    inject: [
+      REVENUE_OPERATIONS_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+    ],
   },
   {
     provide: GetSiteSettingsUseCase,
@@ -7790,7 +8864,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: SubscribeSiteNewsletterUseCase,
-    useFactory: (site, email, config) => new SubscribeSiteNewsletterUseCase(site, email, config),
+    useFactory: (site, email, config) =>
+      new SubscribeSiteNewsletterUseCase(site, email, config),
     inject: [SITE_REPOSITORY_PORT, EMAIL_SENDER_PORT, APP_CONFIG],
   },
   {
@@ -7820,7 +8895,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: SendSiteNewsletterCampaignUseCase,
-    useFactory: (site, email, config) => new SendSiteNewsletterCampaignUseCase(site, email, config),
+    useFactory: (site, email, config) =>
+      new SendSiteNewsletterCampaignUseCase(site, email, config),
     inject: [SITE_REPOSITORY_PORT, EMAIL_SENDER_PORT, APP_CONFIG],
   },
   {
@@ -7850,7 +8926,8 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: UploadSitePartnerLogoUseCase,
-    useFactory: (site, assets) => new UploadSitePartnerLogoUseCase(site, assets),
+    useFactory: (site, assets) =>
+      new UploadSitePartnerLogoUseCase(site, assets),
     inject: [SITE_REPOSITORY_PORT, SITE_ASSET_STORAGE_PORT],
   },
   {

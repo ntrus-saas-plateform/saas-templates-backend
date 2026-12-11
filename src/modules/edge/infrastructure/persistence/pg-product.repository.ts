@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
 import type {
@@ -91,16 +90,18 @@ export class PgProductRepository implements ProductRepositoryPort {
   }
 
   async create(params: CreateProductParams): Promise<EdgeProduct> {
-    const id = randomUUID();
     const result = await this.pool.query<Row>(
       `INSERT INTO edge_products (
-         id, code, slug, name, short_description, description, vertical_id, product_type,
+         code, slug, name, short_description, description, vertical_id, product_type,
          lifecycle_status, technical_status, commercial_availability, icon_ref, metadata,
          created_by, updated_by
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'DRAFT',$9,$10,$11,$12::jsonb,$13,$13)
+       )
+       VALUES (
+         $1, $2, $3, $4, $5, $6, $7,
+         'DRAFT', $8, $9, $10, $11::jsonb, $12, $12
+       )
        RETURNING *`,
       [
-        id,
         params.code,
         params.slug,
         params.name,

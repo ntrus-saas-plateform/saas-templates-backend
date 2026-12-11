@@ -1,5 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
+import {
+  DomainError,
+  ErrorCode,
+} from '../../../../core/domain/errors/domain-error.js';
 import {
   isAdministratorAccessible,
   type PlatformAdministrator,
@@ -8,7 +11,10 @@ import {
   isMembershipActive,
   type VerticalMembership,
 } from '../membership/vertical-membership.entity.js';
-import { isVerticalOperational, type Vertical } from '../vertical/vertical.entity.js';
+import {
+  isVerticalOperational,
+  type Vertical,
+} from '../vertical/vertical.entity.js';
 
 export enum WorkspaceSessionStatus {
   ACTIVE = 'ACTIVE',
@@ -27,10 +33,17 @@ export interface WorkspaceSession {
   readonly lastRenewedAt: Date | null;
   readonly revokedAt: Date | null;
   readonly revocationReason: string | null;
+  readonly ipAddress?: string | null;
+  readonly userAgent?: string | null;
+  readonly deviceName?: string | null;
+  readonly lastSeenAt?: Date | null;
   readonly createdAt: Date;
 }
 
-export function generateWorkspaceSessionToken(): { token: string; tokenHash: string } {
+export function generateWorkspaceSessionToken(): {
+  token: string;
+  tokenHash: string;
+} {
   const token = randomBytes(32).toString('hex');
   return { token, tokenHash: hashWorkspaceSessionToken(token) };
 }
@@ -39,7 +52,10 @@ export function hashWorkspaceSessionToken(token: string): string {
   return createHash('sha256').update(token.trim()).digest('hex');
 }
 
-export function isWorkspaceSessionActive(session: WorkspaceSession, now = new Date()): boolean {
+export function isWorkspaceSessionActive(
+  session: WorkspaceSession,
+  now = new Date(),
+): boolean {
   if (session.status !== WorkspaceSessionStatus.ACTIVE) return false;
   if (session.revokedAt) return false;
   return session.expiresAt > now;
@@ -54,14 +70,18 @@ export function assertWorkspaceSessionValid(input: {
 }): void {
   const now = input.now ?? new Date();
   if (!isWorkspaceSessionActive(input.session, now)) {
-    throw new DomainError(ErrorCode.UNAUTHORIZED, 'Workspace session is not active', [
-      { sessionId: input.session.id, status: input.session.status },
-    ]);
+    throw new DomainError(
+      ErrorCode.UNAUTHORIZED,
+      'Workspace session is not active',
+      [{ sessionId: input.session.id, status: input.session.status }],
+    );
   }
   if (!isAdministratorAccessible(input.administrator.status)) {
-    throw new DomainError(ErrorCode.UNAUTHORIZED, 'Administrator is not active', [
-      { administratorId: input.administrator.id },
-    ]);
+    throw new DomainError(
+      ErrorCode.UNAUTHORIZED,
+      'Administrator is not active',
+      [{ administratorId: input.administrator.id }],
+    );
   }
   if (!isMembershipActive(input.membership.status)) {
     throw new DomainError(ErrorCode.FORBIDDEN, 'Membership is not active', [
@@ -74,7 +94,10 @@ export function assertWorkspaceSessionValid(input: {
     ]);
   }
   if (input.session.administratorId !== input.administrator.id) {
-    throw new DomainError(ErrorCode.FORBIDDEN, 'Session administrator mismatch');
+    throw new DomainError(
+      ErrorCode.FORBIDDEN,
+      'Session administrator mismatch',
+    );
   }
   if (input.session.membershipId !== input.membership.id) {
     throw new DomainError(ErrorCode.FORBIDDEN, 'Session membership mismatch');
@@ -83,7 +106,10 @@ export function assertWorkspaceSessionValid(input: {
     throw new DomainError(ErrorCode.FORBIDDEN, 'Session vertical mismatch');
   }
   if (input.membership.administratorId !== input.administrator.id) {
-    throw new DomainError(ErrorCode.FORBIDDEN, 'Membership administrator mismatch');
+    throw new DomainError(
+      ErrorCode.FORBIDDEN,
+      'Membership administrator mismatch',
+    );
   }
   if (input.membership.verticalId !== input.vertical.id) {
     throw new DomainError(ErrorCode.FORBIDDEN, 'Membership vertical mismatch');

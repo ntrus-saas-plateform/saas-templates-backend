@@ -12,6 +12,7 @@
  */
 import pg from 'pg';
 import { loadEnvFile } from './load-env.js';
+import { controlPlanePool } from './control-plane-pg.js';
 import {
   SYNTIX_ADDONS,
   SYNTIX_CAPABILITIES,
@@ -30,19 +31,6 @@ import {
 } from '../src/modules/edge/domain/commercial/syntix-pharma-catalog.seed.js';
 
 loadEnvFile();
-
-function controlPool(): pg.Pool {
-  if (process.env.DATABASE_URL?.trim()) {
-    return new pg.Pool({ connectionString: process.env.DATABASE_URL.trim() });
-  }
-  return new pg.Pool({
-    host: process.env.CONTROL_PLANE_DB_HOST ?? '127.0.0.1',
-    port: Number(process.env.CONTROL_PLANE_DB_PORT ?? 5432),
-    database: process.env.CONTROL_PLANE_DB_NAME ?? 'platform_control',
-    user: process.env.CONTROL_PLANE_DB_USER ?? 'postgres',
-    password: process.env.CONTROL_PLANE_DB_PASSWORD ?? 'postgres',
-  });
-}
 
 async function upsertCapability(
   client: pg.PoolClient,
@@ -127,7 +115,7 @@ async function linkPlanCaps(
 }
 
 async function main(): Promise<void> {
-  const pool = controlPool();
+  const pool = controlPlanePool();
   const client = await pool.connect();
   try {
     await client.query('BEGIN');

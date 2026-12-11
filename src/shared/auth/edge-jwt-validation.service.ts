@@ -6,6 +6,7 @@ import type { EnvironmentConfig } from '../configuration/environment.schema.js';
 export interface EdgeAuthenticatedUser {
   subjectId: string;
   email: string | null;
+  emailVerified: boolean;
   username: string | null;
   roles: readonly string[];
   clientId: string | null;
@@ -20,6 +21,7 @@ export interface EdgeAuthenticatedUser {
 interface EdgeJwtClaims extends JWTPayload {
   sub: string;
   email?: string;
+  email_verified?: boolean;
   preferred_username?: string;
   realm_access?: { roles?: string[] };
   resource_access?: Record<string, { roles?: string[] }>;
@@ -64,6 +66,7 @@ export class EdgeJwtValidationService {
     return {
       subjectId: claims.sub,
       email: typeof claims.email === 'string' && claims.email.includes('@') ? claims.email : null,
+      emailVerified: claims.email_verified === true,
       username: claims.preferred_username ?? null,
       roles: this.extractRoles(claims),
       clientId: claims.azp ?? null,

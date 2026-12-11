@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Param,
   ParseUUIDPipe,
@@ -113,6 +114,12 @@ export class EdgeVerticalsController {
       description?: string | null;
       iconRef?: string | null;
       visualIdentityRef?: string | null;
+      imageRef?: string | null;
+      themeColors?: { primary?: string; secondary?: string; accent?: string };
+      translations?: Record<
+        string,
+        { displayName?: string; description?: string | null }
+      >;
       keycloakOrganizationId?: string | null;
     },
   ) {
@@ -136,6 +143,12 @@ export class EdgeVerticalsController {
       description?: string | null;
       iconRef?: string | null;
       visualIdentityRef?: string | null;
+      imageRef?: string | null;
+      themeColors?: { primary?: string; secondary?: string; accent?: string };
+      translations?: Record<
+        string,
+        { displayName?: string; description?: string | null }
+      >;
       keycloakOrganizationId?: string | null;
     },
   ) {
@@ -297,6 +310,7 @@ export class EdgeVerticalsController {
   @UseGuards(EdgeWorkspaceGuard)
   @ApiOperation({ summary: 'Get active/draft workspace configuration' })
   async configuration(@Param('id', ParseUUIDPipe) id: string) {
+    this.assertSessionVertical(id, { requireSession: true });
     return { data: await this.getConfig.execute(id) };
   }
 
@@ -308,6 +322,7 @@ export class EdgeVerticalsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: { config: Record<string, unknown>; changeReason?: string },
   ) {
+    this.assertSessionVertical(id, { requireSession: true });
     const ctx = this.edgeContext.getOrThrow();
     return {
       data: await this.updateDraft.execute({
@@ -324,6 +339,7 @@ export class EdgeVerticalsController {
   @RequireEdgeWorkspace()
   @UseGuards(EdgeWorkspaceGuard)
   async validateConfiguration(@Param('id', ParseUUIDPipe) id: string) {
+    this.assertSessionVertical(id, { requireSession: true });
     const ctx = this.edgeContext.getOrThrow();
     return {
       data: await this.validateConfig.execute({
@@ -338,6 +354,7 @@ export class EdgeVerticalsController {
   @RequireEdgeWorkspace()
   @UseGuards(EdgeWorkspaceGuard)
   async activateConfiguration(@Param('id', ParseUUIDPipe) id: string) {
+    this.assertSessionVertical(id, { requireSession: true });
     const ctx = this.edgeContext.getOrThrow();
     return {
       data: await this.activateConfig.execute({
@@ -350,7 +367,35 @@ export class EdgeVerticalsController {
   @Get(':id/configuration/history')
   @RequireEdgePermissions('workspace:configuration:read')
   async configurationHistory(@Param('id', ParseUUIDPipe) id: string) {
+    this.assertSessionVertical(id, { requireSession: false });
     return { data: await this.configHistory.execute(id) };
+  }
+
+  /**
+   * Workspace-scoped configuration routes must act on the vertical the
+   * workspace session is bound to. Guards merge that vertical's permissions
+   * but never compare them to the `:id` route param, so without this check a
+   * role scoped to vertical A could read or mutate vertical B's configuration.
+   *
+   * `requireSession: false` keeps the Global Console path (no session, global
+   * permissions only) open for read-only history.
+   */
+  private assertSessionVertical(
+    verticalId: string,
+    options: { requireSession: boolean },
+  ): void {
+    const sessionVerticalId = this.edgeContext.get().verticalId;
+    if (!sessionVerticalId) {
+      if (options.requireSession) {
+        throw new ForbiddenException('Edge workspace session is required');
+      }
+      return;
+    }
+    if (sessionVerticalId !== verticalId) {
+      throw new ForbiddenException(
+        'Workspace session is bound to a different vertical',
+      );
+    }
   }
 }
 

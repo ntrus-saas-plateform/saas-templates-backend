@@ -1,5 +1,14 @@
-import { Body, Controller, Get, Headers, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
 import {
   EdgeRoute,
   RequireEdgePermissions,
@@ -18,6 +27,18 @@ import {
   RevokeWorkspaceUseCase,
   SwitchWorkspaceUseCase,
 } from '../../application/workspace/workspace.use-cases.js';
+
+function workspaceSessionActivity(request: Request) {
+  const rawUserAgent = request.headers['user-agent'];
+  const userAgent =
+    typeof rawUserAgent === 'string'
+      ? rawUserAgent.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 1024)
+      : null;
+  return {
+    ipAddress: request.ip?.slice(0, 64) ?? null,
+    userAgent,
+  };
+}
 
 /**
  * Workspace session lifecycle API (list / switch / bootstrap / active / renew / revoke).
@@ -53,22 +74,30 @@ export class EdgeWorkspacesController {
 
   @Post('switch')
   @RequireEdgePermissions('workspace:switch')
-  async switch(@Body() body: { verticalId: string }) {
+  async switch(
+    @Body() body: { verticalId: string },
+    @Req() request: Request,
+  ) {
     const ctx = this.edgeContext.getOrThrow();
     const result = await this.switchWorkspace.execute({
       administratorId: ctx.administratorId!,
       verticalId: body.verticalId,
+      ...workspaceSessionActivity(request),
     });
     return { data: { session: result.session, token: result.token } };
   }
 
   @Post('bootstrap')
   @RequireEdgePermissions('workspace:switch')
-  async bootstrapWorkspace(@Body() body: { verticalId: string }) {
+  async bootstrapWorkspace(
+    @Body() body: { verticalId: string },
+    @Req() request: Request,
+  ) {
     const ctx = this.edgeContext.getOrThrow();
     const result = await this.bootstrap.execute({
       administratorId: ctx.administratorId!,
       verticalId: body.verticalId,
+      ...workspaceSessionActivity(request),
     });
     return { data: { session: result.session, token: result.token } };
   }

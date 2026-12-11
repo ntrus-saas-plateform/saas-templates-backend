@@ -7,10 +7,10 @@
 > BFF : `app/api/edge-auth/**`, `edge-bootstrap`, `edge-backend/[...path]`
 > Client : `lib/api/edge.ts` → `edgeApi.*`
 
-**Pages console :** 59
+**Pages console :** 66
 **Pages acquisition publique :** 6
 **Routes BFF :** 6
-**Méthodes `edgeApi` :** 905
+**Méthodes `edgeApi` :** 975
 
 ## Nav shell (groupes accordion)
 
@@ -36,8 +36,12 @@
 | `/edge/catalog/[productId]` | `app/(edge-console)/edge/catalog/[productId]/page.tsx` |
 | `/edge/catalog/new` | `app/(edge-console)/edge/catalog/new/page.tsx` |
 | `/edge/catalog` | `app/(edge-console)/edge/catalog/page.tsx` |
+| `/edge/classification` | `app/(edge-console)/edge/classification/page.tsx` |
 | `/edge/commercial` | `app/(edge-console)/edge/commercial/page.tsx` |
 | `/edge/commercial/plans/[id]` | `app/(edge-console)/edge/commercial/plans/[id]/page.tsx` |
+| `/edge/customers/[id]` | `app/(edge-console)/edge/customers/[id]/page.tsx` |
+| `/edge/customers` | `app/(edge-console)/edge/customers/page.tsx` |
+| `/edge/design-system` | `app/(edge-console)/edge/design-system/page.tsx` |
 | `/edge/login` | `app/(edge-console)/edge/login/page.tsx` |
 | `/edge/marketing` | `app/(edge-console)/edge/marketing/page.tsx` |
 | `/edge/markets` | `app/(edge-console)/edge/markets/page.tsx` |
@@ -75,6 +79,7 @@
 | `/edge/sales/opportunities/[id]` | `app/(edge-console)/edge/sales/opportunities/[id]/page.tsx` |
 | `/edge/sales` | `app/(edge-console)/edge/sales/page.tsx` |
 | `/edge/security` | `app/(edge-console)/edge/security/page.tsx` |
+| `/edge/site` | `app/(edge-console)/edge/site/page.tsx` |
 | `/edge/subscriptions/[id]` | `app/(edge-console)/edge/subscriptions/[id]/page.tsx` |
 | `/edge/subscriptions` | `app/(edge-console)/edge/subscriptions/page.tsx` |
 | `/edge/tenants/[id]` | `app/(edge-console)/edge/tenants/[id]/page.tsx` |
@@ -82,9 +87,11 @@
 | `/edge/verticals/[id]` | `app/(edge-console)/edge/verticals/[id]/page.tsx` |
 | `/edge/verticals/[id]/products` | `app/(edge-console)/edge/verticals/[id]/products/page.tsx` |
 | `/edge/verticals` | `app/(edge-console)/edge/verticals/page.tsx` |
+| `/edge/work` | `app/(edge-console)/edge/work/page.tsx` |
 | `/edge/workspace/administration` | `app/(edge-console)/edge/workspace/administration/page.tsx` |
 | `/edge/workspace/configuration` | `app/(edge-console)/edge/workspace/configuration/page.tsx` |
 | `/edge/workspace` | `app/(edge-console)/edge/workspace/page.tsx` |
+| `/edge/workspaces/[verticalId]/[[...slug]]` | `app/(edge-console)/edge/workspaces/[verticalId]/[[...slug]]/page.tsx` |
 
 ## Pages acquisition publique
 
@@ -124,6 +131,23 @@
 | `revokeWorkspaceSession` | `POST` | `/api/edge-backend/workspaces/revoke` |
 | `revokeAllWorkspaceSessions` | `POST` | `/api/edge-backend/workspaces/revoke-all` |
 | `listVerticals` | `GET` | `/api/edge-backend/verticals${query ? "?" + query : ""}` |
+| `listIndustrySectors` | `GET` | `/api/edge-backend/industry-classification/sectors` |
+| `createIndustrySector` | `POST` | `/api/edge-backend/industry-classification/sectors` |
+| `updateIndustrySector` | `PATCH` | `/api/edge-backend/industry-classification/sectors/${id}` |
+| `setIndustrySectorStatus` | `PATCH` | `/api/edge-backend/industry-classification/sectors/${id}/status` |
+| `deleteIndustrySector` | `DELETE` | `/api/edge-backend/industry-classification/sectors/${id}` |
+| `listProfileCatalog` | `GET` | `/api/edge-backend/industry-classification/profiles${toQuery(query ?? {})}` |
+| `createCatalogProfile` | `POST` | `/api/edge-backend/industry-classification/profiles` |
+| `updateCatalogProfile` | `PATCH` | `/api/edge-backend/industry-classification/profiles/${id}` |
+| `setBusinessProfileStatus` | `PATCH` | `/api/edge-backend/industry-classification/profiles/${id}/status` |
+| `deleteCatalogProfile` | `DELETE` | `/api/edge-backend/industry-classification/profiles/${id}` |
+| `getVerticalClassification` | `GET` | `/api/edge-backend/industry-classification/verticals/${verticalId}` |
+| `setVerticalClassification` | `PUT` | `/api/edge-backend/industry-classification/verticals/${verticalId}` |
+| `listVerticalClassificationGroups` | `GET` | `/api/edge-backend/industry-classification/groups${toQuery({ by })}` |
+| `listClassifiedVerticals` | `GET` | `/api/edge-backend/industry-classification/groups/${groupId}/verticals${toQuery({ by, page, limit })}` |
+| `listAllClassifiedVerticals` | `GET` | `/api/edge-backend/industry-classification/verticals${toQuery(query)}` |
+| `listVerticalsByProfile` | `GET` | `/api/edge-backend/industry-classification/profiles/${profileId}/verticals${toQuery({ page, limit })}` |
+| `listVerticalsBySector` | `GET` | `/api/edge-backend/industry-classification/sectors/${sectorId}/verticals${toQuery({ page, limit })}` |
 | `getVertical` | `GET` | `/api/edge-backend/verticals/${id}` |
 | `createVertical` | `POST` | `/api/edge-backend/verticals` |
 | `updateVertical` | `PATCH` | `/api/edge-backend/verticals/${id}` |
@@ -137,14 +161,42 @@
 | `archiveVertical` | `POST` | `/api/edge-backend/verticals/${id}/archive` |
 | `listVerticalLifecycleEvents` | `GET` | `/api/edge-backend/verticals/${id}/lifecycle-events?${query}` |
 | `listVerticalHistory` | `GET` | `/api/edge-backend/verticals/${id}/history?${query}` |
-| `listAdministrators` | `GET` | `/api/edge-backend/administrators?${query}` |
+| `listAdministrators` | `GET` | `/api/edge-backend/administrators?${queryString}` |
+| `exportAdministratorDirectory` | `GET` | `/api/edge-backend/administrators/export${toQuery({
+        status: query.status,
+        search: query.search,
+        scope: query.scope,
+        verticalId: query.verticalId,
+        roleCode: query.roleCode,
+        createdFrom: query.createdFrom,
+        createdTo: query.createdTo,
+        lastAccessFrom: query.lastAccessFrom,
+        lastAccessTo: query.lastAccessTo,
+        activityFrom: query.activityFrom,
+        activityTo: query.activityTo,
+        sortBy: query.sortBy,
+        sortDirection: query.sortDirection,
+      })}` |
 | `getAdministrator` | `GET` | `/api/edge-backend/administrators/${id}` |
 | `inviteAdministrator` | `POST` | `/api/edge-backend/administrators/invite` |
+| `listAdministratorInvitations` | `GET` | `/api/edge-backend/administrators/invitations?${toQuery({
+        page: query?.page ?? 1,
+        limit: query?.limit ?? 20,
+        status: query?.status,
+      })}` |
+| `resendAdministratorInvitation` | `POST` | `/api/edge-backend/administrators/invitations/${id}/resend` |
+| `revokeAdministratorInvitation` | `POST` | `/api/edge-backend/administrators/invitations/${id}/revoke` |
 | `updateAdministrator` | `PATCH` | `/api/edge-backend/administrators/${id}` |
 | `suspendAdministrator` | `POST` | `/api/edge-backend/administrators/${id}/suspend` |
 | `reinstateAdministrator` | `POST` | `/api/edge-backend/administrators/${id}/reinstate` |
 | `deactivateAdministrator` | `POST` | `/api/edge-backend/administrators/${id}/deactivate` |
 | `listAdministratorMemberships` | `GET` | `/api/edge-backend/administrators/${id}/memberships` |
+| `inviteAdministratorToVertical` | `POST` | `/api/edge-backend/verticals/${verticalId}/memberships/invite` |
+| `activateAdministratorMembership` | `POST` | `/api/edge-backend/memberships/${membershipId}/activate` |
+| `suspendAdministratorMembership` | `POST` | `/api/edge-backend/memberships/${membershipId}/suspend` |
+| `reinstateAdministratorMembership` | `POST` | `/api/edge-backend/memberships/${membershipId}/reinstate` |
+| `revokeAdministratorMembership` | `POST` | `/api/edge-backend/memberships/${membershipId}/revoke` |
+| `listAdministratorRoleAssignments` | `GET` | `/api/edge-backend/administrators/${id}/role-assignments` |
 | `getAdministratorEffectivePermissions` | `GET` | `/api/edge-backend/administrators/${id}/effective-permissions${toQuery({
         verticalId,
       })}` |
@@ -152,9 +204,13 @@
 | `listEdgeRoles` | `GET` | `/api/edge-backend/roles${toQuery({ scope })}` |
 | `createEdgeRole` | `POST` | `/api/edge-backend/roles` |
 | `updateEdgeRole` | `PATCH` | `/api/edge-backend/roles/${id}` |
+| `deleteEdgeRole` | `DELETE` | `/api/edge-backend/roles/${id}` |
 | `listEdgePermissionsCatalog` | `GET` | `/api/edge-backend/permissions` |
 | `assignEdgeRole` | `POST` | `/api/edge-backend/role-assignments` |
 | `revokeEdgeRoleAssignment` | `DELETE` | `/api/edge-backend/role-assignments/${id}` |
+| `listAdministratorGroups` | `GET` | `/api/edge-backend/administrator-groups` |
+| `createAdministratorGroup` | `POST` | `/api/edge-backend/administrator-groups` |
+| `addAdministratorGroupMember` | `POST` | `/api/edge-backend/administrator-groups/${groupId}/members` |
 | `listSecuritySessions` | `GET` | `/api/edge-backend/security/sessions${toQuery({ administratorId })}` |
 | `revokeSecuritySession` | `POST` | `/api/edge-backend/security/sessions/${sessionId}/revoke` |
 | `revokeAllSecuritySessions` | `POST` | `/api/edge-backend/security/sessions/revoke-all` |
@@ -165,7 +221,20 @@
 | `listSecurityDelegations` | `GET` | `/api/edge-backend/security/delegations` |
 | `createSecurityDelegation` | `POST` | `/api/edge-backend/security/delegations` |
 | `revokeSecurityDelegation` | `POST` | `/api/edge-backend/security/delegations/${id}/revoke` |
-| `listAuditEvents` | `GET` | `/api/edge-backend/security/events?${query}` |
+| `getIamDashboard` | `GET` | `/api/edge-backend/iam/dashboard` |
+| `listIamPrivilegedRequests` | `GET` | `/api/edge-backend/iam/privileged-access${toQuery({ status })}` |
+| `createIamPrivilegedRequest` | `POST` | `/api/edge-backend/iam/privileged-access` |
+| `approveIamPrivilegedRequest` | `POST` | `/api/edge-backend/iam/privileged-access/${id}/approve` |
+| `denyIamPrivilegedRequest` | `POST` | `/api/edge-backend/iam/privileged-access/${id}/deny` |
+| `listIamAccessReviews` | `GET` | `/api/edge-backend/iam/access-reviews${toQuery({ status })}` |
+| `createIamAccessReview` | `POST` | `/api/edge-backend/iam/access-reviews` |
+| `decideIamAccessReviewItem` | `POST` | `/api/edge-backend/iam/access-reviews/items/${itemId}/decide` |
+| `listIamServiceIdentities` | `GET` | `/api/edge-backend/iam/service-identities${toQuery({ status })}` |
+| `createIamServiceIdentity` | `POST` | `/api/edge-backend/iam/service-identities` |
+| `addIamServiceCredential` | `POST` | `/api/edge-backend/iam/service-identities/${id}/credentials` |
+| `listIamPolicies` | `GET` | `/api/edge-backend/iam/policies${toQuery({ status })}` |
+| `upsertIamPolicy` | `POST` | `/api/edge-backend/iam/policies` |
+| `listAuditEvents` | `GET` | `/api/edge-backend/security/events?${query}${vertical}${subject}${from}${to}` |
 | `getWorkspaceConfiguration` | `GET` | `/api/edge-backend/verticals/${verticalId}/configuration` |
 | `updateWorkspaceConfigurationDraft` | `PUT` | `/api/edge-backend/verticals/${verticalId}/configuration/draft` |
 | `validateWorkspaceConfiguration` | `POST` | `/api/edge-backend/verticals/${verticalId}/configuration/validate` |
@@ -192,6 +261,7 @@
 | `createProductVersion` | `POST` | `/api/edge-backend/products/${productId}/versions` |
 | `getProductVersion` | `GET` | `/api/edge-backend/products/${productId}/versions/${versionId}` |
 | `updateProductVersion` | `PATCH` | `/api/edge-backend/products/${productId}/versions/${versionId}` |
+| `transitionProductVersion` | `POST` | `/api/edge-backend/products/${productId}/versions/${versionId}/transition` |
 | `publishProductVersion` | `POST` | `/api/edge-backend/products/${productId}/versions/${versionId}/publish` |
 | `listCompatibilities` | `GET` | `/api/edge-backend/products/${productId}/compatibilities` |
 | `upsertCompatibility` | `PUT` | `/api/edge-backend/products/${productId}/compatibilities` |
@@ -206,6 +276,8 @@
 | `listBusinessProfiles` | `GET` | `/api/edge-backend/business-profiles${toQuery({ verticalId })}` |
 | `getBusinessProfile` | `GET` | `/api/edge-backend/business-profiles/${id}` |
 | `createBusinessProfile` | `POST` | `/api/edge-backend/business-profiles` |
+| `updateBusinessProfile` | `PATCH` | `/api/edge-backend/business-profiles/${id}` |
+| `updateBusinessProfileArchitecture` | `PATCH` | `/api/edge-backend/business-profiles/${id}/architecture` |
 | `listOperatingModels` | `GET` | `/api/edge-backend/operating-models${toQuery({ verticalId })}` |
 | `getOperatingModel` | `GET` | `/api/edge-backend/operating-models/${id}` |
 | `createOperatingModel` | `POST` | `/api/edge-backend/operating-models` |
@@ -231,10 +303,13 @@
         verticalId: opts?.verticalId,
       })}` |
 | `createCommercialMarket` | `POST` | `/api/edge-backend/commercial/markets` |
+| `getCommercialMarket` | `GET` | `/api/edge-backend/commercial/markets/${id}` |
+| `transitionCommercialMarketStatus` | `POST` | `/api/edge-backend/commercial/markets/${id}/transition` |
 | `listCommercialIcps` | `GET` | `/api/edge-backend/commercial/icps${toQuery({ productId })}` |
 | `createCommercialIcp` | `POST` | `/api/edge-backend/commercial/icps` |
 | `listSolutionPackages` | `GET` | `/api/edge-backend/commercial/packages${toQuery({ productId })}` |
 | `createSolutionPackage` | `POST` | `/api/edge-backend/commercial/packages` |
+| `updateSolutionPackage` | `PATCH` | `/api/edge-backend/commercial/packages/${id}` |
 | `listCommercialPlans` | `GET` | `/api/edge-backend/commercial/plans${toQuery({ productId })}` |
 | `getCommercialPlan` | `GET` | `/api/edge-backend/commercial/plans/${planId}` |
 | `listPriceBookEntries` | `GET` | `/api/edge-backend/commercial/price-books/${priceBookId}/entries` |
@@ -246,6 +321,7 @@
 | `listPriceBooks` | `GET` | `/api/edge-backend/commercial/price-books${toQuery({ productId })}` |
 | `createPriceBook` | `POST` | `/api/edge-backend/commercial/price-books` |
 | `listPricingUnits` | `GET` | `/api/edge-backend/commercial/pricing-units` |
+| `createPricingUnit` | `POST` | `/api/edge-backend/commercial/pricing-units` |
 | `previewCommercialPrice` | `POST` | `/api/edge-backend/commercial/pricing/preview` |
 | `runCommercialOfferWizard` | `POST` | `/api/edge-backend/commercial/offers/wizard` |
 | `listGeographicPricingRules` | `GET` | `/api/edge-backend/commercial/pricing/geographic-rules${toQuery({ country })}` |
@@ -275,12 +351,15 @@
       })}` |
 | `createEnterpriseTemplate` | `POST` | `/api/edge-backend/commercial/enterprise-templates` |
 | `listPersonas` | `GET` | `/api/edge-backend/commercial/personas${toQuery({ productId })}` |
+| `createCommercialPersona` | `POST` | `/api/edge-backend/commercial/personas` |
 | `listValuePropositions` | `GET` | `/api/edge-backend/commercial/value-propositions${toQuery({
         productId,
       })}` |
+| `createValueProposition` | `POST` | `/api/edge-backend/commercial/value-propositions` |
 | `listEligibilityPolicies` | `GET` | `/api/edge-backend/commercial/eligibility-policies${toQuery({
         productId,
       })}` |
+| `createEligibilityPolicy` | `POST` | `/api/edge-backend/commercial/eligibility-policies` |
 | `listCommercialDiscountPolicies` | `GET` | `/api/edge-backend/commercial/discount-policies${toQuery({ productId })}` |
 | `createCommercialDiscountPolicy` | `POST` | `/api/edge-backend/commercial/discount-policies` |
 | `listCommercialPricingModels` | `GET` | `/api/edge-backend/commercial/pricing-models${toQuery({ productId })}` |
@@ -291,6 +370,7 @@
 | `createBuyingCommittee` | `POST` | `/api/edge-backend/commercial/buying-committees` |
 | `listDecisionJourneys` | `GET` | `/api/edge-backend/commercial/decision-journeys${toQuery({ productId })}` |
 | `createDecisionJourney` | `POST` | `/api/edge-backend/commercial/decision-journeys` |
+| `updateCommercialAddon` | `PATCH` | `/api/edge-backend/commercial/addons/${id}` |
 | `publishSolutionPackage` | `POST` | `/api/edge-backend/commercial/packages/${packageId}/publish` |
 | `publishPriceBook` | `POST` | `/api/edge-backend/commercial/price-books/${priceBookId}/publish` |
 | `publishCommercialAddon` | `POST` | `/api/edge-backend/commercial/addons/${addonId}/publish` |
@@ -302,6 +382,19 @@
 | `addCommercialAddonCapability` | `POST` | `/api/edge-backend/commercial/addons/${addonId}/capabilities` |
 | `listCommercialMarketAssessments` | `GET` | `/api/edge-backend/commercial/markets/${marketId}/assessments` |
 | `createCommercialMarketAssessment` | `POST` | `/api/edge-backend/commercial/markets/${marketId}/assessments` |
+| `listProductMarketTargets` | `GET` | `/api/edge-backend/product-market/targets${toQuery({
+        productId: opts?.productId,
+        marketId: opts?.marketId,
+        limit: opts?.limit ?? 50,
+      })}` |
+| `upsertProductMarketTarget` | `POST` | `/api/edge-backend/product-market/targets` |
+| `listProductMarketReadiness` | `GET` | `/api/edge-backend/product-market/readiness${toQuery({
+        productId: opts?.productId,
+        marketId: opts?.marketId,
+        limit: opts?.limit ?? 50,
+      })}` |
+| `evaluateProductMarketReadiness` | `POST` | `/api/edge-backend/product-market/readiness/evaluate` |
+| `transitionProductMarketReadiness` | `POST` | `/api/edge-backend/product-market/readiness/${id}/transition` |
 | `addCommercialResearchSource` | `POST` | `/api/edge-backend/commercial/research-projects/${projectId}/sources` |
 | `completeCommercialResearchProject` | `POST` | `/api/edge-backend/commercial/research-projects/${projectId}/complete` |
 | `scoreCommercialSegmentIntelligence` | `POST` | `/api/edge-backend/commercial/segment-intelligence/${segmentId}/score` |
@@ -312,24 +405,32 @@
         verticalId: opts?.verticalId,
       })}` |
 | `createMarketingStrategy` | `POST` | `/api/edge-backend/marketing/strategies` |
-| `listMarketingAudiences` | `GET` | `/api/edge-backend/marketing/audiences${toQuery({ productId })}` |
+| `listMarketingAudiences` | `GET` | `/api/edge-backend/marketing/audiences${toQuery({
+        productId: opts?.productId,
+        verticalId: opts?.verticalId,
+      })}` |
 | `createMarketingAudience` | `POST` | `/api/edge-backend/marketing/audiences` |
 | `listMarketingCampaigns` | `GET` | `/api/edge-backend/marketing/campaigns${toQuery({
         productId: opts?.productId,
         status: opts?.status,
+        verticalId: opts?.verticalId,
       })}` |
 | `getMarketingCampaign` | `GET` | `/api/edge-backend/marketing/campaigns/${id}` |
 | `createMarketingCampaign` | `POST` | `/api/edge-backend/marketing/campaigns` |
 | `transitionMarketingCampaign` | `POST` | `/api/edge-backend/marketing/campaigns/${id}/transition` |
 | `approveMarketingCampaign` | `POST` | `/api/edge-backend/marketing/campaigns/${id}/approvals` |
 | `publishMarketingCampaign` | `POST` | `/api/edge-backend/marketing/campaigns/${id}/publish` |
-| `listMarketingForms` | `GET` | `/api/edge-backend/marketing/forms${toQuery({ productId })}` |
+| `listMarketingForms` | `GET` | `/api/edge-backend/marketing/forms${toQuery({
+        productId: opts?.productId,
+        verticalId: opts?.verticalId,
+      })}` |
 | `createMarketingForm` | `POST` | `/api/edge-backend/marketing/forms` |
 | `publishMarketingForm` | `POST` | `/api/edge-backend/marketing/forms/${id}/publish` |
 | `submitMarketingFormPublic` | `POST` | `/api/edge-backend/marketing/forms/public/${slug}/submissions` |
 | `listMarketingLeads` | `GET` | `/api/edge-backend/marketing/leads${toQuery({
         status: opts?.status,
         productId: opts?.productId,
+        verticalId: opts?.verticalId,
       })}` |
 | `getMarketingLead` | `GET` | `/api/edge-backend/marketing/leads/${id}` |
 | `withdrawMarketingLeadConsent` | `PATCH` | `/api/edge-backend/marketing/leads/${id}/consents/withdraw` |
@@ -359,36 +460,52 @@
               : "false",
       })}` |
 | `createMarketingSuppression` | `POST` | `/api/edge-backend/marketing/suppressions` |
-| `listMarketingJourneys` | `GET` | `/api/edge-backend/marketing/journeys` |
+| `listMarketingJourneys` | `GET` | `/api/edge-backend/marketing/journeys${toQuery({
+        verticalId: opts?.verticalId,
+      })}` |
 | `createMarketingJourney` | `POST` | `/api/edge-backend/marketing/journeys` |
 | `activateMarketingJourney` | `POST` | `/api/edge-backend/marketing/journeys/${id}/activate` |
 | `startMarketingJourneyExecution` | `POST` | `/api/edge-backend/marketing/journeys/${id}/executions` |
 | `listMarketingAttributionModels` | `GET` | `/api/edge-backend/marketing/attribution/models` |
 | `calculateMarketingAttribution` | `POST` | `/api/edge-backend/marketing/attribution/calculate` |
 | `ingestMarketingDeliveryReceipt` | `POST` | `/api/edge-backend/marketing/deliveries/receipts` |
-| `listMarketingAnalyticsSnapshots` | `GET` | `/api/edge-backend/marketing/analytics/snapshots${toQuery({ scopeType })}` |
-| `getMarketingAnalyticsSummary` | `GET` | `/api/edge-backend/marketing/analytics/summary${toQuery({ scopeType })}` |
+| `listMarketingAnalyticsSnapshots` | `GET` | `/api/edge-backend/marketing/analytics/snapshots${toQuery({
+        scopeType: params?.scopeType,
+        verticalId: params?.verticalId,
+      })}` |
+| `getMarketingAnalyticsSummary` | `GET` | `/api/edge-backend/marketing/analytics/summary${toQuery({
+        scopeType: params?.scopeType,
+        verticalId: params?.verticalId,
+      })}` |
 | `createMarketingAnalyticsSnapshot` | `POST` | `/api/edge-backend/marketing/analytics/snapshots` |
 | `resumeMarketingJourneyWaits` | `POST` | `/api/edge-backend/marketing/journeys/waits/resume` |
 | `assignMarketingLead` | `POST` | `/api/edge-backend/marketing/leads/${id}/assign` |
 | `mergeMarketingLeads` | `POST` | `/api/edge-backend/marketing/leads/merge` |
-| `getSalesOverview` | `GET` | `/api/edge-backend/sales/overview` |
+| `getSalesOverview` | `GET` | `/api/edge-backend/sales/overview${toQuery({ verticalId: params?.verticalId })}` |
 | `listSalesAccounts` | `GET` | `/api/edge-backend/sales/accounts${toQuery({
         status: opts?.status,
         q: opts?.q,
+        ownerAdministratorId: opts?.ownerAdministratorId,
+        unassignedOnly: opts?.unassignedOnly ? "true" : undefined,
+        verticalId: opts?.verticalId,
         limit: opts?.limit,
         offset: opts?.offset,
       })}` |
 | `createSalesAccount` | `POST` | `/api/edge-backend/sales/accounts` |
 | `getSalesAccount` | `GET` | `/api/edge-backend/sales/accounts/${id}` |
-| `getSalesAccountTimeline` | `GET` | `/api/edge-backend/sales/accounts/${id}/timeline` |
+| `updateSalesAccount` | `PUT` | `/api/edge-backend/sales/accounts/${id}` |
+| `getSalesAccountTimeline` | `GET` | `/api/edge-backend/sales/accounts/${id}/timeline${toQuery({
+        limit: opts?.limit,
+      })}` |
 | `listSalesContacts` | `GET` | `/api/edge-backend/sales/contacts${toQuery({
         accountId: opts?.accountId,
         q: opts?.q,
+        verticalId: opts?.verticalId,
       })}` |
 | `createSalesContact` | `POST` | `/api/edge-backend/sales/contacts` |
 | `listSalesLeads` | `GET` | `/api/edge-backend/sales/leads${toQuery({
         status: opts?.status,
+        verticalId: opts?.verticalId,
         limit: opts?.limit,
       })}` |
 | `receiveSalesLead` | `POST` | `/api/edge-backend/sales/leads/receive` |
@@ -411,6 +528,7 @@
 | `listSalesOpportunities` | `GET` | `/api/edge-backend/sales/opportunities${toQuery({
         status: opts?.status,
         accountId: opts?.accountId,
+        verticalId: opts?.verticalId,
         limit: opts?.limit,
       })}` |
 | `createSalesOpportunity` | `POST` | `/api/edge-backend/sales/opportunities` |
@@ -426,6 +544,7 @@
 | `listSalesQuotes` | `GET` | `/api/edge-backend/sales/quotes${toQuery({
         opportunityId: opts?.opportunityId,
         status: opts?.status,
+        verticalId: opts?.verticalId,
       })}` |
 | `createSalesQuote` | `POST` | `/api/edge-backend/sales/quotes` |
 | `transitionSalesQuote` | `POST` | `/api/edge-backend/sales/quotes/${id}/transition` |
@@ -437,17 +556,24 @@
 | `listSalesContracts` | `GET` | `/api/edge-backend/sales/contracts${toQuery({
         opportunityId: opts?.opportunityId,
         status: opts?.status,
+        verticalId: opts?.verticalId,
       })}` |
 | `createSalesContract` | `POST` | `/api/edge-backend/sales/contracts` |
 | `transitionSalesContract` | `POST` | `/api/edge-backend/sales/contracts/${id}/transition` |
-| `listSalesOrders` | `GET` | `/api/edge-backend/sales/orders${toQuery({ status: opts?.status })}` |
+| `listSalesOrders` | `GET` | `/api/edge-backend/sales/orders${toQuery({
+        status: opts?.status,
+        verticalId: opts?.verticalId,
+      })}` |
 | `createSalesOrder` | `POST` | `/api/edge-backend/sales/orders` |
 | `requestSalesHandoff` | `POST` | `/api/edge-backend/sales/orders/${orderId}/handoff` |
 | `getSalesForecast` | `GET` | `/api/edge-backend/sales/forecast${toQuery({
         model: opts?.model,
         productId: opts?.productId,
+        verticalId: opts?.verticalId,
       })}` |
-| `getSalesPerformance` | `GET` | `/api/edge-backend/sales/analytics/performance` |
+| `getSalesPerformance` | `GET` | `/api/edge-backend/sales/analytics/performance${toQuery({
+        verticalId: params?.verticalId,
+      })}` |
 | `listSalesProposals` | `GET` | `/api/edge-backend/sales/proposals${toQuery({ opportunityId })}` |
 | `createSalesProposal` | `POST` | `/api/edge-backend/sales/proposals` |
 | `issueSalesProposal` | `POST` | `/api/edge-backend/sales/proposals/${id}/issue` |
@@ -460,6 +586,10 @@
 | `listSalesVisibilityGrants` | `GET` | `/api/edge-backend/sales/visibility/grants${toQuery({
         subjectType,
         subjectId,
+        verticalId,
+      })}` |
+| `listAllSalesVisibilityGrants` | `GET` | `/api/edge-backend/sales/visibility/grants${toQuery({
+        verticalId: opts?.verticalId,
       })}` |
 | `assertSalesVisibility` | `POST` | `/api/edge-backend/sales/visibility/assert` |
 | `listSalesHandoffs` | `GET` | `/api/edge-backend/sales/handoffs${toQuery({ status: opts?.status })}` |
@@ -469,20 +599,34 @@
         q: opts.q,
         visibilityMode: opts.visibilityMode,
         limit: opts.limit,
+        verticalId: opts.verticalId,
       })}` |
 | `getSalesAccountHierarchy` | `GET` | `/api/edge-backend/sales/accounts/${id}/hierarchy` |
-| `listSalesQuestionnaires` | `GET` | `/api/edge-backend/sales/questionnaires` |
+| `listSalesQuestionnaires` | `GET` | `/api/edge-backend/sales/questionnaires${toQuery({
+        verticalId: opts?.verticalId,
+      })}` |
 | `createSalesQuestionnaire` | `POST` | `/api/edge-backend/sales/questionnaires` |
 | `listSalesSavedViews` | `GET` | `/api/edge-backend/sales/views${toQuery({ entityType })}` |
 | `createSalesSavedView` | `POST` | `/api/edge-backend/sales/views` |
+| `deleteSalesSavedView` | `DELETE` | `/api/edge-backend/sales/views/${id}` |
 | `exportSalesEntities` | `POST` | `/api/edge-backend/sales/exports` |
+| `listSalesExportJobs` | `GET` | `/api/edge-backend/sales/exports${toQuery({
+        verticalId: opts?.verticalId,
+      })}` |
 | `generateSalesProposalDocument` | `POST` | `/api/edge-backend/sales/proposals/${id}/document` |
 | `listSalesApprovals` | `GET` | `/api/edge-backend/sales/approvals${toQuery({
         status: opts?.status,
         subjectType: opts?.subjectType,
+        verticalId: opts?.verticalId,
       })}` |
 | `decideSalesApproval` | `POST` | `/api/edge-backend/sales/approvals/${id}/decision` |
 | `persistSalesForecastSnapshot` | `POST` | `/api/edge-backend/sales/forecast/snapshots` |
+| `listSalesForecastSnapshots` | `GET` | `/api/edge-backend/sales/forecast/snapshots${toQuery({
+        periodType: opts?.periodType,
+        periodKey: opts?.periodKey,
+        model: opts?.model,
+        verticalId: opts?.verticalId,
+      })}` |
 | `addSalesAccountRelationship` | `POST` | `/api/edge-backend/sales/accounts/${accountId}/relationships` |
 | `findSalesAccountDuplicates` | `POST` | `/api/edge-backend/sales/accounts/duplicates` |
 | `mergeSalesAccounts` | `POST` | `/api/edge-backend/sales/accounts/merge` |
@@ -507,9 +651,8 @@
 | `getSalesQuote` | `GET` | `/api/edge-backend/sales/quotes/${id}` |
 | `createSalesQuoteRevision` | `POST` | `/api/edge-backend/sales/quotes/${quoteId}/revisions` |
 | `addSalesTeamMember` | `POST` | `/api/edge-backend/sales/teams/${teamId}/members` |
-| `deleteSalesSavedView` | `DELETE` | `/api/edge-backend/sales/views/${id}` |
-| `getSubscriptionOverview` | `GET` | `/api/edge-backend/subscriptions/overview` |
-| `getSubscriptionAnalytics` | `GET` | `/api/edge-backend/subscriptions/analytics` |
+| `getSubscriptionOverview` | `GET` | `/api/edge-backend/subscriptions/overview${toQuery({ verticalId: params?.verticalId })}` |
+| `getSubscriptionAnalytics` | `GET` | `/api/edge-backend/subscriptions/analytics${toQuery({ verticalId: params?.verticalId })}` |
 | `listSubscriptions` | `GET` | `/api/edge-backend/subscriptions${toQuery({
         accountId: opts?.accountId,
         productId: opts?.productId,
@@ -546,6 +689,7 @@
         accountId: opts?.accountId,
         subscriptionId: opts?.subscriptionId,
         status: opts?.status,
+        verticalId: opts?.verticalId,
       })}` |
 | `startSubscriptionTrial` | `POST` | `/api/edge-backend/subscriptions/trials` |
 | `convertSubscriptionTrial` | `POST` | `/api/edge-backend/subscriptions/trials/${trialId}/convert` |
@@ -575,10 +719,18 @@
 | `patchSubscription` | `PATCH` | `/api/edge-backend/subscriptions/${id}` |
 | `getSubscriptionPolicies` | `GET` | `/api/edge-backend/subscriptions/policies` |
 | `putSubscriptionPolicy` | `PUT` | `/api/edge-backend/subscriptions/policies/${code}` |
-| `listSubscriptionApprovals` | `GET` | `/api/edge-backend/subscriptions/approvals${toQuery({ limit })}` |
-| `getBillingOverview` | `GET` | `/api/edge-backend/billing/overview` |
-| `getBillingAnalytics` | `GET` | `/api/edge-backend/billing/analytics` |
-| `listBillingAccounts` | `GET` | `/api/edge-backend/billing/accounts` |
+| `listSubscriptionApprovals` | `GET` | `/api/edge-backend/subscriptions/approvals${toQuery({
+        limit: typeof opts === "number" ? opts : opts?.limit,
+        verticalId: typeof opts === "number" ? undefined : opts?.verticalId,
+      })}` |
+| `getBillingOverview` | `GET` | `/api/edge-backend/billing/overview${toQuery({ verticalId: params?.verticalId })}` |
+| `getBillingAnalytics` | `GET` | `/api/edge-backend/billing/analytics${toQuery({
+        currency: params?.currency,
+        verticalId: params?.verticalId,
+      })}` |
+| `listBillingAccounts` | `GET` | `/api/edge-backend/billing/accounts${toQuery({
+        verticalId: params?.verticalId,
+      })}` |
 | `getBillingAccount` | `GET` | `/api/edge-backend/billing/accounts/${id}` |
 | `createBillingAccount` | `POST` | `/api/edge-backend/billing/accounts` |
 | `createDraftInvoiceFromSubscription` | `POST` | `/api/edge-backend/billing/invoices/draft-from-subscription` |
@@ -603,11 +755,13 @@
 | `listBillingPayments` | `GET` | `/api/edge-backend/billing/payments${toQuery({
         billingAccountId: params?.billingAccountId,
         status: params?.status,
+        verticalId: params?.verticalId,
         limit: params?.limit,
       })}` |
 | `listCollectionCases` | `GET` | `/api/edge-backend/billing/collections${toQuery({
         billingAccountId: params?.billingAccountId,
         status: params?.status,
+        verticalId: params?.verticalId,
       })}` |
 | `openCollectionCase` | `POST` | `/api/edge-backend/billing/collections` |
 | `escalateCollectionCase` | `POST` | `/api/edge-backend/billing/collections/${id}/escalate` |
@@ -619,6 +773,7 @@
         currency: params?.currency,
         periodStart: params?.periodStart,
         periodEnd: params?.periodEnd,
+        verticalId: params?.verticalId,
       })}` |
 | `configureBillingCadence` | `POST` | `/api/edge-backend/billing/cadence` |
 | `listGeoPaymentMethods` | `GET` | `/api/edge-backend/billing/geo-payment-methods${toQuery({
@@ -635,6 +790,7 @@
 | `listBillingCreditNotes` | `GET` | `/api/edge-backend/billing/credit-notes${toQuery({
         billingAccountId: params?.billingAccountId,
         invoiceId: params?.invoiceId,
+        verticalId: params?.verticalId,
       })}` |
 | `runBillingReconciliation` | `POST` | `/api/edge-backend/billing/reconciliation/runs` |
 | `listBillingReconciliationRuns` | `GET` | `/api/edge-backend/billing/reconciliation/runs` |
@@ -650,7 +806,11 @@
 | `convertBillingFx` | `POST` | `/api/edge-backend/billing/fx/convert` |
 | `ingestProviderTransaction` | `POST` | `/api/edge-backend/billing/provider-transactions` |
 | `listBillingSettlements` | `GET` | `/api/edge-backend/billing/settlements` |
-| `listBillingDisputes` | `GET` | `/api/edge-backend/billing/disputes` |
+| `listBillingDisputes` | `GET` | `/api/edge-backend/billing/disputes${toQuery({
+        billingAccountId: params?.billingAccountId,
+        status: params?.status,
+        verticalId: params?.verticalId,
+      })}` |
 | `getBillingPortal` | `GET` | `/api/edge-backend/billing/portal/${billingAccountId}` |
 | `processDueBillingSchedules` | `POST` | `/api/edge-backend/billing/schedules/process-due` |
 | `generateBillingExport` | `POST` | `/api/edge-backend/billing/exports` |
@@ -672,7 +832,9 @@
 | `createBillingDispute` | `POST` | `/api/edge-backend/billing/disputes` |
 | `upsertBillingAccountParty` | `POST` | `/api/edge-backend/billing/accounts/${accountId}/parties` |
 | `listRevenuePolicies` | `GET` | `/api/edge-backend/billing/revenue-policies` |
-| `getProvisioningRequestStats` | `GET` | `/api/edge-backend/provisioning-requests/stats` |
+| `getProvisioningRequestStats` | `GET` | `/api/edge-backend/provisioning-requests/stats${toQuery({
+        verticalId: params?.verticalId,
+      })}` |
 | `listProvisioningRequests` | `GET` | `/api/edge-backend/provisioning-requests${toQuery({
         status: opts?.status,
         accountId: opts?.accountId,
@@ -837,6 +999,9 @@
         offset: opts?.offset,
         status: opts?.status,
         q: opts?.q,
+        verticalId: opts?.verticalId,
+        productId: opts?.productId,
+        createdAfter: opts?.createdAfter,
       })}` |
 | `getWorkflowInstance` | `GET` | `/api/edge-backend/workflows/${id}` |
 | `createWorkflowInstance` | `POST` | `/api/edge-backend/workflows` |
@@ -862,6 +1027,11 @@
         status: opts?.status,
         q: opts?.q,
         workflowId: opts?.workflowId,
+        verticalId: opts?.verticalId,
+        assignee: opts?.assignee,
+        unassignedOnly: opts?.unassignedOnly ? "true" : undefined,
+        createdAfter: opts?.createdAfter,
+        dueBefore: opts?.dueBefore,
       })}` |
 | `getWorkflowTask` | `GET` | `/api/edge-backend/workflow-tasks/${id}` |
 | `assignWorkflowTask` | `POST` | `/api/edge-backend/workflow-tasks/${id}/assign` |
@@ -995,9 +1165,11 @@
 | `listKeycloakHistory` | `GET` | `/api/edge-backend/keycloak/topologies/${topologyId}/history${toQuery({
         limit: opts?.limit,
       })}` |
-| `listKeycloakReconciliations` | `GET` | `/api/edge-backend/keycloak/topologies/${topologyId}/reconciliations${toQuery({
-        limit: opts?.limit,
-      })}` |
+| `listKeycloakReconciliations` | `GET` | `/api/edge-backend/keycloak/topologies/${topologyId}/reconciliations${toQuery(
+        {
+          limit: opts?.limit,
+        },
+      )}` |
 | `listConfigurationSchemas` | `GET` | `/api/edge-backend/configuration/schemas${toQuery({
         limit: opts?.limit,
         offset: opts?.offset,
@@ -1059,6 +1231,7 @@
 | `createExperienceApplication` | `POST` | `/api/edge-backend/experience/applications` |
 | `publishExperienceApplication` | `POST` | `/api/edge-backend/experience/applications/${id}/publish` |
 | `getExperienceApplication` | `GET` | `/api/edge-backend/experience/applications/${id}` |
+| `updateExperienceApplication` | `PATCH` | `/api/edge-backend/experience/applications/${id}` |
 | `listTenantExperienceAssignments` | `GET` | `/api/edge-backend/experience/assignments${toQuery({
         tenantId: opts?.tenantId,
         productId: opts?.productId,
@@ -1285,8 +1458,12 @@
       })}` |
 | `getTenant` | `GET` | `/api/edge-backend/tenants/${id}` |
 | `getTenant360` | `GET` | `/api/edge-backend/tenants/${id}/360` |
-| `getTenantPortfolioAnalytics` | `GET` | `/api/edge-backend/tenant-management/analytics/portfolio` |
-| `getTenantsAnalyticsPortfolio` | `GET` | `/api/edge-backend/tenants/analytics/portfolio` |
+| `getTenantPortfolioAnalytics` | `GET` | `/api/edge-backend/tenant-management/analytics/portfolio${toQuery({
+        verticalId: params?.verticalId,
+      })}` |
+| `getTenantsAnalyticsPortfolio` | `GET` | `/api/edge-backend/tenants/analytics/portfolio${toQuery({
+        verticalId: params?.verticalId,
+      })}` |
 | `registerTenant` | `POST` | `/api/edge-backend/tenants` |
 | `syncTenantsFromP7` | `POST` | `/api/edge-backend/tenants/sync-from-p7` |
 | `updateTenantMetadata` | `PATCH` | `/api/edge-backend/tenants/${id}` |
@@ -1309,6 +1486,7 @@
 | `rejectTenantLifecycleRequest` | `POST` | `/api/edge-backend/tenant-management/lifecycle-requests/${id}/reject` |
 | `listTenantExceptions` | `GET` | `/api/edge-backend/tenant-management/exceptions${toQuery({
         tenantRegistryId: opts?.tenantRegistryId,
+        verticalId: opts?.verticalId,
         status: opts?.status,
         limit: opts?.limit,
         offset: opts?.offset,
@@ -1420,12 +1598,18 @@
         dependsOnServiceId: opts.dependsOnServiceId,
         dependencyType: opts.dependencyType,
       })}` |
-| `getOperationsOverview` | `GET` | `/api/edge-backend/operations/overview` |
-| `getOperationsHealth` | `GET` | `/api/edge-backend/operations/health` |
+| `getOperationsOverview` | `GET` | `/api/edge-backend/operations/overview${toQuery({
+        verticalId: opts?.verticalId,
+      })}` |
+| `getOperationsHealth` | `GET` | `/api/edge-backend/operations/health${toQuery({
+        verticalId: opts?.verticalId,
+      })}` |
+| `getRuntimeStatus` | `GET` | `/api/edge-backend/platform/runtime-status` |
 | `recordServiceHealthSnapshot` | `POST` | `/api/edge-backend/operations/health/snapshots` |
 | `listOperationalAlerts` | `GET` | `/api/edge-backend/operations/alerts${toQuery({
         status: opts?.status,
         serviceId: opts?.serviceId,
+        verticalId: opts?.verticalId,
         limit: opts?.limit,
         offset: opts?.offset,
       })}` |
@@ -1435,6 +1619,7 @@
 | `listIncidents` | `GET` | `/api/edge-backend/operations/incidents${toQuery({
         status: opts?.status,
         serviceId: opts?.serviceId,
+        verticalId: opts?.verticalId,
         limit: opts?.limit,
         offset: opts?.offset,
         isMajor: opts?.isMajor === undefined ? undefined : opts.isMajor ? 1 : 0,
@@ -1442,6 +1627,7 @@
 | `listMajorIncidents` | `GET` | `/api/edge-backend/operations/major-incidents${toQuery({
         status: opts?.status,
         serviceId: opts?.serviceId,
+        verticalId: opts?.verticalId,
         limit: opts?.limit,
         offset: opts?.offset,
       })}` |
@@ -1461,6 +1647,7 @@
 | `listChanges` | `GET` | `/api/edge-backend/operations/changes${toQuery({
         status: opts?.status,
         serviceId: opts?.serviceId,
+        verticalId: opts?.verticalId,
         limit: opts?.limit,
         offset: opts?.offset,
       })}` |
@@ -1493,8 +1680,10 @@
 | `listOperationalTasks` | `GET` | `/api/edge-backend/operations/tasks${toQuery({
         status: opts?.status,
         serviceId: opts?.serviceId,
+        verticalId: opts?.verticalId,
         limit: opts?.limit,
         offset: opts?.offset,
+        teamOnly: opts?.teamOnly ? "true" : undefined,
       })}` |
 | `createOperationalTask` | `POST` | `/api/edge-backend/operations/tasks` |
 | `listOnCallRotations` | `GET` | `/api/edge-backend/operations/on-call/rotations${toQuery({
@@ -1519,6 +1708,7 @@
 | `listRecoveryOperations` | `GET` | `/api/edge-backend/operations/recovery${toQuery({
         status: opts?.status,
         serviceId: opts?.serviceId,
+        verticalId: opts?.verticalId,
         limit: opts?.limit,
         offset: opts?.offset,
       })}` |
@@ -1563,6 +1753,7 @@
 | `createOperationalRisk` | `POST` | `/api/edge-backend/operations/risks` |
 | `listOperationalExceptions` | `GET` | `/api/edge-backend/operations/exceptions${toQuery({
         status: opts?.status,
+        verticalId: opts?.verticalId,
         limit: opts?.limit,
         offset: opts?.offset,
       })}` |
@@ -1577,11 +1768,16 @@
 | `requestAutomationExecution` | `POST` | `/api/edge-backend/operations/automation/executions` |
 | `approveAutomationExecution` | `POST` | `/api/edge-backend/operations/automation/executions/${id}/approve` |
 | `executeAutomation` | `POST` | `/api/edge-backend/operations/automation/executions/${id}/execute` |
-| `getOperationsAnalytics` | `GET` | `/api/edge-backend/operations/analytics` |
-| `getAcquisitionOverview` | `GET` | `/api/edge-backend/acquisition/overview` |
+| `getOperationsAnalytics` | `GET` | `/api/edge-backend/operations/analytics${toQuery({
+        verticalId: opts?.verticalId,
+      })}` |
+| `getAcquisitionOverview` | `GET` | `/api/edge-backend/acquisition/overview${toQuery({
+        verticalId: params?.verticalId,
+      })}` |
 | `listAcquisitionProducts` | `GET` | `/api/edge-backend/acquisition/products${toQuery({
         status: params?.status,
         productId: params?.productId,
+        verticalId: params?.verticalId,
         limit: params?.limit,
         offset: params?.offset,
       })}` |
@@ -1591,10 +1787,12 @@
 | `listAcquisitionPlans` | `GET` | `/api/edge-backend/acquisition/plans${toQuery({
         status: params?.status,
         productPresentationId: params?.productPresentationId,
+        verticalId: params?.verticalId,
         limit: params?.limit,
         offset: params?.offset,
       })}` |
 | `createAcquisitionPlan` | `POST` | `/api/edge-backend/acquisition/plans` |
+| `publishAcquisitionPlan` | `POST` | `/api/edge-backend/acquisition/plans/${planPresentationId}/publish` |
 | `listAcquisitionSegments` | `GET` | `/api/edge-backend/acquisition/segments${toQuery({
         status: params?.status,
         productPresentationId: params?.productPresentationId,
@@ -1605,6 +1803,7 @@
 | `listAcquisitionProspects` | `GET` | `/api/edge-backend/acquisition/prospects${toQuery({
         status: params?.status,
         productId: params?.productId,
+        verticalId: params?.verticalId,
         limit: params?.limit,
         offset: params?.offset,
       })}` |
@@ -1613,6 +1812,7 @@
 | `listAcquisitionLeads` | `GET` | `/api/edge-backend/acquisition/leads${toQuery({
         status: params?.status,
         prospectId: params?.prospectId,
+        verticalId: params?.verticalId,
         limit: params?.limit,
         offset: params?.offset,
       })}` |
@@ -1621,6 +1821,7 @@
 | `listAcquisitionForms` | `GET` | `/api/edge-backend/acquisition/forms${toQuery({
         status: params?.status,
         productId: params?.productId,
+        verticalId: params?.verticalId,
         limit: params?.limit,
         offset: params?.offset,
       })}` |
@@ -1628,9 +1829,16 @@
 | `createAcquisitionFormFromContract` | `POST` | `/api/edge-backend/acquisition/forms/from-contract` |
 | `createAcquisitionFormVersion` | `POST` | `/api/edge-backend/acquisition/forms/${formSchemaId}/versions` |
 | `publishAcquisitionFormVersion` | `POST` | `/api/edge-backend/acquisition/forms/versions/${versionId}/publish` |
+| `listAcquisitionFormPublications` | `GET` | `/api/edge-backend/acquisition/form-publications${toQuery({
+        formSchemaId: params?.formSchemaId,
+        channel: params?.channel,
+        status: params?.status,
+      })}` |
+| `updateAcquisitionFormPublication` | `PATCH` | `/api/edge-backend/acquisition/form-publications/${id}` |
 | `listAcquisitionCheckouts` | `GET` | `/api/edge-backend/acquisition/checkout${toQuery({
         status: params?.status,
         prospectId: params?.prospectId,
+        verticalId: params?.verticalId,
         limit: params?.limit,
         offset: params?.offset,
       })}` |
@@ -1638,6 +1846,7 @@
 | `listAcquisitionHandoffs` | `GET` | `/api/edge-backend/acquisition/handoffs${toQuery({
         status: params?.status,
         prospectId: params?.prospectId,
+        verticalId: params?.verticalId,
         limit: params?.limit,
         offset: params?.offset,
       })}` |
@@ -1645,6 +1854,7 @@
         status: params?.status,
         prospectId: params?.prospectId,
         productId: params?.productId,
+        verticalId: params?.verticalId,
         limit: params?.limit,
         offset: params?.offset,
       })}` |
@@ -1656,6 +1866,7 @@
 | `listAcquisitionDocuments` | `GET` | `/api/edge-backend/acquisition/documents${toQuery({
         status: params?.status,
         applicationId: params?.applicationId,
+        verticalId: params?.verticalId,
         limit: params?.limit,
         offset: params?.offset,
       })}` |
@@ -1668,6 +1879,7 @@
         status: params?.status,
         prospectId: params?.prospectId,
         applicationId: params?.applicationId,
+        verticalId: params?.verticalId,
         limit: params?.limit,
         offset: params?.offset,
       })}` |
@@ -1689,6 +1901,7 @@
 | `recordAcquisitionAnalyticsEvent` | `POST` | `/api/edge-backend/acquisition/analytics/events` |
 | `getAcquisitionConversionFunnel` | `GET` | `/api/edge-backend/acquisition/analytics/funnel${toQuery({
         prospectId: params?.prospectId,
+        verticalId: params?.verticalId,
         limit: params?.limit,
       })}` |
 | `getPublicAcquisitionProducts` | `GET` | `/api/acquisition-public/products${toQuery({
@@ -1720,6 +1933,7 @@
 | `getRevenueOverview` | `GET` | `/api/edge-backend/revenue/overview${toQuery({
         businessUnitId: params?.businessUnitId,
         asOf: params?.asOf,
+        verticalId: params?.verticalId,
       })}` |
 | `getBusinessOverview` | `GET` | `/api/edge-backend/business/overview${toQuery({
         businessUnitId: params?.businessUnitId,
@@ -1728,6 +1942,7 @@
 | `getLiveCompleteLabStatus` | `GET` | `/api/edge-backend/live-complete/status` |
 | `listRevenueMetricDefinitions` | `GET` | `/api/edge-backend/revenue/metrics/definitions${toQuery({
         status: params?.status,
+        verticalId: params?.verticalId,
         limit: params?.limit,
         offset: params?.offset,
       })}` |
@@ -1740,13 +1955,16 @@
         businessUnitId: params?.businessUnitId,
         cohortId: params?.cohortId,
         asOf: params?.asOf,
+        verticalId: params?.verticalId,
       })}` |
 | `getRenewalIntelligence` | `GET` | `/api/edge-backend/revenue/renewals/intelligence${toQuery({
         withinDays: params?.withinDays,
         limit: params?.limit,
+        verticalId: params?.verticalId,
       })}` |
 | `listBusinessAlerts` | `GET` | `/api/edge-backend/business/alerts${toQuery({
         status: params?.status,
+        verticalId: params?.verticalId,
         limit: params?.limit,
         offset: params?.offset,
       })}` |
@@ -1757,14 +1975,20 @@
 | `listBusinessTargets` | `GET` | `/api/edge-backend/business/targets${toQuery({
         limit: params?.limit,
         offset: params?.offset,
+        verticalId: params?.verticalId,
       })}` |
 | `listBusinessReports` | `GET` | `/api/edge-backend/business/reports${toQuery({
         limit: params?.limit,
         offset: params?.offset,
+        verticalId: params?.verticalId,
       })}` |
 | `generateBusinessReport` | `POST` | `/api/edge-backend/business/reports/generate` |
 | `runRevenueAssuranceScan` | `POST` | `/api/edge-backend/revenue/assurance/scan` |
 | `createRevenueForecast` | `POST` | `/api/edge-backend/revenue/forecasts` |
+| `listRevenueForecasts` | `GET` | `/api/edge-backend/revenue/forecasts${toQuery({
+        verticalId: params?.verticalId,
+        status: params?.status,
+      })}` |
 | `createRevenueForecastScenario` | `POST` | `/api/edge-backend/revenue/forecasts/${encodeURIComponent(forecastId)}/scenarios` |
 | `buildNamedForecastScenarios` | `POST` | `/api/edge-backend/revenue/forecasts/named-scenarios` |
 | `createRevenueLeakageCase` | `POST` | `/api/edge-backend/revenue/leakage-cases` |

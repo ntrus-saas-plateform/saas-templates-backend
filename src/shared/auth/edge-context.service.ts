@@ -2,7 +2,10 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { Injectable } from '@nestjs/common';
 
 export interface EdgeContextData {
+  identityType: 'HUMAN' | 'SERVICE' | null;
   administratorId: string | null;
+  serviceIdentityId: string | null;
+  serviceResourceScopes: readonly string[];
   subjectId: string | null;
   email: string | null;
   permissions: readonly string[];
@@ -14,7 +17,10 @@ export interface EdgeContextData {
 }
 
 export const EMPTY_EDGE_CONTEXT: EdgeContextData = {
+  identityType: null,
   administratorId: null,
+  serviceIdentityId: null,
+  serviceResourceScopes: [],
   subjectId: null,
   email: null,
   permissions: [],

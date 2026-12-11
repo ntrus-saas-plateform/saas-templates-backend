@@ -55,6 +55,26 @@
       "class": "AcquisitionPublicController",
       "controller": "",
       "method": "GET",
+      "path": "edge/acquisition/public/ecosystem",
+      "full_relative": "/edge/acquisition/public/ecosystem",
+      "runtime": "/api/v1/edge/acquisition/public/ecosystem",
+      "handler": "relationships"
+    },
+    {
+      "file": "acquisition-public.controller.ts",
+      "class": "AcquisitionPublicController",
+      "controller": "",
+      "method": "GET",
+      "path": "edge/acquisition/public/get-started-catalog",
+      "full_relative": "/edge/acquisition/public/get-started-catalog",
+      "runtime": "/api/v1/edge/acquisition/public/get-started-catalog",
+      "handler": "catalog"
+    },
+    {
+      "file": "acquisition-public.controller.ts",
+      "class": "AcquisitionPublicController",
+      "controller": "",
+      "method": "GET",
       "path": "edge/acquisition/public/forms/:publicSlug",
       "full_relative": "/edge/acquisition/public/forms/:publicSlug",
       "runtime": "/api/v1/edge/acquisition/public/forms/:publicSlug",
@@ -194,6 +214,16 @@
       "file": "acquisition.controller.ts",
       "class": "AcquisitionController",
       "controller": "",
+      "method": "POST",
+      "path": "edge/acquisition/plans/:id/publish",
+      "full_relative": "/edge/acquisition/plans/:id/publish",
+      "runtime": "/api/v1/edge/acquisition/plans/:id/publish",
+      "handler": "presentation"
+    },
+    {
+      "file": "acquisition.controller.ts",
+      "class": "AcquisitionController",
+      "controller": "",
       "method": "GET",
       "path": "edge/acquisition/segments",
       "full_relative": "/edge/acquisition/segments",
@@ -319,6 +349,26 @@
       "full_relative": "/edge/acquisition/forms/versions/:versionId/publish",
       "runtime": "/api/v1/edge/acquisition/forms/versions/:versionId/publish",
       "handler": "postPublishFormVersion"
+    },
+    {
+      "file": "acquisition.controller.ts",
+      "class": "AcquisitionController",
+      "controller": "",
+      "method": "GET",
+      "path": "edge/acquisition/form-publications",
+      "full_relative": "/edge/acquisition/form-publications",
+      "runtime": "/api/v1/edge/acquisition/form-publications",
+      "handler": "publications"
+    },
+    {
+      "file": "acquisition.controller.ts",
+      "class": "AcquisitionController",
+      "controller": "",
+      "method": "PATCH",
+      "path": "edge/acquisition/form-publications/:id",
+      "full_relative": "/edge/acquisition/form-publications/:id",
+      "runtime": "/api/v1/edge/acquisition/form-publications/:id",
+      "handler": "publication"
     },
     {
       "file": "acquisition.controller.ts",
@@ -784,6 +834,46 @@
       "file": "administrators.controller.ts",
       "class": "EdgeAdministratorsController",
       "controller": "edge/administrators",
+      "method": "GET",
+      "path": "invitations",
+      "full_relative": "/edge/administrators/invitations",
+      "runtime": "/api/v1/edge/administrators/invitations",
+      "handler": "listAdministratorInvitations"
+    },
+    {
+      "file": "administrators.controller.ts",
+      "class": "EdgeAdministratorsController",
+      "controller": "edge/administrators",
+      "method": "GET",
+      "path": "export",
+      "full_relative": "/edge/administrators/export",
+      "runtime": "/api/v1/edge/administrators/export",
+      "handler": "exportAdministratorDirectory"
+    },
+    {
+      "file": "administrators.controller.ts",
+      "class": "EdgeAdministratorsController",
+      "controller": "edge/administrators",
+      "method": "POST",
+      "path": "invitations/:id/resend",
+      "full_relative": "/edge/administrators/invitations/:id/resend",
+      "runtime": "/api/v1/edge/administrators/invitations/:id/resend",
+      "handler": "resendAdministratorInvitation"
+    },
+    {
+      "file": "administrators.controller.ts",
+      "class": "EdgeAdministratorsController",
+      "controller": "edge/administrators",
+      "method": "POST",
+      "path": "invitations/:id/revoke",
+      "full_relative": "/edge/administrators/invitations/:id/revoke",
+      "runtime": "/api/v1/edge/administrators/invitations/:id/revoke",
+      "handler": "revokeAdministratorInvitation"
+    },
+    {
+      "file": "administrators.controller.ts",
+      "class": "EdgeAdministratorsController",
+      "controller": "edge/administrators",
       "method": "POST",
       "path": "invite",
       "full_relative": "/edge/administrators/invite",
@@ -904,11 +994,31 @@
       "file": "authorization.controller.ts",
       "class": "EdgeAuthorizationController",
       "controller": "edge",
+      "method": "DELETE",
+      "path": "roles/:id",
+      "full_relative": "/edge/roles/:id",
+      "runtime": "/api/v1/edge/roles/:id",
+      "handler": "delete"
+    },
+    {
+      "file": "authorization.controller.ts",
+      "class": "EdgeAuthorizationController",
+      "controller": "edge",
       "method": "GET",
       "path": "permissions",
       "full_relative": "/edge/permissions",
       "runtime": "/api/v1/edge/permissions",
       "handler": "permissions"
+    },
+    {
+      "file": "authorization.controller.ts",
+      "class": "EdgeAuthorizationController",
+      "controller": "edge",
+      "method": "GET",
+      "path": "administrators/:administratorId/role-assignments",
+      "full_relative": "/edge/administrators/:administratorId/role-assignments",
+      "runtime": "/api/v1/edge/administrators/:administratorId/role-assignments",
+      "handler": "administratorRoleAssignments"
     },
     {
       "file": "authorization.controller.ts",
@@ -929,6 +1039,46 @@
       "full_relative": "/edge/role-assignments/:id",
       "runtime": "/api/v1/edge/role-assignments/:id",
       "handler": "revoke"
+    },
+    {
+      "file": "authorization.controller.ts",
+      "class": "EdgeAuthorizationController",
+      "controller": "edge",
+      "method": "GET",
+      "path": "administrator-groups",
+      "full_relative": "/edge/administrator-groups",
+      "runtime": "/api/v1/edge/administrator-groups",
+      "handler": "groups"
+    },
+    {
+      "file": "authorization.controller.ts",
+      "class": "EdgeAuthorizationController",
+      "controller": "edge",
+      "method": "POST",
+      "path": "administrator-groups",
+      "full_relative": "/edge/administrator-groups",
+      "runtime": "/api/v1/edge/administrator-groups",
+      "handler": "createGroupEndpoint"
+    },
+    {
+      "file": "authorization.controller.ts",
+      "class": "EdgeAuthorizationController",
+      "controller": "edge",
+      "method": "POST",
+      "path": "administrator-groups/:groupId/members",
+      "full_relative": "/edge/administrator-groups/:groupId/members",
+      "runtime": "/api/v1/edge/administrator-groups/:groupId/members",
+      "handler": "addGroupMember"
+    },
+    {
+      "file": "authorization.controller.ts",
+      "class": "EdgeAuthorizationController",
+      "controller": "edge",
+      "method": "DELETE",
+      "path": "administrator-groups/:groupId/members/:administratorId",
+      "full_relative": "/edge/administrator-groups/:groupId/members/:administratorId",
+      "runtime": "/api/v1/edge/administrator-groups/:groupId/members/:administratorId",
+      "handler": "revokeGroupMember"
     },
     {
       "file": "billing.controller.ts",
@@ -1631,6 +1781,66 @@
       "handler": "processPaymentWebhook"
     },
     {
+      "file": "business-profiles-public.controller.ts",
+      "class": "BusinessProfilesPublicController",
+      "controller": "business-profiles",
+      "method": "GET",
+      "path": "",
+      "full_relative": "/business-profiles",
+      "runtime": "/api/v1/business-profiles",
+      "handler": "profiles"
+    },
+    {
+      "file": "business-profiles-public.controller.ts",
+      "class": "BusinessProfilesPublicController",
+      "controller": "business-profiles",
+      "method": "GET",
+      "path": ":slug/related",
+      "full_relative": "/business-profiles/:slug/related",
+      "runtime": "/api/v1/business-profiles/:slug/related",
+      "handler": "related"
+    },
+    {
+      "file": "business-profiles-public.controller.ts",
+      "class": "BusinessProfilesPublicController",
+      "controller": "business-profiles",
+      "method": "GET",
+      "path": ":slug",
+      "full_relative": "/business-profiles/:slug",
+      "runtime": "/api/v1/business-profiles/:slug",
+      "handler": "detail"
+    },
+    {
+      "file": "business-profiles-public.controller.ts",
+      "class": "IndustrySectorsPublicController",
+      "controller": "industry-sectors",
+      "method": "GET",
+      "path": "",
+      "full_relative": "/industry-sectors",
+      "runtime": "/api/v1/industry-sectors",
+      "handler": "list"
+    },
+    {
+      "file": "business-profiles-public.controller.ts",
+      "class": "IndustryVerticalsPublicController",
+      "controller": "industry-verticals",
+      "method": "GET",
+      "path": "",
+      "full_relative": "/industry-verticals",
+      "runtime": "/api/v1/industry-verticals",
+      "handler": "list"
+    },
+    {
+      "file": "business-profiles-public.controller.ts",
+      "class": "BusinessProfileCategoriesPublicController",
+      "controller": "business-profile-categories",
+      "method": "GET",
+      "path": "",
+      "full_relative": "/business-profile-categories",
+      "runtime": "/api/v1/business-profile-categories",
+      "handler": "list"
+    },
+    {
       "file": "catalog.controller.ts",
       "class": "EdgeMarketSegmentsController",
       "controller": "edge/market-segments",
@@ -1699,6 +1909,26 @@
       "full_relative": "/edge/business-profiles/:id",
       "runtime": "/api/v1/edge/business-profiles/:id",
       "handler": "getProfile"
+    },
+    {
+      "file": "catalog.controller.ts",
+      "class": "EdgeBusinessProfilesController",
+      "controller": "edge/business-profiles",
+      "method": "PATCH",
+      "path": ":id",
+      "full_relative": "/edge/business-profiles/:id",
+      "runtime": "/api/v1/edge/business-profiles/:id",
+      "handler": "profile"
+    },
+    {
+      "file": "catalog.controller.ts",
+      "class": "EdgeBusinessProfilesController",
+      "controller": "edge/business-profiles",
+      "method": "PATCH",
+      "path": ":id/architecture",
+      "full_relative": "/edge/business-profiles/:id/architecture",
+      "runtime": "/api/v1/edge/business-profiles/:id/architecture",
+      "handler": "assessment"
     },
     {
       "file": "catalog.controller.ts",
@@ -1975,6 +2205,26 @@
       "class": "EdgeCommercialController",
       "controller": "edge/commercial",
       "method": "GET",
+      "path": "markets/:id",
+      "full_relative": "/edge/commercial/markets/:id",
+      "runtime": "/api/v1/edge/commercial/markets/:id",
+      "handler": "getMarketEndpoint"
+    },
+    {
+      "file": "commercial.controller.ts",
+      "class": "EdgeCommercialController",
+      "controller": "edge/commercial",
+      "method": "POST",
+      "path": "markets/:id/transition",
+      "full_relative": "/edge/commercial/markets/:id/transition",
+      "runtime": "/api/v1/edge/commercial/markets/:id/transition",
+      "handler": "transitionMarketEndpoint"
+    },
+    {
+      "file": "commercial.controller.ts",
+      "class": "EdgeCommercialController",
+      "controller": "edge/commercial",
+      "method": "GET",
       "path": "icps",
       "full_relative": "/edge/commercial/icps",
       "runtime": "/api/v1/edge/commercial/icps",
@@ -2019,6 +2269,16 @@
       "full_relative": "/edge/commercial/packages",
       "runtime": "/api/v1/edge/commercial/packages",
       "handler": "createPackageEndpoint"
+    },
+    {
+      "file": "commercial.controller.ts",
+      "class": "EdgeCommercialController",
+      "controller": "edge/commercial",
+      "method": "PATCH",
+      "path": "packages/:id",
+      "full_relative": "/edge/commercial/packages/:id",
+      "runtime": "/api/v1/edge/commercial/packages/:id",
+      "handler": "metadata"
     },
     {
       "file": "commercial.controller.ts",
@@ -2119,6 +2379,16 @@
       "full_relative": "/edge/commercial/addons",
       "runtime": "/api/v1/edge/commercial/addons",
       "handler": "createAddonEndpoint"
+    },
+    {
+      "file": "commercial.controller.ts",
+      "class": "EdgeCommercialController",
+      "controller": "edge/commercial",
+      "method": "PATCH",
+      "path": "addons/:id",
+      "full_relative": "/edge/commercial/addons/:id",
+      "runtime": "/api/v1/edge/commercial/addons/:id",
+      "handler": "metadata"
     },
     {
       "file": "commercial.controller.ts",
@@ -3014,6 +3284,16 @@
       "file": "experience.controller.ts",
       "class": "EdgeExperienceController",
       "controller": "",
+      "method": "PATCH",
+      "path": "edge/experience/applications/:id",
+      "full_relative": "/edge/experience/applications/:id",
+      "runtime": "/api/v1/edge/experience/applications/:id",
+      "handler": "application"
+    },
+    {
+      "file": "experience.controller.ts",
+      "class": "EdgeExperienceController",
+      "controller": "",
       "method": "POST",
       "path": "edge/experience/applications/:id/publish",
       "full_relative": "/edge/experience/applications/:id/publish",
@@ -3109,6 +3389,396 @@
       "full_relative": "/edge/experience/domains",
       "runtime": "/api/v1/edge/experience/domains",
       "handler": "bindDomainEndpoint"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "GET",
+      "path": "dashboard",
+      "full_relative": "/edge/iam/dashboard",
+      "runtime": "/api/v1/edge/iam/dashboard",
+      "handler": "dashboard"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "delegations/:id/approve",
+      "full_relative": "/edge/iam/delegations/:id/approve",
+      "runtime": "/api/v1/edge/iam/delegations/:id/approve",
+      "handler": "approveDelegation"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "GET",
+      "path": "privileged-access",
+      "full_relative": "/edge/iam/privileged-access",
+      "runtime": "/api/v1/edge/iam/privileged-access",
+      "handler": "privilegedRequests"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "privileged-access",
+      "full_relative": "/edge/iam/privileged-access",
+      "runtime": "/api/v1/edge/iam/privileged-access",
+      "handler": "createPrivilegedRequest"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "privileged-access/:id/approve",
+      "full_relative": "/edge/iam/privileged-access/:id/approve",
+      "runtime": "/api/v1/edge/iam/privileged-access/:id/approve",
+      "handler": "approvePrivileged"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "privileged-access/:id/deny",
+      "full_relative": "/edge/iam/privileged-access/:id/deny",
+      "runtime": "/api/v1/edge/iam/privileged-access/:id/deny",
+      "handler": "denyPrivileged"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "privileged-access/:id/revoke",
+      "full_relative": "/edge/iam/privileged-access/:id/revoke",
+      "runtime": "/api/v1/edge/iam/privileged-access/:id/revoke",
+      "handler": "revokePrivileged"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "GET",
+      "path": "access-reviews",
+      "full_relative": "/edge/iam/access-reviews",
+      "runtime": "/api/v1/edge/iam/access-reviews",
+      "handler": "accessReviews"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "access-reviews",
+      "full_relative": "/edge/iam/access-reviews",
+      "runtime": "/api/v1/edge/iam/access-reviews",
+      "handler": "createAccessReview"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "access-reviews/:campaignId/items",
+      "full_relative": "/edge/iam/access-reviews/:campaignId/items",
+      "runtime": "/api/v1/edge/iam/access-reviews/:campaignId/items",
+      "handler": "addReviewItem"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "access-reviews/items/:itemId/decide",
+      "full_relative": "/edge/iam/access-reviews/items/:itemId/decide",
+      "runtime": "/api/v1/edge/iam/access-reviews/items/:itemId/decide",
+      "handler": "decideReviewItem"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "access-reviews/:campaignId/complete",
+      "full_relative": "/edge/iam/access-reviews/:campaignId/complete",
+      "runtime": "/api/v1/edge/iam/access-reviews/:campaignId/complete",
+      "handler": "completeReview"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "GET",
+      "path": "service-identities",
+      "full_relative": "/edge/iam/service-identities",
+      "runtime": "/api/v1/edge/iam/service-identities",
+      "handler": "serviceIdentities"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "service-identities",
+      "full_relative": "/edge/iam/service-identities",
+      "runtime": "/api/v1/edge/iam/service-identities",
+      "handler": "createServiceIdentity"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "service-identities/:id/suspend",
+      "full_relative": "/edge/iam/service-identities/:id/suspend",
+      "runtime": "/api/v1/edge/iam/service-identities/:id/suspend",
+      "handler": "suspendServiceIdentity"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "service-identities/:id/revoke",
+      "full_relative": "/edge/iam/service-identities/:id/revoke",
+      "runtime": "/api/v1/edge/iam/service-identities/:id/revoke",
+      "handler": "revokeServiceIdentity"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "service-identities/:id/credentials",
+      "full_relative": "/edge/iam/service-identities/:id/credentials",
+      "runtime": "/api/v1/edge/iam/service-identities/:id/credentials",
+      "handler": "addCredential"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "GET",
+      "path": "policies",
+      "full_relative": "/edge/iam/policies",
+      "runtime": "/api/v1/edge/iam/policies",
+      "handler": "policies"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "policies",
+      "full_relative": "/edge/iam/policies",
+      "runtime": "/api/v1/edge/iam/policies",
+      "handler": "upsertPolicy"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "policies/:id/activate",
+      "full_relative": "/edge/iam/policies/:id/activate",
+      "runtime": "/api/v1/edge/iam/policies/:id/activate",
+      "handler": "activatePolicy"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "GET",
+      "path": "notifications",
+      "full_relative": "/edge/iam/notifications",
+      "runtime": "/api/v1/edge/iam/notifications",
+      "handler": "notifications"
+    },
+    {
+      "file": "iam-governance.controller.ts",
+      "class": "EdgeIamGovernanceController",
+      "controller": "edge/iam",
+      "method": "POST",
+      "path": "notifications",
+      "full_relative": "/edge/iam/notifications",
+      "runtime": "/api/v1/edge/iam/notifications",
+      "handler": "notify"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "GET",
+      "path": "sectors",
+      "full_relative": "/edge/industry-classification/sectors",
+      "runtime": "/api/v1/edge/industry-classification/sectors",
+      "handler": "listSectors"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "POST",
+      "path": "sectors",
+      "full_relative": "/edge/industry-classification/sectors",
+      "runtime": "/api/v1/edge/industry-classification/sectors",
+      "handler": "createSector"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "PATCH",
+      "path": "sectors/:id",
+      "full_relative": "/edge/industry-classification/sectors/:id",
+      "runtime": "/api/v1/edge/industry-classification/sectors/:id",
+      "handler": "updateSector"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "PATCH",
+      "path": "sectors/:id/status",
+      "full_relative": "/edge/industry-classification/sectors/:id/status",
+      "runtime": "/api/v1/edge/industry-classification/sectors/:id/status",
+      "handler": "setSectorStatus"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "DELETE",
+      "path": "sectors/:id",
+      "full_relative": "/edge/industry-classification/sectors/:id",
+      "runtime": "/api/v1/edge/industry-classification/sectors/:id",
+      "handler": "deleteSector"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "GET",
+      "path": "profiles",
+      "full_relative": "/edge/industry-classification/profiles",
+      "runtime": "/api/v1/edge/industry-classification/profiles",
+      "handler": "listProfiles"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "POST",
+      "path": "profiles",
+      "full_relative": "/edge/industry-classification/profiles",
+      "runtime": "/api/v1/edge/industry-classification/profiles",
+      "handler": "createProfile"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "PATCH",
+      "path": "profiles/:id",
+      "full_relative": "/edge/industry-classification/profiles/:id",
+      "runtime": "/api/v1/edge/industry-classification/profiles/:id",
+      "handler": "updateProfile"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "PATCH",
+      "path": "profiles/:id/status",
+      "full_relative": "/edge/industry-classification/profiles/:id/status",
+      "runtime": "/api/v1/edge/industry-classification/profiles/:id/status",
+      "handler": "setProfileStatus"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "DELETE",
+      "path": "profiles/:id",
+      "full_relative": "/edge/industry-classification/profiles/:id",
+      "runtime": "/api/v1/edge/industry-classification/profiles/:id",
+      "handler": "deleteProfile"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "GET",
+      "path": "verticals",
+      "full_relative": "/edge/industry-classification/verticals",
+      "runtime": "/api/v1/edge/industry-classification/verticals",
+      "handler": "listClassifiedVerticals"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "GET",
+      "path": "profiles/:profileId/verticals",
+      "full_relative": "/edge/industry-classification/profiles/:profileId/verticals",
+      "runtime": "/api/v1/edge/industry-classification/profiles/:profileId/verticals",
+      "handler": "listVerticalsByProfile"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "GET",
+      "path": "sectors/:sectorId/verticals",
+      "full_relative": "/edge/industry-classification/sectors/:sectorId/verticals",
+      "runtime": "/api/v1/edge/industry-classification/sectors/:sectorId/verticals",
+      "handler": "listVerticalsBySector"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "GET",
+      "path": "verticals/:verticalId",
+      "full_relative": "/edge/industry-classification/verticals/:verticalId",
+      "runtime": "/api/v1/edge/industry-classification/verticals/:verticalId",
+      "handler": "getVerticalClassification"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "PUT",
+      "path": "verticals/:verticalId",
+      "full_relative": "/edge/industry-classification/verticals/:verticalId",
+      "runtime": "/api/v1/edge/industry-classification/verticals/:verticalId",
+      "handler": "setVerticalClassification"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "GET",
+      "path": "groups",
+      "full_relative": "/edge/industry-classification/groups",
+      "runtime": "/api/v1/edge/industry-classification/groups",
+      "handler": "listGroups"
+    },
+    {
+      "file": "industry-classification.controller.ts",
+      "class": "EdgeIndustryClassificationController",
+      "controller": "edge/industry-classification",
+      "method": "GET",
+      "path": "groups/:groupId/verticals",
+      "full_relative": "/edge/industry-classification/groups/:groupId/verticals",
+      "runtime": "/api/v1/edge/industry-classification/groups/:groupId/verticals",
+      "handler": "listVerticalsByGroup"
     },
     {
       "file": "infrastructure.controller.ts",
@@ -4488,7 +5158,7 @@
       "path": "edge/operations/overview",
       "full_relative": "/edge/operations/overview",
       "runtime": "/api/v1/edge/operations/overview",
-      "handler": "operationsOverview"
+      "handler": "mode"
     },
     {
       "file": "platform-operations.controller.ts",
@@ -5154,6 +5824,16 @@
       "file": "product-control.controller.ts",
       "class": "EdgeProductControlController",
       "controller": "edge/product-controls",
+      "method": "PATCH",
+      "path": "endpoints/:id",
+      "full_relative": "/edge/product-controls/endpoints/:id",
+      "runtime": "/api/v1/edge/product-controls/endpoints/:id",
+      "handler": "configuration"
+    },
+    {
+      "file": "product-control.controller.ts",
+      "class": "EdgeProductControlController",
+      "controller": "edge/product-controls",
       "method": "POST",
       "path": "endpoints/:id/validate",
       "full_relative": "/edge/product-controls/endpoints/:id/validate",
@@ -5311,6 +5991,56 @@
       "handler": "callback"
     },
     {
+      "file": "product-market.controller.ts",
+      "class": "EdgeProductMarketController",
+      "controller": "edge/product-market",
+      "method": "GET",
+      "path": "targets",
+      "full_relative": "/edge/product-market/targets",
+      "runtime": "/api/v1/edge/product-market/targets",
+      "handler": "getTargets"
+    },
+    {
+      "file": "product-market.controller.ts",
+      "class": "EdgeProductMarketController",
+      "controller": "edge/product-market",
+      "method": "POST",
+      "path": "targets",
+      "full_relative": "/edge/product-market/targets",
+      "runtime": "/api/v1/edge/product-market/targets",
+      "handler": "postTarget"
+    },
+    {
+      "file": "product-market.controller.ts",
+      "class": "EdgeProductMarketController",
+      "controller": "edge/product-market",
+      "method": "GET",
+      "path": "readiness",
+      "full_relative": "/edge/product-market/readiness",
+      "runtime": "/api/v1/edge/product-market/readiness",
+      "handler": "getReadiness"
+    },
+    {
+      "file": "product-market.controller.ts",
+      "class": "EdgeProductMarketController",
+      "controller": "edge/product-market",
+      "method": "POST",
+      "path": "readiness/evaluate",
+      "full_relative": "/edge/product-market/readiness/evaluate",
+      "runtime": "/api/v1/edge/product-market/readiness/evaluate",
+      "handler": "postEvaluate"
+    },
+    {
+      "file": "product-market.controller.ts",
+      "class": "EdgeProductMarketController",
+      "controller": "edge/product-market",
+      "method": "POST",
+      "path": "readiness/:id/transition",
+      "full_relative": "/edge/product-market/readiness/:id/transition",
+      "runtime": "/api/v1/edge/product-market/readiness/:id/transition",
+      "handler": "postTransition"
+    },
+    {
       "file": "products.controller.ts",
       "class": "EdgeProductsController",
       "controller": "edge/products",
@@ -5399,6 +6129,16 @@
       "full_relative": "/edge/products/:id/versions/:versionId",
       "runtime": "/api/v1/edge/products/:id/versions/:versionId",
       "handler": "patchVersion"
+    },
+    {
+      "file": "products.controller.ts",
+      "class": "EdgeProductsController",
+      "controller": "edge/products",
+      "method": "POST",
+      "path": ":id/versions/:versionId/transition",
+      "full_relative": "/edge/products/:id/versions/:versionId/transition",
+      "runtime": "/api/v1/edge/products/:id/versions/:versionId/transition",
+      "handler": "transitionProductVersion"
     },
     {
       "file": "products.controller.ts",
@@ -6194,6 +6934,16 @@
       "file": "revenue-operations.controller.ts",
       "class": "EdgeRevenueOperationsController",
       "controller": "",
+      "method": "GET",
+      "path": "edge/revenue/forecasts",
+      "full_relative": "/edge/revenue/forecasts",
+      "runtime": "/api/v1/edge/revenue/forecasts",
+      "handler": "forecasts"
+    },
+    {
+      "file": "revenue-operations.controller.ts",
+      "class": "EdgeRevenueOperationsController",
+      "controller": "",
       "method": "POST",
       "path": "edge/revenue/forecasts",
       "full_relative": "/edge/revenue/forecasts",
@@ -6308,7 +7058,7 @@
       "path": "edge/business/alerts",
       "full_relative": "/edge/business/alerts",
       "runtime": "/api/v1/edge/business/alerts",
-      "handler": "listBusinessAlerts"
+      "handler": "alerts"
     },
     {
       "file": "revenue-operations.controller.ts",
@@ -6368,7 +7118,7 @@
       "path": "edge/business/reports",
       "full_relative": "/edge/business/reports",
       "runtime": "/api/v1/edge/business/reports",
-      "handler": "listBusinessReports"
+      "handler": "reports"
     },
     {
       "file": "revenue-operations.controller.ts",
@@ -6409,6 +7159,16 @@
       "full_relative": "/edge/business/overview",
       "runtime": "/api/v1/edge/business/overview",
       "handler": "businessOverview"
+    },
+    {
+      "file": "runtime-status.controller.ts",
+      "class": "EdgeRuntimeStatusController",
+      "controller": "edge/platform",
+      "method": "GET",
+      "path": "runtime-status",
+      "full_relative": "/edge/platform/runtime-status",
+      "runtime": "/api/v1/edge/platform/runtime-status",
+      "handler": "getRuntimeStatus"
     },
     {
       "file": "sales-platform.controller.ts",
@@ -7278,7 +8038,7 @@
       "path": "approvals",
       "full_relative": "/edge/sales/approvals",
       "runtime": "/api/v1/edge/sales/approvals",
-      "handler": "getApprovals"
+      "handler": "mode"
     },
     {
       "file": "sales.controller.ts",
@@ -7519,6 +8279,656 @@
       "full_relative": "/edge/security/delegations/:id/revoke",
       "runtime": "/api/v1/edge/security/delegations/:id/revoke",
       "handler": "revokeDelegationEndpoint"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "bundle",
+      "full_relative": "/edge/site/public/bundle",
+      "runtime": "/api/v1/edge/site/public/bundle",
+      "handler": "bundle"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "products",
+      "full_relative": "/edge/site/public/products",
+      "runtime": "/api/v1/edge/site/public/products",
+      "handler": "products"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "products/:slug",
+      "full_relative": "/edge/site/public/products/:slug",
+      "runtime": "/api/v1/edge/site/public/products/:slug",
+      "handler": "product"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "industries",
+      "full_relative": "/edge/site/public/industries",
+      "runtime": "/api/v1/edge/site/public/industries",
+      "handler": "industries"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "industries/:slug",
+      "full_relative": "/edge/site/public/industries/:slug",
+      "runtime": "/api/v1/edge/site/public/industries/:slug",
+      "handler": "industry"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "segments",
+      "full_relative": "/edge/site/public/segments",
+      "runtime": "/api/v1/edge/site/public/segments",
+      "handler": "segments"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "segments/:slug",
+      "full_relative": "/edge/site/public/segments/:slug",
+      "runtime": "/api/v1/edge/site/public/segments/:slug",
+      "handler": "segment"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "solutions",
+      "full_relative": "/edge/site/public/solutions",
+      "runtime": "/api/v1/edge/site/public/solutions",
+      "handler": "solutions"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "solutions/:slug",
+      "full_relative": "/edge/site/public/solutions/:slug",
+      "runtime": "/api/v1/edge/site/public/solutions/:slug",
+      "handler": "solution"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "resources",
+      "full_relative": "/edge/site/public/resources",
+      "runtime": "/api/v1/edge/site/public/resources",
+      "handler": "resources"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "resources/:slug",
+      "full_relative": "/edge/site/public/resources/:slug",
+      "runtime": "/api/v1/edge/site/public/resources/:slug",
+      "handler": "resource"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "pages/:pageKey",
+      "full_relative": "/edge/site/public/pages/:pageKey",
+      "runtime": "/api/v1/edge/site/public/pages/:pageKey",
+      "handler": "page"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "pricing/:productSlug",
+      "full_relative": "/edge/site/public/pricing/:productSlug",
+      "runtime": "/api/v1/edge/site/public/pricing/:productSlug",
+      "handler": "pricing"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "media",
+      "full_relative": "/edge/site/public/media",
+      "runtime": "/api/v1/edge/site/public/media",
+      "handler": "media"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "POST",
+      "path": "newsletter/subscribe",
+      "full_relative": "/edge/site/public/newsletter/subscribe",
+      "runtime": "/api/v1/edge/site/public/newsletter/subscribe",
+      "handler": "newsletterSubscribe"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "POST",
+      "path": "newsletter/unsubscribe",
+      "full_relative": "/edge/site/public/newsletter/unsubscribe",
+      "runtime": "/api/v1/edge/site/public/newsletter/unsubscribe",
+      "handler": "newsletterUnsubscribe"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "partners",
+      "full_relative": "/edge/site/public/partners",
+      "runtime": "/api/v1/edge/site/public/partners",
+      "handler": "partners"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "partners/:slug",
+      "full_relative": "/edge/site/public/partners/:slug",
+      "runtime": "/api/v1/edge/site/public/partners/:slug",
+      "handler": "partner"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "GET",
+      "path": "assets/*path",
+      "full_relative": "/edge/site/public/assets/*path",
+      "runtime": "/api/v1/edge/site/public/assets/*path",
+      "handler": "assets"
+    },
+    {
+      "file": "site-public.controller.ts",
+      "class": "EdgeSitePublicController",
+      "controller": "edge/site/public",
+      "method": "POST",
+      "path": "leads",
+      "full_relative": "/edge/site/public/leads",
+      "runtime": "/api/v1/edge/site/public/leads",
+      "handler": "leads"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "settings",
+      "full_relative": "/edge/site/settings",
+      "runtime": "/api/v1/edge/site/settings",
+      "handler": "settings"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "PUT",
+      "path": "settings",
+      "full_relative": "/edge/site/settings",
+      "runtime": "/api/v1/edge/site/settings",
+      "handler": "putSettings"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "nav",
+      "full_relative": "/edge/site/nav",
+      "runtime": "/api/v1/edge/site/nav",
+      "handler": "nav"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "POST",
+      "path": "nav",
+      "full_relative": "/edge/site/nav",
+      "runtime": "/api/v1/edge/site/nav",
+      "handler": "postNav"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "DELETE",
+      "path": "nav/:id",
+      "full_relative": "/edge/site/nav/:id",
+      "runtime": "/api/v1/edge/site/nav/:id",
+      "handler": "removeNav"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "pages",
+      "full_relative": "/edge/site/pages",
+      "runtime": "/api/v1/edge/site/pages",
+      "handler": "pages"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "pages/:pageKey",
+      "full_relative": "/edge/site/pages/:pageKey",
+      "runtime": "/api/v1/edge/site/pages/:pageKey",
+      "handler": "page"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "PUT",
+      "path": "pages",
+      "full_relative": "/edge/site/pages",
+      "runtime": "/api/v1/edge/site/pages",
+      "handler": "putPage"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "products",
+      "full_relative": "/edge/site/products",
+      "runtime": "/api/v1/edge/site/products",
+      "handler": "products"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "products/:slug",
+      "full_relative": "/edge/site/products/:slug",
+      "runtime": "/api/v1/edge/site/products/:slug",
+      "handler": "product"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "PUT",
+      "path": "products",
+      "full_relative": "/edge/site/products",
+      "runtime": "/api/v1/edge/site/products",
+      "handler": "putProduct"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "industries",
+      "full_relative": "/edge/site/industries",
+      "runtime": "/api/v1/edge/site/industries",
+      "handler": "industries"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "PUT",
+      "path": "industries",
+      "full_relative": "/edge/site/industries",
+      "runtime": "/api/v1/edge/site/industries",
+      "handler": "putIndustry"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "segments",
+      "full_relative": "/edge/site/segments",
+      "runtime": "/api/v1/edge/site/segments",
+      "handler": "segments"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "PUT",
+      "path": "segments",
+      "full_relative": "/edge/site/segments",
+      "runtime": "/api/v1/edge/site/segments",
+      "handler": "putSegment"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "solutions",
+      "full_relative": "/edge/site/solutions",
+      "runtime": "/api/v1/edge/site/solutions",
+      "handler": "solutions"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "PUT",
+      "path": "solutions",
+      "full_relative": "/edge/site/solutions",
+      "runtime": "/api/v1/edge/site/solutions",
+      "handler": "putSolution"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "capabilities",
+      "full_relative": "/edge/site/capabilities",
+      "runtime": "/api/v1/edge/site/capabilities",
+      "handler": "capabilities"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "PUT",
+      "path": "capabilities",
+      "full_relative": "/edge/site/capabilities",
+      "runtime": "/api/v1/edge/site/capabilities",
+      "handler": "putCapability"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "resource-categories",
+      "full_relative": "/edge/site/resource-categories",
+      "runtime": "/api/v1/edge/site/resource-categories",
+      "handler": "resourceCategories"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "PUT",
+      "path": "resource-categories",
+      "full_relative": "/edge/site/resource-categories",
+      "runtime": "/api/v1/edge/site/resource-categories",
+      "handler": "putResourceCategory"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "resources",
+      "full_relative": "/edge/site/resources",
+      "runtime": "/api/v1/edge/site/resources",
+      "handler": "resources"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "resources/:slug",
+      "full_relative": "/edge/site/resources/:slug",
+      "runtime": "/api/v1/edge/site/resources/:slug",
+      "handler": "resource"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "PUT",
+      "path": "resources",
+      "full_relative": "/edge/site/resources",
+      "runtime": "/api/v1/edge/site/resources",
+      "handler": "putResource"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "plan-presentations",
+      "full_relative": "/edge/site/plan-presentations",
+      "runtime": "/api/v1/edge/site/plan-presentations",
+      "handler": "planPresentations"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "PUT",
+      "path": "plan-presentations",
+      "full_relative": "/edge/site/plan-presentations",
+      "runtime": "/api/v1/edge/site/plan-presentations",
+      "handler": "putPlanPresentation"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "pricing/:productSlug",
+      "full_relative": "/edge/site/pricing/:productSlug",
+      "runtime": "/api/v1/edge/site/pricing/:productSlug",
+      "handler": "pricing"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "PUT",
+      "path": "pricing/:productSlug",
+      "full_relative": "/edge/site/pricing/:productSlug",
+      "runtime": "/api/v1/edge/site/pricing/:productSlug",
+      "handler": "putPricing"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "media",
+      "full_relative": "/edge/site/media",
+      "runtime": "/api/v1/edge/site/media",
+      "handler": "media"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "PUT",
+      "path": "media",
+      "full_relative": "/edge/site/media",
+      "runtime": "/api/v1/edge/site/media",
+      "handler": "putMedia"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "DELETE",
+      "path": "media/:id",
+      "full_relative": "/edge/site/media/:id",
+      "runtime": "/api/v1/edge/site/media/:id",
+      "handler": "removeMedia"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "leads",
+      "full_relative": "/edge/site/leads",
+      "runtime": "/api/v1/edge/site/leads",
+      "handler": "leads"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "PATCH",
+      "path": "leads/:id",
+      "full_relative": "/edge/site/leads/:id",
+      "runtime": "/api/v1/edge/site/leads/:id",
+      "handler": "patchLead"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "newsletter/subscribers",
+      "full_relative": "/edge/site/newsletter/subscribers",
+      "runtime": "/api/v1/edge/site/newsletter/subscribers",
+      "handler": "newsletterSubscribers"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "PATCH",
+      "path": "newsletter/subscribers/:id",
+      "full_relative": "/edge/site/newsletter/subscribers/:id",
+      "runtime": "/api/v1/edge/site/newsletter/subscribers/:id",
+      "handler": "patchNewsletterSubscriber"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "newsletter/campaigns",
+      "full_relative": "/edge/site/newsletter/campaigns",
+      "runtime": "/api/v1/edge/site/newsletter/campaigns",
+      "handler": "newsletterCampaigns"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "POST",
+      "path": "newsletter/campaigns",
+      "full_relative": "/edge/site/newsletter/campaigns",
+      "runtime": "/api/v1/edge/site/newsletter/campaigns",
+      "handler": "postNewsletterCampaign"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "POST",
+      "path": "newsletter/campaigns/:id/send",
+      "full_relative": "/edge/site/newsletter/campaigns/:id/send",
+      "runtime": "/api/v1/edge/site/newsletter/campaigns/:id/send",
+      "handler": "sendNewsletterCampaign"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "GET",
+      "path": "partners",
+      "full_relative": "/edge/site/partners",
+      "runtime": "/api/v1/edge/site/partners",
+      "handler": "partners"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "PUT",
+      "path": "partners",
+      "full_relative": "/edge/site/partners",
+      "runtime": "/api/v1/edge/site/partners",
+      "handler": "putPartner"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "DELETE",
+      "path": "partners/:id",
+      "full_relative": "/edge/site/partners/:id",
+      "runtime": "/api/v1/edge/site/partners/:id",
+      "handler": "removePartner"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "POST",
+      "path": "media/upload",
+      "full_relative": "/edge/site/media/upload",
+      "runtime": "/api/v1/edge/site/media/upload",
+      "handler": "mediaUpload"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "POST",
+      "path": "partners/:id/logo",
+      "full_relative": "/edge/site/partners/:id/logo",
+      "runtime": "/api/v1/edge/site/partners/:id/logo",
+      "handler": "partnerLogo"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "POST",
+      "path": "seed",
+      "full_relative": "/edge/site/seed",
+      "runtime": "/api/v1/edge/site/seed",
+      "handler": "seedCms"
+    },
+    {
+      "file": "site.controller.ts",
+      "class": "EdgeSiteController",
+      "controller": "edge/site",
+      "method": "POST",
+      "path": ":entityType/:id/transition",
+      "full_relative": "/edge/site/:entityType/:id/transition",
+      "runtime": "/api/v1/edge/site/:entityType/:id/transition",
+      "handler": "transitionEntity"
     },
     {
       "file": "subscription.controller.ts",
@@ -8988,7 +10398,7 @@
       "path": "",
       "full_relative": "/edge/workflows",
       "runtime": "/api/v1/edge/workflows",
-      "handler": "list"
+      "handler": "instances"
     },
     {
       "file": "workflow.controller.ts",
@@ -9355,6 +10765,125 @@
       ]
     },
     {
+      "name": "listIndustrySectors",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/industry-classification/sectors"
+      ]
+    },
+    {
+      "name": "createIndustrySector",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/industry-classification/sectors"
+      ]
+    },
+    {
+      "name": "updateIndustrySector",
+      "http": "PATCH",
+      "paths": [
+        "/api/edge-backend/industry-classification/sectors/${id}"
+      ]
+    },
+    {
+      "name": "setIndustrySectorStatus",
+      "http": "PATCH",
+      "paths": [
+        "/api/edge-backend/industry-classification/sectors/${id}/status"
+      ]
+    },
+    {
+      "name": "deleteIndustrySector",
+      "http": "DELETE",
+      "paths": [
+        "/api/edge-backend/industry-classification/sectors/${id}"
+      ]
+    },
+    {
+      "name": "listProfileCatalog",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/industry-classification/profiles${toQuery(query ?? {})}"
+      ]
+    },
+    {
+      "name": "createCatalogProfile",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/industry-classification/profiles"
+      ]
+    },
+    {
+      "name": "updateCatalogProfile",
+      "http": "PATCH",
+      "paths": [
+        "/api/edge-backend/industry-classification/profiles/${id}"
+      ]
+    },
+    {
+      "name": "setBusinessProfileStatus",
+      "http": "PATCH",
+      "paths": [
+        "/api/edge-backend/industry-classification/profiles/${id}/status"
+      ]
+    },
+    {
+      "name": "deleteCatalogProfile",
+      "http": "DELETE",
+      "paths": [
+        "/api/edge-backend/industry-classification/profiles/${id}"
+      ]
+    },
+    {
+      "name": "getVerticalClassification",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/industry-classification/verticals/${verticalId}"
+      ]
+    },
+    {
+      "name": "setVerticalClassification",
+      "http": "PUT",
+      "paths": [
+        "/api/edge-backend/industry-classification/verticals/${verticalId}"
+      ]
+    },
+    {
+      "name": "listVerticalClassificationGroups",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/industry-classification/groups${toQuery({ by })}"
+      ]
+    },
+    {
+      "name": "listClassifiedVerticals",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/industry-classification/groups/${groupId}/verticals${toQuery({ by, page, limit })}"
+      ]
+    },
+    {
+      "name": "listAllClassifiedVerticals",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/industry-classification/verticals${toQuery(query)}"
+      ]
+    },
+    {
+      "name": "listVerticalsByProfile",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/industry-classification/profiles/${profileId}/verticals${toQuery({ page, limit })}"
+      ]
+    },
+    {
+      "name": "listVerticalsBySector",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/industry-classification/sectors/${sectorId}/verticals${toQuery({ page, limit })}"
+      ]
+    },
+    {
       "name": "getVertical",
       "http": "GET",
       "paths": [
@@ -9449,7 +10978,14 @@
       "name": "listAdministrators",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/administrators?${query}"
+        "/api/edge-backend/administrators?${queryString}"
+      ]
+    },
+    {
+      "name": "exportAdministratorDirectory",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/administrators/export${toQuery({\n        status: query.status,\n        search: query.search,\n        scope: query.scope,\n        verticalId: query.verticalId,\n        roleCode: query.roleCode,\n        createdFrom: query.createdFrom,\n        createdTo: query.createdTo,\n        lastAccessFrom: query.lastAccessFrom,\n        lastAccessTo: query.lastAccessTo,\n        activityFrom: query.activityFrom,\n        activityTo: query.activityTo,\n        sortBy: query.sortBy,\n        sortDirection: query.sortDirection,\n      })}"
       ]
     },
     {
@@ -9464,6 +11000,27 @@
       "http": "POST",
       "paths": [
         "/api/edge-backend/administrators/invite"
+      ]
+    },
+    {
+      "name": "listAdministratorInvitations",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/administrators/invitations?${toQuery({\n        page: query?.page ?? 1,\n        limit: query?.limit ?? 20,\n        status: query?.status,\n      })}"
+      ]
+    },
+    {
+      "name": "resendAdministratorInvitation",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/administrators/invitations/${id}/resend"
+      ]
+    },
+    {
+      "name": "revokeAdministratorInvitation",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/administrators/invitations/${id}/revoke"
       ]
     },
     {
@@ -9502,6 +11059,48 @@
       ]
     },
     {
+      "name": "inviteAdministratorToVertical",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/verticals/${verticalId}/memberships/invite"
+      ]
+    },
+    {
+      "name": "activateAdministratorMembership",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/memberships/${membershipId}/activate"
+      ]
+    },
+    {
+      "name": "suspendAdministratorMembership",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/memberships/${membershipId}/suspend"
+      ]
+    },
+    {
+      "name": "reinstateAdministratorMembership",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/memberships/${membershipId}/reinstate"
+      ]
+    },
+    {
+      "name": "revokeAdministratorMembership",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/memberships/${membershipId}/revoke"
+      ]
+    },
+    {
+      "name": "listAdministratorRoleAssignments",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/administrators/${id}/role-assignments"
+      ]
+    },
+    {
       "name": "getAdministratorEffectivePermissions",
       "http": "GET",
       "paths": [
@@ -9537,6 +11136,13 @@
       ]
     },
     {
+      "name": "deleteEdgeRole",
+      "http": "DELETE",
+      "paths": [
+        "/api/edge-backend/roles/${id}"
+      ]
+    },
+    {
       "name": "listEdgePermissionsCatalog",
       "http": "GET",
       "paths": [
@@ -9555,6 +11161,27 @@
       "http": "DELETE",
       "paths": [
         "/api/edge-backend/role-assignments/${id}"
+      ]
+    },
+    {
+      "name": "listAdministratorGroups",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/administrator-groups"
+      ]
+    },
+    {
+      "name": "createAdministratorGroup",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/administrator-groups"
+      ]
+    },
+    {
+      "name": "addAdministratorGroupMember",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/administrator-groups/${groupId}/members"
       ]
     },
     {
@@ -9628,10 +11255,101 @@
       ]
     },
     {
+      "name": "getIamDashboard",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/iam/dashboard"
+      ]
+    },
+    {
+      "name": "listIamPrivilegedRequests",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/iam/privileged-access${toQuery({ status })}"
+      ]
+    },
+    {
+      "name": "createIamPrivilegedRequest",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/iam/privileged-access"
+      ]
+    },
+    {
+      "name": "approveIamPrivilegedRequest",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/iam/privileged-access/${id}/approve"
+      ]
+    },
+    {
+      "name": "denyIamPrivilegedRequest",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/iam/privileged-access/${id}/deny"
+      ]
+    },
+    {
+      "name": "listIamAccessReviews",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/iam/access-reviews${toQuery({ status })}"
+      ]
+    },
+    {
+      "name": "createIamAccessReview",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/iam/access-reviews"
+      ]
+    },
+    {
+      "name": "decideIamAccessReviewItem",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/iam/access-reviews/items/${itemId}/decide"
+      ]
+    },
+    {
+      "name": "listIamServiceIdentities",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/iam/service-identities${toQuery({ status })}"
+      ]
+    },
+    {
+      "name": "createIamServiceIdentity",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/iam/service-identities"
+      ]
+    },
+    {
+      "name": "addIamServiceCredential",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/iam/service-identities/${id}/credentials"
+      ]
+    },
+    {
+      "name": "listIamPolicies",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/iam/policies${toQuery({ status })}"
+      ]
+    },
+    {
+      "name": "upsertIamPolicy",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/iam/policies"
+      ]
+    },
+    {
       "name": "listAuditEvents",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/security/events?${query}"
+        "/api/edge-backend/security/events?${query}${vertical}${subject}${from}${to}"
       ]
     },
     {
@@ -9782,6 +11500,13 @@
       ]
     },
     {
+      "name": "transitionProductVersion",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/products/${productId}/versions/${versionId}/transition"
+      ]
+    },
+    {
       "name": "publishProductVersion",
       "http": "POST",
       "paths": [
@@ -9877,6 +11602,20 @@
       "http": "POST",
       "paths": [
         "/api/edge-backend/business-profiles"
+      ]
+    },
+    {
+      "name": "updateBusinessProfile",
+      "http": "PATCH",
+      "paths": [
+        "/api/edge-backend/business-profiles/${id}"
+      ]
+    },
+    {
+      "name": "updateBusinessProfileArchitecture",
+      "http": "PATCH",
+      "paths": [
+        "/api/edge-backend/business-profiles/${id}/architecture"
       ]
     },
     {
@@ -9999,6 +11738,20 @@
       ]
     },
     {
+      "name": "getCommercialMarket",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/commercial/markets/${id}"
+      ]
+    },
+    {
+      "name": "transitionCommercialMarketStatus",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/commercial/markets/${id}/transition"
+      ]
+    },
+    {
       "name": "listCommercialIcps",
       "http": "GET",
       "paths": [
@@ -10024,6 +11777,13 @@
       "http": "POST",
       "paths": [
         "/api/edge-backend/commercial/packages"
+      ]
+    },
+    {
+      "name": "updateSolutionPackage",
+      "http": "PATCH",
+      "paths": [
+        "/api/edge-backend/commercial/packages/${id}"
       ]
     },
     {
@@ -10099,6 +11859,13 @@
     {
       "name": "listPricingUnits",
       "http": "GET",
+      "paths": [
+        "/api/edge-backend/commercial/pricing-units"
+      ]
+    },
+    {
+      "name": "createPricingUnit",
+      "http": "POST",
       "paths": [
         "/api/edge-backend/commercial/pricing-units"
       ]
@@ -10223,6 +11990,13 @@
       ]
     },
     {
+      "name": "createCommercialPersona",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/commercial/personas"
+      ]
+    },
+    {
       "name": "listValuePropositions",
       "http": "GET",
       "paths": [
@@ -10230,10 +12004,24 @@
       ]
     },
     {
+      "name": "createValueProposition",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/commercial/value-propositions"
+      ]
+    },
+    {
       "name": "listEligibilityPolicies",
       "http": "GET",
       "paths": [
         "/api/edge-backend/commercial/eligibility-policies${toQuery({\n        productId,\n      })}"
+      ]
+    },
+    {
+      "name": "createEligibilityPolicy",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/commercial/eligibility-policies"
       ]
     },
     {
@@ -10304,6 +12092,13 @@
       "http": "POST",
       "paths": [
         "/api/edge-backend/commercial/decision-journeys"
+      ]
+    },
+    {
+      "name": "updateCommercialAddon",
+      "http": "PATCH",
+      "paths": [
+        "/api/edge-backend/commercial/addons/${id}"
       ]
     },
     {
@@ -10384,6 +12179,41 @@
       ]
     },
     {
+      "name": "listProductMarketTargets",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/product-market/targets${toQuery({\n        productId: opts?.productId,\n        marketId: opts?.marketId,\n        limit: opts?.limit ?? 50,\n      })}"
+      ]
+    },
+    {
+      "name": "upsertProductMarketTarget",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/product-market/targets"
+      ]
+    },
+    {
+      "name": "listProductMarketReadiness",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/product-market/readiness${toQuery({\n        productId: opts?.productId,\n        marketId: opts?.marketId,\n        limit: opts?.limit ?? 50,\n      })}"
+      ]
+    },
+    {
+      "name": "evaluateProductMarketReadiness",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/product-market/readiness/evaluate"
+      ]
+    },
+    {
+      "name": "transitionProductMarketReadiness",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/product-market/readiness/${id}/transition"
+      ]
+    },
+    {
       "name": "addCommercialResearchSource",
       "http": "POST",
       "paths": [
@@ -10436,7 +12266,7 @@
       "name": "listMarketingAudiences",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/marketing/audiences${toQuery({ productId })}"
+        "/api/edge-backend/marketing/audiences${toQuery({\n        productId: opts?.productId,\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
@@ -10450,7 +12280,7 @@
       "name": "listMarketingCampaigns",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/marketing/campaigns${toQuery({\n        productId: opts?.productId,\n        status: opts?.status,\n      })}"
+        "/api/edge-backend/marketing/campaigns${toQuery({\n        productId: opts?.productId,\n        status: opts?.status,\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
@@ -10492,7 +12322,7 @@
       "name": "listMarketingForms",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/marketing/forms${toQuery({ productId })}"
+        "/api/edge-backend/marketing/forms${toQuery({\n        productId: opts?.productId,\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
@@ -10520,7 +12350,7 @@
       "name": "listMarketingLeads",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/marketing/leads${toQuery({\n        status: opts?.status,\n        productId: opts?.productId,\n      })}"
+        "/api/edge-backend/marketing/leads${toQuery({\n        status: opts?.status,\n        productId: opts?.productId,\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
@@ -10674,7 +12504,7 @@
       "name": "listMarketingJourneys",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/marketing/journeys"
+        "/api/edge-backend/marketing/journeys${toQuery({\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
@@ -10723,14 +12553,14 @@
       "name": "listMarketingAnalyticsSnapshots",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/marketing/analytics/snapshots${toQuery({ scopeType })}"
+        "/api/edge-backend/marketing/analytics/snapshots${toQuery({\n        scopeType: params?.scopeType,\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
       "name": "getMarketingAnalyticsSummary",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/marketing/analytics/summary${toQuery({ scopeType })}"
+        "/api/edge-backend/marketing/analytics/summary${toQuery({\n        scopeType: params?.scopeType,\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
@@ -10765,14 +12595,14 @@
       "name": "getSalesOverview",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/sales/overview"
+        "/api/edge-backend/sales/overview${toQuery({ verticalId: params?.verticalId })}"
       ]
     },
     {
       "name": "listSalesAccounts",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/sales/accounts${toQuery({\n        status: opts?.status,\n        q: opts?.q,\n        limit: opts?.limit,\n        offset: opts?.offset,\n      })}"
+        "/api/edge-backend/sales/accounts${toQuery({\n        status: opts?.status,\n        q: opts?.q,\n        ownerAdministratorId: opts?.ownerAdministratorId,\n        unassignedOnly: opts?.unassignedOnly ? \"true\" : undefined,\n        verticalId: opts?.verticalId,\n        limit: opts?.limit,\n        offset: opts?.offset,\n      })}"
       ]
     },
     {
@@ -10790,17 +12620,24 @@
       ]
     },
     {
+      "name": "updateSalesAccount",
+      "http": "PUT",
+      "paths": [
+        "/api/edge-backend/sales/accounts/${id}"
+      ]
+    },
+    {
       "name": "getSalesAccountTimeline",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/sales/accounts/${id}/timeline"
+        "/api/edge-backend/sales/accounts/${id}/timeline${toQuery({\n        limit: opts?.limit,\n      })}"
       ]
     },
     {
       "name": "listSalesContacts",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/sales/contacts${toQuery({\n        accountId: opts?.accountId,\n        q: opts?.q,\n      })}"
+        "/api/edge-backend/sales/contacts${toQuery({\n        accountId: opts?.accountId,\n        q: opts?.q,\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
@@ -10814,7 +12651,7 @@
       "name": "listSalesLeads",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/sales/leads${toQuery({\n        status: opts?.status,\n        limit: opts?.limit,\n      })}"
+        "/api/edge-backend/sales/leads${toQuery({\n        status: opts?.status,\n        verticalId: opts?.verticalId,\n        limit: opts?.limit,\n      })}"
       ]
     },
     {
@@ -10919,7 +12756,7 @@
       "name": "listSalesOpportunities",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/sales/opportunities${toQuery({\n        status: opts?.status,\n        accountId: opts?.accountId,\n        limit: opts?.limit,\n      })}"
+        "/api/edge-backend/sales/opportunities${toQuery({\n        status: opts?.status,\n        accountId: opts?.accountId,\n        verticalId: opts?.verticalId,\n        limit: opts?.limit,\n      })}"
       ]
     },
     {
@@ -10968,7 +12805,7 @@
       "name": "listSalesQuotes",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/sales/quotes${toQuery({\n        opportunityId: opts?.opportunityId,\n        status: opts?.status,\n      })}"
+        "/api/edge-backend/sales/quotes${toQuery({\n        opportunityId: opts?.opportunityId,\n        status: opts?.status,\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
@@ -11010,7 +12847,7 @@
       "name": "listSalesContracts",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/sales/contracts${toQuery({\n        opportunityId: opts?.opportunityId,\n        status: opts?.status,\n      })}"
+        "/api/edge-backend/sales/contracts${toQuery({\n        opportunityId: opts?.opportunityId,\n        status: opts?.status,\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
@@ -11031,7 +12868,7 @@
       "name": "listSalesOrders",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/sales/orders${toQuery({ status: opts?.status })}"
+        "/api/edge-backend/sales/orders${toQuery({\n        status: opts?.status,\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
@@ -11052,14 +12889,14 @@
       "name": "getSalesForecast",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/sales/forecast${toQuery({\n        model: opts?.model,\n        productId: opts?.productId,\n      })}"
+        "/api/edge-backend/sales/forecast${toQuery({\n        model: opts?.model,\n        productId: opts?.productId,\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
       "name": "getSalesPerformance",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/sales/analytics/performance"
+        "/api/edge-backend/sales/analytics/performance${toQuery({\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
@@ -11129,7 +12966,14 @@
       "name": "listSalesVisibilityGrants",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/sales/visibility/grants${toQuery({\n        subjectType,\n        subjectId,\n      })}"
+        "/api/edge-backend/sales/visibility/grants${toQuery({\n        subjectType,\n        subjectId,\n        verticalId,\n      })}"
+      ]
+    },
+    {
+      "name": "listAllSalesVisibilityGrants",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/sales/visibility/grants${toQuery({\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
@@ -11164,7 +13008,7 @@
       "name": "searchSales",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/sales/search${toQuery({\n        q: opts.q,\n        visibilityMode: opts.visibilityMode,\n        limit: opts.limit,\n      })}"
+        "/api/edge-backend/sales/search${toQuery({\n        q: opts.q,\n        visibilityMode: opts.visibilityMode,\n        limit: opts.limit,\n        verticalId: opts.verticalId,\n      })}"
       ]
     },
     {
@@ -11178,7 +13022,7 @@
       "name": "listSalesQuestionnaires",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/sales/questionnaires"
+        "/api/edge-backend/sales/questionnaires${toQuery({\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
@@ -11203,10 +13047,24 @@
       ]
     },
     {
+      "name": "deleteSalesSavedView",
+      "http": "DELETE",
+      "paths": [
+        "/api/edge-backend/sales/views/${id}"
+      ]
+    },
+    {
       "name": "exportSalesEntities",
       "http": "POST",
       "paths": [
         "/api/edge-backend/sales/exports"
+      ]
+    },
+    {
+      "name": "listSalesExportJobs",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/sales/exports${toQuery({\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
@@ -11220,7 +13078,7 @@
       "name": "listSalesApprovals",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/sales/approvals${toQuery({\n        status: opts?.status,\n        subjectType: opts?.subjectType,\n      })}"
+        "/api/edge-backend/sales/approvals${toQuery({\n        status: opts?.status,\n        subjectType: opts?.subjectType,\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
@@ -11235,6 +13093,13 @@
       "http": "POST",
       "paths": [
         "/api/edge-backend/sales/forecast/snapshots"
+      ]
+    },
+    {
+      "name": "listSalesForecastSnapshots",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/sales/forecast/snapshots${toQuery({\n        periodType: opts?.periodType,\n        periodKey: opts?.periodKey,\n        model: opts?.model,\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
@@ -11406,24 +13271,17 @@
       ]
     },
     {
-      "name": "deleteSalesSavedView",
-      "http": "DELETE",
-      "paths": [
-        "/api/edge-backend/sales/views/${id}"
-      ]
-    },
-    {
       "name": "getSubscriptionOverview",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/subscriptions/overview"
+        "/api/edge-backend/subscriptions/overview${toQuery({ verticalId: params?.verticalId })}"
       ]
     },
     {
       "name": "getSubscriptionAnalytics",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/subscriptions/analytics"
+        "/api/edge-backend/subscriptions/analytics${toQuery({ verticalId: params?.verticalId })}"
       ]
     },
     {
@@ -11605,7 +13463,7 @@
       "name": "listSubscriptionTrials",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/subscriptions/trials${toQuery({\n        accountId: opts?.accountId,\n        subscriptionId: opts?.subscriptionId,\n        status: opts?.status,\n      })}"
+        "/api/edge-backend/subscriptions/trials${toQuery({\n        accountId: opts?.accountId,\n        subscriptionId: opts?.subscriptionId,\n        status: opts?.status,\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
@@ -11808,28 +13666,28 @@
       "name": "listSubscriptionApprovals",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/subscriptions/approvals${toQuery({ limit })}"
+        "/api/edge-backend/subscriptions/approvals${toQuery({\n        limit: typeof opts === \"number\" ? opts : opts?.limit,\n        verticalId: typeof opts === \"number\" ? undefined : opts?.verticalId,\n      })}"
       ]
     },
     {
       "name": "getBillingOverview",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/billing/overview"
+        "/api/edge-backend/billing/overview${toQuery({ verticalId: params?.verticalId })}"
       ]
     },
     {
       "name": "getBillingAnalytics",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/billing/analytics"
+        "/api/edge-backend/billing/analytics${toQuery({\n        currency: params?.currency,\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
       "name": "listBillingAccounts",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/billing/accounts"
+        "/api/edge-backend/billing/accounts${toQuery({\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
@@ -11948,14 +13806,14 @@
       "name": "listBillingPayments",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/billing/payments${toQuery({\n        billingAccountId: params?.billingAccountId,\n        status: params?.status,\n        limit: params?.limit,\n      })}"
+        "/api/edge-backend/billing/payments${toQuery({\n        billingAccountId: params?.billingAccountId,\n        status: params?.status,\n        verticalId: params?.verticalId,\n        limit: params?.limit,\n      })}"
       ]
     },
     {
       "name": "listCollectionCases",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/billing/collections${toQuery({\n        billingAccountId: params?.billingAccountId,\n        status: params?.status,\n      })}"
+        "/api/edge-backend/billing/collections${toQuery({\n        billingAccountId: params?.billingAccountId,\n        status: params?.status,\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
@@ -12004,7 +13862,7 @@
       "name": "getBillingCashTruth",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/billing/cash-truth${toQuery({\n        currency: params?.currency,\n        periodStart: params?.periodStart,\n        periodEnd: params?.periodEnd,\n      })}"
+        "/api/edge-backend/billing/cash-truth${toQuery({\n        currency: params?.currency,\n        periodStart: params?.periodStart,\n        periodEnd: params?.periodEnd,\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
@@ -12046,7 +13904,7 @@
       "name": "listBillingCreditNotes",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/billing/credit-notes${toQuery({\n        billingAccountId: params?.billingAccountId,\n        invoiceId: params?.invoiceId,\n      })}"
+        "/api/edge-backend/billing/credit-notes${toQuery({\n        billingAccountId: params?.billingAccountId,\n        invoiceId: params?.invoiceId,\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
@@ -12130,7 +13988,7 @@
       "name": "listBillingDisputes",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/billing/disputes"
+        "/api/edge-backend/billing/disputes${toQuery({\n        billingAccountId: params?.billingAccountId,\n        status: params?.status,\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
@@ -12270,7 +14128,7 @@
       "name": "getProvisioningRequestStats",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/provisioning-requests/stats"
+        "/api/edge-backend/provisioning-requests/stats${toQuery({\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
@@ -12725,7 +14583,7 @@
       "name": "listWorkflowInstances",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/workflows${toQuery({\n        limit: opts?.limit,\n        offset: opts?.offset,\n        status: opts?.status,\n        q: opts?.q,\n      })}"
+        "/api/edge-backend/workflows${toQuery({\n        limit: opts?.limit,\n        offset: opts?.offset,\n        status: opts?.status,\n        q: opts?.q,\n        verticalId: opts?.verticalId,\n        productId: opts?.productId,\n        createdAfter: opts?.createdAfter,\n      })}"
       ]
     },
     {
@@ -12823,7 +14681,7 @@
       "name": "listWorkflowTasks",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/workflow-tasks${toQuery({\n        limit: opts?.limit,\n        offset: opts?.offset,\n        status: opts?.status,\n        q: opts?.q,\n        workflowId: opts?.workflowId,\n      })}"
+        "/api/edge-backend/workflow-tasks${toQuery({\n        limit: opts?.limit,\n        offset: opts?.offset,\n        status: opts?.status,\n        q: opts?.q,\n        workflowId: opts?.workflowId,\n        verticalId: opts?.verticalId,\n        assignee: opts?.assignee,\n        unassignedOnly: opts?.unassignedOnly ? \"true\" : undefined,\n        createdAfter: opts?.createdAfter,\n        dueBefore: opts?.dueBefore,\n      })}"
       ]
     },
     {
@@ -13250,7 +15108,7 @@
       "name": "listKeycloakReconciliations",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/keycloak/topologies/${topologyId}/reconciliations${toQuery({\n        limit: opts?.limit,\n      })}"
+        "/api/edge-backend/keycloak/topologies/${topologyId}/reconciliations${toQuery(\n        {\n          limit: opts?.limit,\n        },\n      )}"
       ]
     },
     {
@@ -13445,6 +15303,13 @@
     {
       "name": "getExperienceApplication",
       "http": "GET",
+      "paths": [
+        "/api/edge-backend/experience/applications/${id}"
+      ]
+    },
+    {
+      "name": "updateExperienceApplication",
+      "http": "PATCH",
       "paths": [
         "/api/edge-backend/experience/applications/${id}"
       ]
@@ -14069,14 +15934,14 @@
       "name": "getTenantPortfolioAnalytics",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/tenant-management/analytics/portfolio"
+        "/api/edge-backend/tenant-management/analytics/portfolio${toQuery({\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
       "name": "getTenantsAnalyticsPortfolio",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/tenants/analytics/portfolio"
+        "/api/edge-backend/tenants/analytics/portfolio${toQuery({\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
@@ -14167,7 +16032,7 @@
       "name": "listTenantExceptions",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/tenant-management/exceptions${toQuery({\n        tenantRegistryId: opts?.tenantRegistryId,\n        status: opts?.status,\n        limit: opts?.limit,\n        offset: opts?.offset,\n      })}"
+        "/api/edge-backend/tenant-management/exceptions${toQuery({\n        tenantRegistryId: opts?.tenantRegistryId,\n        verticalId: opts?.verticalId,\n        status: opts?.status,\n        limit: opts?.limit,\n        offset: opts?.offset,\n      })}"
       ]
     },
     {
@@ -14461,14 +16326,21 @@
       "name": "getOperationsOverview",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/operations/overview"
+        "/api/edge-backend/operations/overview${toQuery({\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
       "name": "getOperationsHealth",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/operations/health"
+        "/api/edge-backend/operations/health${toQuery({\n        verticalId: opts?.verticalId,\n      })}"
+      ]
+    },
+    {
+      "name": "getRuntimeStatus",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/platform/runtime-status"
       ]
     },
     {
@@ -14482,7 +16354,7 @@
       "name": "listOperationalAlerts",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/operations/alerts${toQuery({\n        status: opts?.status,\n        serviceId: opts?.serviceId,\n        limit: opts?.limit,\n        offset: opts?.offset,\n      })}"
+        "/api/edge-backend/operations/alerts${toQuery({\n        status: opts?.status,\n        serviceId: opts?.serviceId,\n        verticalId: opts?.verticalId,\n        limit: opts?.limit,\n        offset: opts?.offset,\n      })}"
       ]
     },
     {
@@ -14510,14 +16382,14 @@
       "name": "listIncidents",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/operations/incidents${toQuery({\n        status: opts?.status,\n        serviceId: opts?.serviceId,\n        limit: opts?.limit,\n        offset: opts?.offset,\n        isMajor: opts?.isMajor === undefined ? undefined : opts.isMajor ? 1 : 0,\n      })}"
+        "/api/edge-backend/operations/incidents${toQuery({\n        status: opts?.status,\n        serviceId: opts?.serviceId,\n        verticalId: opts?.verticalId,\n        limit: opts?.limit,\n        offset: opts?.offset,\n        isMajor: opts?.isMajor === undefined ? undefined : opts.isMajor ? 1 : 0,\n      })}"
       ]
     },
     {
       "name": "listMajorIncidents",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/operations/major-incidents${toQuery({\n        status: opts?.status,\n        serviceId: opts?.serviceId,\n        limit: opts?.limit,\n        offset: opts?.offset,\n      })}"
+        "/api/edge-backend/operations/major-incidents${toQuery({\n        status: opts?.status,\n        serviceId: opts?.serviceId,\n        verticalId: opts?.verticalId,\n        limit: opts?.limit,\n        offset: opts?.offset,\n      })}"
       ]
     },
     {
@@ -14580,7 +16452,7 @@
       "name": "listChanges",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/operations/changes${toQuery({\n        status: opts?.status,\n        serviceId: opts?.serviceId,\n        limit: opts?.limit,\n        offset: opts?.offset,\n      })}"
+        "/api/edge-backend/operations/changes${toQuery({\n        status: opts?.status,\n        serviceId: opts?.serviceId,\n        verticalId: opts?.verticalId,\n        limit: opts?.limit,\n        offset: opts?.offset,\n      })}"
       ]
     },
     {
@@ -14664,7 +16536,7 @@
       "name": "listOperationalTasks",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/operations/tasks${toQuery({\n        status: opts?.status,\n        serviceId: opts?.serviceId,\n        limit: opts?.limit,\n        offset: opts?.offset,\n      })}"
+        "/api/edge-backend/operations/tasks${toQuery({\n        status: opts?.status,\n        serviceId: opts?.serviceId,\n        verticalId: opts?.verticalId,\n        limit: opts?.limit,\n        offset: opts?.offset,\n        teamOnly: opts?.teamOnly ? \"true\" : undefined,\n      })}"
       ]
     },
     {
@@ -14727,7 +16599,7 @@
       "name": "listRecoveryOperations",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/operations/recovery${toQuery({\n        status: opts?.status,\n        serviceId: opts?.serviceId,\n        limit: opts?.limit,\n        offset: opts?.offset,\n      })}"
+        "/api/edge-backend/operations/recovery${toQuery({\n        status: opts?.status,\n        serviceId: opts?.serviceId,\n        verticalId: opts?.verticalId,\n        limit: opts?.limit,\n        offset: opts?.offset,\n      })}"
       ]
     },
     {
@@ -14846,7 +16718,7 @@
       "name": "listOperationalExceptions",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/operations/exceptions${toQuery({\n        status: opts?.status,\n        limit: opts?.limit,\n        offset: opts?.offset,\n      })}"
+        "/api/edge-backend/operations/exceptions${toQuery({\n        status: opts?.status,\n        verticalId: opts?.verticalId,\n        limit: opts?.limit,\n        offset: opts?.offset,\n      })}"
       ]
     },
     {
@@ -14902,21 +16774,21 @@
       "name": "getOperationsAnalytics",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/operations/analytics"
+        "/api/edge-backend/operations/analytics${toQuery({\n        verticalId: opts?.verticalId,\n      })}"
       ]
     },
     {
       "name": "getAcquisitionOverview",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/acquisition/overview"
+        "/api/edge-backend/acquisition/overview${toQuery({\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
       "name": "listAcquisitionProducts",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/acquisition/products${toQuery({\n        status: params?.status,\n        productId: params?.productId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
+        "/api/edge-backend/acquisition/products${toQuery({\n        status: params?.status,\n        productId: params?.productId,\n        verticalId: params?.verticalId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
       ]
     },
     {
@@ -14944,7 +16816,7 @@
       "name": "listAcquisitionPlans",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/acquisition/plans${toQuery({\n        status: params?.status,\n        productPresentationId: params?.productPresentationId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
+        "/api/edge-backend/acquisition/plans${toQuery({\n        status: params?.status,\n        productPresentationId: params?.productPresentationId,\n        verticalId: params?.verticalId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
       ]
     },
     {
@@ -14952,6 +16824,13 @@
       "http": "POST",
       "paths": [
         "/api/edge-backend/acquisition/plans"
+      ]
+    },
+    {
+      "name": "publishAcquisitionPlan",
+      "http": "POST",
+      "paths": [
+        "/api/edge-backend/acquisition/plans/${planPresentationId}/publish"
       ]
     },
     {
@@ -14972,7 +16851,7 @@
       "name": "listAcquisitionProspects",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/acquisition/prospects${toQuery({\n        status: params?.status,\n        productId: params?.productId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
+        "/api/edge-backend/acquisition/prospects${toQuery({\n        status: params?.status,\n        productId: params?.productId,\n        verticalId: params?.verticalId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
       ]
     },
     {
@@ -14993,7 +16872,7 @@
       "name": "listAcquisitionLeads",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/acquisition/leads${toQuery({\n        status: params?.status,\n        prospectId: params?.prospectId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
+        "/api/edge-backend/acquisition/leads${toQuery({\n        status: params?.status,\n        prospectId: params?.prospectId,\n        verticalId: params?.verticalId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
       ]
     },
     {
@@ -15014,7 +16893,7 @@
       "name": "listAcquisitionForms",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/acquisition/forms${toQuery({\n        status: params?.status,\n        productId: params?.productId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
+        "/api/edge-backend/acquisition/forms${toQuery({\n        status: params?.status,\n        productId: params?.productId,\n        verticalId: params?.verticalId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
       ]
     },
     {
@@ -15046,10 +16925,24 @@
       ]
     },
     {
+      "name": "listAcquisitionFormPublications",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/acquisition/form-publications${toQuery({\n        formSchemaId: params?.formSchemaId,\n        channel: params?.channel,\n        status: params?.status,\n      })}"
+      ]
+    },
+    {
+      "name": "updateAcquisitionFormPublication",
+      "http": "PATCH",
+      "paths": [
+        "/api/edge-backend/acquisition/form-publications/${id}"
+      ]
+    },
+    {
       "name": "listAcquisitionCheckouts",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/acquisition/checkout${toQuery({\n        status: params?.status,\n        prospectId: params?.prospectId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
+        "/api/edge-backend/acquisition/checkout${toQuery({\n        status: params?.status,\n        prospectId: params?.prospectId,\n        verticalId: params?.verticalId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
       ]
     },
     {
@@ -15063,14 +16956,14 @@
       "name": "listAcquisitionHandoffs",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/acquisition/handoffs${toQuery({\n        status: params?.status,\n        prospectId: params?.prospectId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
+        "/api/edge-backend/acquisition/handoffs${toQuery({\n        status: params?.status,\n        prospectId: params?.prospectId,\n        verticalId: params?.verticalId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
       ]
     },
     {
       "name": "listAcquisitionApplications",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/acquisition/applications${toQuery({\n        status: params?.status,\n        prospectId: params?.prospectId,\n        productId: params?.productId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
+        "/api/edge-backend/acquisition/applications${toQuery({\n        status: params?.status,\n        prospectId: params?.prospectId,\n        productId: params?.productId,\n        verticalId: params?.verticalId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
       ]
     },
     {
@@ -15112,7 +17005,7 @@
       "name": "listAcquisitionDocuments",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/acquisition/documents${toQuery({\n        status: params?.status,\n        applicationId: params?.applicationId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
+        "/api/edge-backend/acquisition/documents${toQuery({\n        status: params?.status,\n        applicationId: params?.applicationId,\n        verticalId: params?.verticalId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
       ]
     },
     {
@@ -15154,7 +17047,7 @@
       "name": "listAcquisitionQuotations",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/acquisition/quotations${toQuery({\n        status: params?.status,\n        prospectId: params?.prospectId,\n        applicationId: params?.applicationId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
+        "/api/edge-backend/acquisition/quotations${toQuery({\n        status: params?.status,\n        prospectId: params?.prospectId,\n        applicationId: params?.applicationId,\n        verticalId: params?.verticalId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
       ]
     },
     {
@@ -15273,7 +17166,7 @@
       "name": "getAcquisitionConversionFunnel",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/acquisition/analytics/funnel${toQuery({\n        prospectId: params?.prospectId,\n        limit: params?.limit,\n      })}"
+        "/api/edge-backend/acquisition/analytics/funnel${toQuery({\n        prospectId: params?.prospectId,\n        verticalId: params?.verticalId,\n        limit: params?.limit,\n      })}"
       ]
     },
     {
@@ -15364,7 +17257,7 @@
       "name": "getRevenueOverview",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/revenue/overview${toQuery({\n        businessUnitId: params?.businessUnitId,\n        asOf: params?.asOf,\n      })}"
+        "/api/edge-backend/revenue/overview${toQuery({\n        businessUnitId: params?.businessUnitId,\n        asOf: params?.asOf,\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
@@ -15385,7 +17278,7 @@
       "name": "listRevenueMetricDefinitions",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/revenue/metrics/definitions${toQuery({\n        status: params?.status,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
+        "/api/edge-backend/revenue/metrics/definitions${toQuery({\n        status: params?.status,\n        verticalId: params?.verticalId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
       ]
     },
     {
@@ -15427,21 +17320,21 @@
       "name": "getRevenueRetentionOverview",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/revenue/retention${toQuery({\n        businessUnitId: params?.businessUnitId,\n        cohortId: params?.cohortId,\n        asOf: params?.asOf,\n      })}"
+        "/api/edge-backend/revenue/retention${toQuery({\n        businessUnitId: params?.businessUnitId,\n        cohortId: params?.cohortId,\n        asOf: params?.asOf,\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
       "name": "getRenewalIntelligence",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/revenue/renewals/intelligence${toQuery({\n        withinDays: params?.withinDays,\n        limit: params?.limit,\n      })}"
+        "/api/edge-backend/revenue/renewals/intelligence${toQuery({\n        withinDays: params?.withinDays,\n        limit: params?.limit,\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
       "name": "listBusinessAlerts",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/business/alerts${toQuery({\n        status: params?.status,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
+        "/api/edge-backend/business/alerts${toQuery({\n        status: params?.status,\n        verticalId: params?.verticalId,\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
       ]
     },
     {
@@ -15476,14 +17369,14 @@
       "name": "listBusinessTargets",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/business/targets${toQuery({\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
+        "/api/edge-backend/business/targets${toQuery({\n        limit: params?.limit,\n        offset: params?.offset,\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
       "name": "listBusinessReports",
       "http": "GET",
       "paths": [
-        "/api/edge-backend/business/reports${toQuery({\n        limit: params?.limit,\n        offset: params?.offset,\n      })}"
+        "/api/edge-backend/business/reports${toQuery({\n        limit: params?.limit,\n        offset: params?.offset,\n        verticalId: params?.verticalId,\n      })}"
       ]
     },
     {
@@ -15505,6 +17398,13 @@
       "http": "POST",
       "paths": [
         "/api/edge-backend/revenue/forecasts"
+      ]
+    },
+    {
+      "name": "listRevenueForecasts",
+      "http": "GET",
+      "paths": [
+        "/api/edge-backend/revenue/forecasts${toQuery({\n        verticalId: params?.verticalId,\n        status: params?.status,\n      })}"
       ]
     },
     {
@@ -15658,6 +17558,11 @@
       "group": "(edge-console)"
     },
     {
+      "file": "app/(edge-console)/edge/classification/page.tsx",
+      "url": "/edge/classification",
+      "group": "(edge-console)"
+    },
+    {
       "file": "app/(edge-console)/edge/commercial/page.tsx",
       "url": "/edge/commercial",
       "group": "(edge-console)"
@@ -15665,6 +17570,21 @@
     {
       "file": "app/(edge-console)/edge/commercial/plans/[id]/page.tsx",
       "url": "/edge/commercial/plans/[id]",
+      "group": "(edge-console)"
+    },
+    {
+      "file": "app/(edge-console)/edge/customers/[id]/page.tsx",
+      "url": "/edge/customers/[id]",
+      "group": "(edge-console)"
+    },
+    {
+      "file": "app/(edge-console)/edge/customers/page.tsx",
+      "url": "/edge/customers",
+      "group": "(edge-console)"
+    },
+    {
+      "file": "app/(edge-console)/edge/design-system/page.tsx",
+      "url": "/edge/design-system",
       "group": "(edge-console)"
     },
     {
@@ -15853,6 +17773,11 @@
       "group": "(edge-console)"
     },
     {
+      "file": "app/(edge-console)/edge/site/page.tsx",
+      "url": "/edge/site",
+      "group": "(edge-console)"
+    },
+    {
       "file": "app/(edge-console)/edge/subscriptions/[id]/page.tsx",
       "url": "/edge/subscriptions/[id]",
       "group": "(edge-console)"
@@ -15888,6 +17813,11 @@
       "group": "(edge-console)"
     },
     {
+      "file": "app/(edge-console)/edge/work/page.tsx",
+      "url": "/edge/work",
+      "group": "(edge-console)"
+    },
+    {
       "file": "app/(edge-console)/edge/workspace/administration/page.tsx",
       "url": "/edge/workspace/administration",
       "group": "(edge-console)"
@@ -15900,6 +17830,11 @@
     {
       "file": "app/(edge-console)/edge/workspace/page.tsx",
       "url": "/edge/workspace",
+      "group": "(edge-console)"
+    },
+    {
+      "file": "app/(edge-console)/edge/workspaces/[verticalId]/[[...slug]]/page.tsx",
+      "url": "/edge/workspaces/[verticalId]/[[...slug]]",
       "group": "(edge-console)"
     },
     {
@@ -15970,6 +17905,7 @@
     "administrators.controller.ts": "edge/administrators",
     "authorization.controller.ts": "edge",
     "billing.controller.ts": "edge/billing",
+    "business-profiles-public.controller.ts": "business-profiles",
     "catalog.controller.ts": "edge/market-segments",
     "certification.controller.ts": "",
     "commercial.controller.ts": "edge/commercial",
@@ -15977,6 +17913,8 @@
     "connectivity-agent.controller.ts": "",
     "customer-success.controller.ts": "edge/cs",
     "experience.controller.ts": "",
+    "iam-governance.controller.ts": "edge/iam",
+    "industry-classification.controller.ts": "edge/industry-classification",
     "infrastructure.controller.ts": "",
     "keycloak.controller.ts": "",
     "lifecycle.controller.ts": "",
@@ -15988,15 +17926,19 @@
     "placement.controller.ts": "edge/placement",
     "platform-operations.controller.ts": "",
     "product-control.controller.ts": "edge/product-controls",
+    "product-market.controller.ts": "edge/product-market",
     "products.controller.ts": "edge/products",
     "provisioning-jobs.controller.ts": "edge/provisioning-jobs",
     "provisioning.controller.ts": "edge/provisioning-requests",
     "reconciliation.controller.ts": "",
     "registry.controller.ts": "edge/registry",
     "revenue-operations.controller.ts": "",
+    "runtime-status.controller.ts": "edge/platform",
     "sales-platform.controller.ts": "edge/sales",
     "sales.controller.ts": "edge/sales",
     "security.controller.ts": "edge/security",
+    "site-public.controller.ts": "edge/site/public",
+    "site.controller.ts": "edge/site",
     "subscription.controller.ts": "edge/subscriptions",
     "tenant-management.controller.ts": "",
     "verticals.controller.ts": "edge/verticals",

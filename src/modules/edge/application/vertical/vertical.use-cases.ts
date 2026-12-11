@@ -5,9 +5,53 @@ import {
   VerticalStatus,
   type Vertical,
 } from '../../domain/vertical/vertical.entity.js';
+import type {
+  VerticalThemeColors,
+  VerticalTranslations,
+} from '../../domain/vertical/vertical.entity.js';
 import type { VerticalRepositoryPort } from '../../domain/ports/vertical-repository.port.js';
 import type { AuditEventRepositoryPort } from '../../domain/ports/audit-event-repository.port.js';
 import type { VerticalLifecycleRepositoryPort } from '../../domain/ports/vertical-lifecycle-repository.port.js';
+
+function validateThemeColors(colors?: VerticalThemeColors): void {
+  if (!colors) return;
+  for (const [key, value] of Object.entries(colors)) {
+    if (
+      !['primary', 'secondary', 'accent'].includes(key) ||
+      typeof value !== 'string' ||
+      !/^#[0-9a-f]{3}(?:[0-9a-f]{3}|[0-9a-f]{5})?$/i.test(value)
+    ) {
+      throw new DomainError(
+        ErrorCode.VALIDATION_ERROR,
+        'Theme colors must be primary, secondary, or accent hex colors',
+      );
+    }
+  }
+}
+
+function validateTranslations(
+  translations?: VerticalTranslations,
+): void {
+  if (!translations) return;
+  for (const [locale, content] of Object.entries(translations)) {
+    if (
+      !['en', 'fr', 'sw'].includes(locale) ||
+      !content ||
+      typeof content !== 'object' ||
+      Array.isArray(content) ||
+      (content.displayName !== undefined &&
+        (typeof content.displayName !== 'string' || !content.displayName.trim())) ||
+      (content.description !== undefined &&
+        content.description !== null &&
+        typeof content.description !== 'string')
+    ) {
+      throw new DomainError(
+        ErrorCode.VALIDATION_ERROR,
+        'Vertical translations must contain localized display names or descriptions',
+      );
+    }
+  }
+}
 
 async function recordLifecycle(
   lifecycle: VerticalLifecycleRepositoryPort | undefined,
@@ -37,8 +81,13 @@ export class CreateVerticalUseCase {
     description?: string | null;
     iconRef?: string | null;
     visualIdentityRef?: string | null;
+    imageRef?: string | null;
+    themeColors?: VerticalThemeColors;
+    translations?: VerticalTranslations;
     keycloakOrganizationId?: string | null;
   }): Promise<Vertical> {
+    validateThemeColors(input.themeColors);
+    validateTranslations(input.translations);
     const existingCode = await this.verticals.findByCode(input.code);
     if (existingCode) throw new DomainError(ErrorCode.CONFLICT, 'Vertical code already exists');
     const existingSlug = await this.verticals.findBySlug(input.slug);
@@ -51,6 +100,9 @@ export class CreateVerticalUseCase {
       description: input.description,
       iconRef: input.iconRef,
       visualIdentityRef: input.visualIdentityRef,
+      imageRef: input.imageRef,
+      themeColors: input.themeColors,
+      translations: input.translations,
       keycloakOrganizationId: input.keycloakOrganizationId,
       createdBy: input.actorId,
     });
@@ -75,8 +127,13 @@ export class UpdateVerticalUseCase {
     description?: string | null;
     iconRef?: string | null;
     visualIdentityRef?: string | null;
+    imageRef?: string | null;
+    themeColors?: VerticalThemeColors;
+    translations?: VerticalTranslations;
     keycloakOrganizationId?: string | null;
   }): Promise<Vertical> {
+    validateThemeColors(input.themeColors);
+    validateTranslations(input.translations);
     const current = await this.verticals.findById(input.id);
     if (!current) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
     if (
@@ -95,6 +152,9 @@ export class UpdateVerticalUseCase {
       description: input.description,
       iconRef: input.iconRef,
       visualIdentityRef: input.visualIdentityRef,
+      imageRef: input.imageRef,
+      themeColors: input.themeColors,
+      translations: input.translations,
       keycloakOrganizationId: input.keycloakOrganizationId,
       updatedBy: input.actorId,
     });

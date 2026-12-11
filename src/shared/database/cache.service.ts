@@ -39,8 +39,8 @@ export class CacheService {
     return `${namespace}:${key}`;
   }
 
-  private warn(op: string, error: unknown): void {
-    this.logger?.warn(`Redis ${op} failed (fail-open)`, {
+  private warn(op: string, error: unknown, failureMode: 'fail-open' | 'fail-closed' = 'fail-open'): void {
+    this.logger?.warn(`Redis ${op} failed (${failureMode})`, {
       error: error instanceof Error ? error.message : String(error),
     });
   }
@@ -76,7 +76,7 @@ export class CacheService {
       const result = await this.redis.set(key, value, 'EX', ttlSeconds, 'NX');
       return result === 'OK';
     } catch (error) {
-      this.warn('setNx', error);
+      this.warn('setNx', error, 'fail-closed');
       return false;
     }
   }

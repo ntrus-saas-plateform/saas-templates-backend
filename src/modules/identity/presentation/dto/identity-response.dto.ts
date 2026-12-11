@@ -285,7 +285,7 @@ export class TenantDatabaseConfigResponseDto {
   })
   username?: string | null;
 
-  @ApiProperty({ example: 'TENANT_DB_PASSWORD' })
+  @ApiProperty({ example: 'DATABASE_URL' })
   credentialsReference!: string;
 }
 

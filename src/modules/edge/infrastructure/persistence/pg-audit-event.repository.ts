@@ -21,13 +21,18 @@ interface Row {
 
 @Injectable()
 export class PgAuditEventRepository implements AuditEventRepositoryPort {
-  constructor(private readonly controlPlaneDatabase: ControlPlaneDatabaseService) {}
+  constructor(
+    private readonly controlPlaneDatabase: ControlPlaneDatabaseService,
+  ) {}
 
   private get pool(): Pool {
     return this.controlPlaneDatabase.getPool();
   }
 
-  async create(params: CreateAuditEventParams, client?: unknown): Promise<EdgeAuditEvent> {
+  async create(
+    params: CreateAuditEventParams,
+    client?: unknown,
+  ): Promise<EdgeAuditEvent> {
     const id = randomUUID();
     const executor = client ? (client as PoolClient) : this.pool;
     const result = await executor.query<Row>(
@@ -53,7 +58,10 @@ export class PgAuditEventRepository implements AuditEventRepositoryPort {
     limit: number;
     eventType?: string;
     actorId?: string;
+    subjectId?: string;
     verticalId?: string;
+    from?: string;
+    to?: string;
   }): Promise<{ items: readonly EdgeAuditEvent[]; total: number }> {
     const offset = (params.page - 1) * params.limit;
     const clauses: string[] = [];
@@ -66,9 +74,21 @@ export class PgAuditEventRepository implements AuditEventRepositoryPort {
       values.push(params.actorId);
       clauses.push(`actor_id = $${values.length}`);
     }
+    if (params.subjectId) {
+      values.push(params.subjectId);
+      clauses.push(`subject_id = $${values.length}`);
+    }
     if (params.verticalId) {
       values.push(params.verticalId);
       clauses.push(`vertical_id = $${values.length}`);
+    }
+    if (params.from) {
+      values.push(params.from);
+      clauses.push(`created_at >= $${values.length}::date`);
+    }
+    if (params.to) {
+      values.push(params.to);
+      clauses.push(`created_at < ($${values.length}::date + INTERVAL '1 day')`);
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const count = await this.pool.query<{ count: string }>(

@@ -21,6 +21,7 @@ export class StepUpGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
+    // EdgeAuthGuard validates Edge JWT ACR after global guards have run.
     if (isEdgeRoute) return true;
 
     const requiredAcr = this.reflector.getAllAndOverride<string | undefined>(REQUIRE_STEP_UP_KEY, [

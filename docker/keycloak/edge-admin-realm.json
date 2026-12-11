@@ -93,10 +93,9 @@
       "name": "Edge Admin API",
       "enabled": true,
       "publicClient": false,
-      "secret": "edge-admin-api-secret",
-      "directAccessGrantsEnabled": true,
+      "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
-      "standardFlowEnabled": true,
+      "standardFlowEnabled": false,
       "protocol": "openid-connect",
       "fullScopeAllowed": true,
       "defaultClientScopes": ["basic", "profile", "email", "roles", "organization"],
@@ -153,24 +152,32 @@
   ],
   "users": [
     {
-      "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeee0001",
-      "username": "edge-e2e",
+      "username": "service-account-edge-admin-api",
       "enabled": true,
-      "email": "edge-e2e@okapi.local",
+      "serviceAccountClientId": "edge-admin-api",
+      "clientRoles": {
+        "realm-management": ["query-users", "view-users", "manage-users"]
+      }
+    },
+    {
+      "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeee0001",
+      "username": "ntrus",
+      "enabled": true,
+      "email": "ntrus07@outlook.fr",
       "emailVerified": true,
       "firstName": "Edge",
-      "lastName": "E2E",
-      "credentials": [{ "type": "password", "value": "password", "temporary": false }],
+      "lastName": "nakicode",
+      "credentials": [{ "type": "password", "value": "ntrus0707@", "temporary": false }],
       "realmRoles": ["edge-super-admin"]
     },
     {
       "username": "superadmin",
       "enabled": true,
-      "email": "superadmin@ntrushub.local",
+      "email": "superadmin@example.invalid",
       "emailVerified": true,
       "firstName": "Edge",
       "lastName": "SuperAdmin",
-      "credentials": [{ "type": "password", "value": "ntrus0707", "temporary": false }],
+      "credentials": [{ "type": "password", "value": "ntrus0707@", "temporary": false }],
       "realmRoles": ["edge-super-admin", "edge-operator"]
     }
   ]

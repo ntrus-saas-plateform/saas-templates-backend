@@ -66,7 +66,9 @@ export class EdgeOptionalWorkspaceGuard implements CanActivate {
       (request.headers['x-workspace-session'] as string | undefined);
     if (!raw?.trim()) return true;
 
-    const session = await this.sessions.findByTokenHash(hashWorkspaceSessionToken(raw));
+    const session = await this.sessions.findByTokenHash(
+      hashWorkspaceSessionToken(raw),
+    );
     if (!session) {
       this.edgeMetrics.recordInvalidWorkspaceContext();
       throw new UnauthorizedException('Invalid Edge workspace session');
@@ -84,34 +86,66 @@ export class EdgeOptionalWorkspaceGuard implements CanActivate {
     ]);
 
     if (!administrator || !membership || !vertical) {
-      throw new UnauthorizedException('Workspace session references missing entities');
+      throw new UnauthorizedException(
+        'Workspace session references missing entities',
+      );
     }
 
     try {
-      assertWorkspaceSessionValid({ session, administrator, membership, vertical });
+      assertWorkspaceSessionValid({
+        session,
+        administrator,
+        membership,
+        vertical,
+      });
     } catch {
       this.edgeMetrics.recordInvalidWorkspaceContext();
-      throw new ForbiddenException('Workspace session is not valid for the current context');
+      throw new ForbiddenException(
+        'Workspace session is not valid for the current context',
+      );
     }
 
     if (session.administratorId !== edgeCtx.administratorId) {
-      throw new ForbiddenException('Workspace session does not belong to the authenticated admin');
+      throw new ForbiddenException(
+        'Workspace session does not belong to the authenticated admin',
+      );
     }
+
+    const userAgent = request.headers['user-agent'];
+    await this.sessions.recordActivity(session.id, {
+      ipAddress: request.ip?.slice(0, 64) ?? null,
+      userAgent:
+        typeof userAgent === 'string'
+          ? userAgent
+              .replace(/[\u0000-\u001f\u007f]/g, ' ')
+              .trim()
+              .slice(0, 1024)
+          : null,
+    });
 
     const assignments = await this.roles.listActiveAssignmentsForAdministrator(
       administrator.id,
       vertical.id,
     );
-    const roleIds = [...new Set(assignments.map((a) => a.roleId))];
+    const groupRoleIds =
+      (await this.roles.listActiveGroupRoleIdsForAdministrator?.(
+        administrator.id,
+      )) ?? [];
+    const roleIds = [
+      ...new Set([...assignments.map((a) => a.roleId), ...groupRoleIds]),
+    ];
     const permissions = roleIds.length
       ? await this.roles.findPermissionCodesByRoleIds(roleIds)
       : [];
+    const effectivePermissions = [
+      ...new Set([...edgeCtx.permissions, ...permissions]),
+    ];
 
     this.edgeContext.set({
       workspaceSessionId: session.id,
       verticalId: vertical.id,
       membershipId: membership.id,
-      permissions: [...permissions],
+      permissions: effectivePermissions,
     });
 
     return true;

@@ -14,6 +14,7 @@ export interface CreateEdgeRoleParams {
 }
 
 export interface UpdateEdgeRoleParams {
+  expectedVersion: number;
   name?: string;
   description?: string | null;
   isActive?: boolean;
@@ -34,10 +35,16 @@ export interface RoleRepositoryPort {
   findRoleById(id: string): Promise<EdgeRole | null>;
   findRoleByCode(code: string): Promise<EdgeRole | null>;
   listPermissions(): Promise<readonly EdgePermission[]>;
-  findPermissionCodesByRoleIds(roleIds: readonly string[]): Promise<readonly string[]>;
+  findPermissionCodesByRoleIds(
+    roleIds: readonly string[],
+  ): Promise<readonly string[]>;
   createRole(params: CreateEdgeRoleParams): Promise<EdgeRole>;
   updateRole(id: string, params: UpdateEdgeRoleParams): Promise<EdgeRole>;
-  createAssignment(params: CreateRoleAssignmentParams): Promise<EdgeRoleAssignment>;
+  deleteRole(id: string): Promise<void>;
+  createAssignment(
+    params: CreateRoleAssignmentParams,
+    transaction?: unknown,
+  ): Promise<EdgeRoleAssignment>;
   revokeAssignment(id: string, revokedAt?: Date): Promise<EdgeRoleAssignment>;
   listAssignmentsForAdministrator(
     administratorId: string,
@@ -46,6 +53,9 @@ export interface RoleRepositoryPort {
     administratorId: string,
     verticalId?: string | null,
   ): Promise<readonly EdgeRoleAssignment[]>;
+  listActiveGroupRoleIdsForAdministrator?(
+    administratorId: string,
+  ): Promise<readonly string[]>;
 }
 
 export const ROLE_REPOSITORY_PORT = Symbol('EDGE_ROLE_REPOSITORY_PORT');

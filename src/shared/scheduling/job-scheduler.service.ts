@@ -20,7 +20,11 @@ export class JobSchedulerService implements JobSchedulerPort, OnModuleInit, OnMo
 
   register(job: ScheduledJob): void {
     const intervalMs = parseCronToInterval(job.cronExpression);
-    this.jobs.set(job.name, { ...job, intervalMs, timer: null });
+    const previous = this.jobs.get(job.name);
+    if (previous?.timer) clearInterval(previous.timer);
+    const registered = { ...job, intervalMs, timer: null };
+    this.jobs.set(job.name, registered);
+    if (this.running) this.scheduleJob(job.name, registered);
   }
 
   onModuleInit(): void {
@@ -31,11 +35,7 @@ export class JobSchedulerService implements JobSchedulerPort, OnModuleInit, OnMo
     if (this.running) return;
     this.running = true;
 
-    for (const [name, job] of this.jobs) {
-      job.timer = setInterval(() => {
-        void this.executeJob(name);
-      }, job.intervalMs);
-    }
+    for (const [name, job] of this.jobs) this.scheduleJob(name, job);
 
     this.logger.info('Job scheduler started', { jobCount: this.jobs.size });
   }
@@ -57,17 +57,31 @@ export class JobSchedulerService implements JobSchedulerPort, OnModuleInit, OnMo
     if (!job) return;
 
     const lockKey = `scheduler:lock:${name}`;
-    await this.lock.withLock(lockKey, 300, async () => {
-      this.logger.debug(`Executing scheduled job: ${name}`);
-      try {
-        await job.handler();
-      } catch (error) {
-        this.logger.error(
-          `Scheduled job failed: ${name}`,
-          error instanceof Error ? error : undefined,
-        );
-      }
-    });
+    try {
+      await this.lock.withLock(lockKey, 300, async () => {
+        this.logger.debug(`Executing scheduled job: ${name}`);
+        try {
+          await job.handler();
+        } catch (error) {
+          this.logger.error(
+            `Scheduled job failed: ${name}`,
+            error instanceof Error ? error : undefined,
+          );
+        }
+      });
+    } catch (error) {
+      this.logger.error(
+        `Scheduled job lock failed: ${name}`,
+        error instanceof Error ? error : undefined,
+      );
+    }
+  }
+
+  private scheduleJob(name: string, job: RegisteredJob): void {
+    if (job.timer) clearInterval(job.timer);
+    job.timer = setInterval(() => {
+      void this.executeJob(name);
+    }, job.intervalMs);
   }
 }
 

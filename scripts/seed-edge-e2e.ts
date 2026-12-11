@@ -8,20 +8,14 @@
  * Usage:
  *   pnpm seed:edge-e2e
  */
-import pg from 'pg';
+import { controlPlanePool } from './control-plane-pg.js';
 
 const EXTERNAL_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeee0001';
 const EMAIL = 'edge-e2e@okapi.local';
 const DISPLAY = 'Edge E2E';
 
 async function main() {
-  const pool = new pg.Pool({
-    host: process.env.CONTROL_PLANE_DB_HOST ?? 'localhost',
-    port: Number(process.env.CONTROL_PLANE_DB_PORT ?? 5432),
-    user: process.env.CONTROL_PLANE_DB_USER ?? 'postgres',
-    password: process.env.CONTROL_PLANE_DB_PASSWORD ?? 'postgres',
-    database: process.env.CONTROL_PLANE_DB_NAME ?? 'control_plane',
-  });
+  const pool = controlPlanePool();
 
   try {
     const existing = await pool.query(

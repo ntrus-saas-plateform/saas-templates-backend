@@ -1,4 +1,9 @@
-import type { Vertical, VerticalStatus } from '../vertical/vertical.entity.js';
+import type {
+  Vertical,
+  VerticalStatus,
+  VerticalThemeColors,
+  VerticalTranslations,
+} from '../vertical/vertical.entity.js';
 
 export interface CreateVerticalParams {
   code: string;
@@ -7,6 +12,9 @@ export interface CreateVerticalParams {
   description?: string | null;
   iconRef?: string | null;
   visualIdentityRef?: string | null;
+  imageRef?: string | null;
+  themeColors?: VerticalThemeColors;
+  translations?: VerticalTranslations;
   keycloakOrganizationId?: string | null;
   createdBy?: string | null;
 }
@@ -16,6 +24,9 @@ export interface UpdateVerticalParams {
   description?: string | null;
   iconRef?: string | null;
   visualIdentityRef?: string | null;
+  imageRef?: string | null;
+  themeColors?: VerticalThemeColors;
+  translations?: VerticalTranslations;
   keycloakOrganizationId?: string | null;
   configurationVersion?: number;
   updatedBy?: string | null;

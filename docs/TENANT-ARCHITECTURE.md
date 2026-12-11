@@ -6,7 +6,7 @@
 - **No dedicated realm per tenant.** The column `tenants.keycloak_realm` is deprecated and unused.
 - Each tenant has **one or more Keycloak Organizations** in that shared realm.
 - Isolation:
-  - JWT claim `tenant_id` → which tenant DB / CP scope
+  - JWT claim `tenant_id` → logical tenant / control-plane scope
   - JWT org membership / active organization → which organization inside the tenant
   - Optional Host → registered domain: if Host maps to a tenant, JWT `tenant_id` **must match** or the request is **403**
 
@@ -41,24 +41,24 @@ States: `PROVISIONING`, `FAILED`, `ACTIVE`, `READ_ONLY`, `SUSPENDED`, `LOCKED`, 
 
 Control-plane table `tenants` + `tenant_owners` + `tenant_domains` + `plans` / `plan_modules`.
 
-Per tenant DB placement:
+Tenant registry compatibility fields (all active tenants in this deployment target the same database):
 
 | Column | Meaning |
 |--------|---------|
-| `database_host` / `database_port` / `database_name` | Where the tenant DB lives (dynamic) |
-| `database_username` | Dedicated PostgreSQL LOGIN role (`t_<slug>_app`) |
-| `database_credentials_ref` | Per-tenant secret ref (`secret:tenants/{id}/db` or `vault:tenants/{id}/db`); cluster admin still uses env `TENANT_DB_PASSWORD` |
+| `database_host` / `database_port` / `database_name` | Parsed from the single `DATABASE_URL` |
+| `database_username` | Parsed database user; no per-tenant PostgreSQL role is created |
+| `database_credentials_ref` | `DATABASE_URL`; no per-tenant database credential is provisioned |
 | `plan_id` | Commercial plan (BASIC / STANDARD / ENTERPRISE) |
 | `default_organization_id` | Org created at bootstrap |
 | `provisioning_step` / failure fields | Saga progress |
 
 ## Provisioning saga
 
-`POST /api/v1/admin/tenants` requires header **`Idempotency-Key`**.
+`POST /api/v1/admin/tenants` requires header **`Idempotency-Key`**. One non-deleted tenant is supported per deployment; additional tenant provisioning is rejected.
 
 Orchestrator (`TenantProvisioningOrchestrator`) steps:
 
-`REQUESTED` → `DB_CREATED` → `MIGRATED` → `IDENTITY_CONFIGURED` → `ORG_CONFIGURED` → `ADMIN_CONFIGURED` → `READY`
+`REQUESTED` → `DB_CREATED` (shared schema ensured) → `MIGRATED` → `IDENTITY_CONFIGURED` → `ORG_CONFIGURED` → `ADMIN_CONFIGURED` → `READY`
 
 On failure: keep the row, `status=FAILED`, fill `failure_step` / `failure_reason` / `retry_count` — **no silent delete**.
 
@@ -86,8 +86,8 @@ Organization `type`: `BRANCH|STORE|OFFICE|WAREHOUSE|PHARMACY|RESTAURANT|CLINIC|O
 
 `DELETE /api/v1/admin/tenants/:tenantId`
 
-- Soft (default): status → `DELETED` (data retained)
-- Hard (`?hard=true`): close pools → `DROP DATABASE` → `DROP ROLE` → `DELETED`
+- Soft (default): status → `DELETED` (data retained; replacement provisioning is blocked until hard cleanup)
+- Hard (`?hard=true`): when no other tenant is active, drop the shared `tenant_data` schema (all operational tenant data) → `DELETED`
 
 Does **not** delete a Keycloak realm. Organization cleanup in Keycloak is separate (reconciliation / admin).
 

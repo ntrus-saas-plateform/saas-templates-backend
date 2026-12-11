@@ -10,6 +10,7 @@ import type { SegmentRepositoryPort } from '../../domain/ports/segment-repositor
 import type { ProfileRepositoryPort } from '../../domain/ports/profile-repository.port.js';
 import type { OperatingModelRepositoryPort } from '../../domain/ports/operating-model-repository.port.js';
 import type { VerticalRepositoryPort } from '../../domain/ports/vertical-repository.port.js';
+import { assertValidArchitecture } from '../../domain/market/profile-architecture.js';
 
 export class CreateSegmentUseCase {
   constructor(
@@ -115,6 +116,9 @@ export class CreateProfileUseCase {
     if (await this.profiles.findByCode(input.code)) {
       throw new DomainError(ErrorCode.CONFLICT, 'Profile code already exists');
     }
+    if (input.metadata?.architecture !== undefined) {
+      assertValidArchitecture(input.metadata.architecture);
+    }
     return this.profiles.create(input);
   }
 }
@@ -152,6 +156,9 @@ export class UpdateProfileUseCase {
     replaceMetadata?: boolean;
     expectedVersion?: number;
   }): Promise<BusinessProfileTemplate> {
+    if (input.metadata?.architecture !== undefined) {
+      assertValidArchitecture(input.metadata.architecture);
+    }
     return this.profiles.update(input.id, {
       name: input.name,
       description: input.description,

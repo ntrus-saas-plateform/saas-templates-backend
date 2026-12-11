@@ -8,27 +8,30 @@
 > Exemple : `@Controller('edge/sales')` + `@Get('opportunities')`
 > → `GET /api/v1/edge/sales/opportunities`.
 
-**Total handlers HTTP :** 927
-**Fichiers contrôleurs :** 39
-**Classes contrôleurs :** 49
+**Total handlers HTTP :** 1068
+**Fichiers contrôleurs :** 46
+**Classes contrôleurs :** 59
 
 ## Index des fichiers
 
 | Fichier | Premier `@Controller` | #routes |
 |---|---|---:|
-| `acquisition-public.controller.ts` | `(paths on methods)` | 12 |
-| `acquisition.controller.ts` | `(paths on methods)` | 53 |
+| `acquisition-public.controller.ts` | `(paths on methods)` | 14 |
+| `acquisition.controller.ts` | `(paths on methods)` | 56 |
 | `activation.controller.ts` | `(paths on methods)` | 11 |
-| `administrators.controller.ts` | `edge/administrators` | 11 |
-| `authorization.controller.ts` | `edge` | 6 |
+| `administrators.controller.ts` | `edge/administrators` | 15 |
+| `authorization.controller.ts` | `edge` | 12 |
 | `billing.controller.ts` | `edge/billing` | 70 |
-| `catalog.controller.ts` | `edge/market-segments` | 21 |
+| `business-profiles-public.controller.ts` | `business-profiles` | 6 |
+| `catalog.controller.ts` | `edge/market-segments` | 23 |
 | `certification.controller.ts` | `(paths on methods)` | 11 |
-| `commercial.controller.ts` | `edge/commercial` | 64 |
+| `commercial.controller.ts` | `edge/commercial` | 68 |
 | `configuration.controller.ts` | `(paths on methods)` | 20 |
 | `connectivity-agent.controller.ts` | `(paths on methods)` | 9 |
 | `customer-success.controller.ts` | `edge/cs` | 6 |
-| `experience.controller.ts` | `(paths on methods)` | 17 |
+| `experience.controller.ts` | `(paths on methods)` | 18 |
+| `iam-governance.controller.ts` | `edge/iam` | 22 |
+| `industry-classification.controller.ts` | `edge/industry-classification` | 17 |
 | `infrastructure.controller.ts` | `(paths on methods)` | 17 |
 | `keycloak.controller.ts` | `(paths on methods)` | 16 |
 | `lifecycle.controller.ts` | `(paths on methods)` | 8 |
@@ -39,16 +42,20 @@
 | `partner-opportunity.controller.ts` | `edge/partners/opportunities` | 3 |
 | `placement.controller.ts` | `edge/placement` | 20 |
 | `platform-operations.controller.ts` | `(paths on methods)` | 70 |
-| `product-control.controller.ts` | `edge/product-controls` | 19 |
-| `products.controller.ts` | `edge/products` | 18 |
+| `product-control.controller.ts` | `edge/product-controls` | 20 |
+| `product-market.controller.ts` | `edge/product-market` | 5 |
+| `products.controller.ts` | `edge/products` | 19 |
 | `provisioning-jobs.controller.ts` | `edge/provisioning-jobs` | 2 |
 | `provisioning.controller.ts` | `edge/provisioning-requests` | 7 |
 | `reconciliation.controller.ts` | `(paths on methods)` | 15 |
 | `registry.controller.ts` | `edge/registry` | 33 |
-| `revenue-operations.controller.ts` | `(paths on methods)` | 35 |
+| `revenue-operations.controller.ts` | `(paths on methods)` | 36 |
+| `runtime-status.controller.ts` | `edge/platform` | 1 |
 | `sales-platform.controller.ts` | `edge/sales` | 25 |
 | `sales.controller.ts` | `edge/sales` | 75 |
 | `security.controller.ts` | `edge/security` | 11 |
+| `site-public.controller.ts` | `edge/site/public` | 20 |
+| `site.controller.ts` | `edge/site` | 45 |
 | `subscription.controller.ts` | `edge/subscriptions` | 55 |
 | `tenant-management.controller.ts` | `(paths on methods)` | 53 |
 | `verticals.controller.ts` | `edge/verticals` | 25 |
@@ -60,26 +67,32 @@
 
 | Classe | Controller path | #routes | Fichier |
 |---|---|---:|---|
-| `AcquisitionPublicController` | `(empty — full path on method)` | 12 | `acquisition-public.controller.ts` |
-| `AcquisitionController` | `(empty — full path on method)` | 53 | `acquisition.controller.ts` |
+| `AcquisitionPublicController` | `(empty — full path on method)` | 14 | `acquisition-public.controller.ts` |
+| `AcquisitionController` | `(empty — full path on method)` | 56 | `acquisition.controller.ts` |
 | `EdgeActivationController` | `(empty — full path on method)` | 11 | `activation.controller.ts` |
-| `EdgeAdministratorsController` | `edge/administrators` | 10 | `administrators.controller.ts` |
+| `EdgeAdministratorsController` | `edge/administrators` | 14 | `administrators.controller.ts` |
 | `EdgeInvitationsController` | `edge/invitations` | 1 | `administrators.controller.ts` |
-| `EdgeAuthorizationController` | `edge` | 6 | `authorization.controller.ts` |
+| `EdgeAuthorizationController` | `edge` | 12 | `authorization.controller.ts` |
 | `EdgeBillingController` | `edge/billing` | 70 | `billing.controller.ts` |
+| `BusinessProfileCategoriesPublicController` | `business-profile-categories` | 1 | `business-profiles-public.controller.ts` |
+| `BusinessProfilesPublicController` | `business-profiles` | 3 | `business-profiles-public.controller.ts` |
+| `IndustrySectorsPublicController` | `industry-sectors` | 1 | `business-profiles-public.controller.ts` |
+| `IndustryVerticalsPublicController` | `industry-verticals` | 1 | `business-profiles-public.controller.ts` |
 | `EdgeBackendsController` | `edge/backends` | 3 | `catalog.controller.ts` |
-| `EdgeBusinessProfilesController` | `edge/business-profiles` | 4 | `catalog.controller.ts` |
+| `EdgeBusinessProfilesController` | `edge/business-profiles` | 5 | `catalog.controller.ts` |
 | `EdgeCapabilitiesController` | `edge/capabilities` | 4 | `catalog.controller.ts` |
 | `EdgeIntegrationContractsController` | `edge/integration-contracts` | 3 | `catalog.controller.ts` |
 | `EdgeMarketSegmentsController` | `edge/market-segments` | 4 | `catalog.controller.ts` |
 | `EdgeOperatingModelsController` | `edge/operating-models` | 3 | `catalog.controller.ts` |
 | `EdgeReadinessEvaluationsController` | `edge/readiness-evaluations` | 1 | `catalog.controller.ts` |
 | `EdgeCertificationController` | `(empty — full path on method)` | 11 | `certification.controller.ts` |
-| `EdgeCommercialController` | `edge/commercial` | 64 | `commercial.controller.ts` |
+| `EdgeCommercialController` | `edge/commercial` | 68 | `commercial.controller.ts` |
 | `EdgeConfigurationController` | `(empty — full path on method)` | 20 | `configuration.controller.ts` |
 | `EdgeConnectivityAgentController` | `(empty — full path on method)` | 9 | `connectivity-agent.controller.ts` |
 | `EdgeCustomerSuccessController` | `edge/cs` | 6 | `customer-success.controller.ts` |
-| `EdgeExperienceController` | `(empty — full path on method)` | 17 | `experience.controller.ts` |
+| `EdgeExperienceController` | `(empty — full path on method)` | 18 | `experience.controller.ts` |
+| `EdgeIamGovernanceController` | `edge/iam` | 22 | `iam-governance.controller.ts` |
+| `EdgeIndustryClassificationController` | `edge/industry-classification` | 17 | `industry-classification.controller.ts` |
 | `EdgeInfrastructureController` | `(empty — full path on method)` | 17 | `infrastructure.controller.ts` |
 | `EdgeKeycloakController` | `(empty — full path on method)` | 16 | `keycloak.controller.ts` |
 | `EdgeLifecycleController` | `(empty — full path on method)` | 8 | `lifecycle.controller.ts` |
@@ -91,16 +104,20 @@
 | `EdgeCapacityController` | `edge/capacity` | 7 | `placement.controller.ts` |
 | `EdgePlacementController` | `edge/placement` | 13 | `placement.controller.ts` |
 | `EdgePlatformOperationsController` | `(empty — full path on method)` | 70 | `platform-operations.controller.ts` |
-| `EdgeProductControlController` | `edge/product-controls` | 19 | `product-control.controller.ts` |
-| `EdgeProductsController` | `edge/products` | 18 | `products.controller.ts` |
+| `EdgeProductControlController` | `edge/product-controls` | 20 | `product-control.controller.ts` |
+| `EdgeProductMarketController` | `edge/product-market` | 5 | `product-market.controller.ts` |
+| `EdgeProductsController` | `edge/products` | 19 | `products.controller.ts` |
 | `EdgeProvisioningJobsController` | `edge/provisioning-jobs` | 2 | `provisioning-jobs.controller.ts` |
 | `EdgeProvisioningController` | `edge/provisioning-requests` | 7 | `provisioning.controller.ts` |
 | `EdgeReconciliationController` | `(empty — full path on method)` | 15 | `reconciliation.controller.ts` |
 | `EdgeRegistryController` | `edge/registry` | 33 | `registry.controller.ts` |
-| `EdgeRevenueOperationsController` | `(empty — full path on method)` | 35 | `revenue-operations.controller.ts` |
+| `EdgeRevenueOperationsController` | `(empty — full path on method)` | 36 | `revenue-operations.controller.ts` |
+| `EdgeRuntimeStatusController` | `edge/platform` | 1 | `runtime-status.controller.ts` |
 | `EdgeSalesPlatformController` | `edge/sales` | 25 | `sales-platform.controller.ts` |
 | `EdgeSalesController` | `edge/sales` | 75 | `sales.controller.ts` |
 | `EdgeSecurityController` | `edge/security` | 11 | `security.controller.ts` |
+| `EdgeSitePublicController` | `edge/site/public` | 20 | `site-public.controller.ts` |
+| `EdgeSiteController` | `edge/site` | 45 | `site.controller.ts` |
 | `EdgeSubscriptionController` | `edge/subscriptions` | 55 | `subscription.controller.ts` |
 | `EdgeTenantManagementController` | `(empty — full path on method)` | 53 | `tenant-management.controller.ts` |
 | `EdgeMembershipsController` | `edge/memberships` | 4 | `verticals.controller.ts` |
@@ -121,6 +138,8 @@
 | `GET` | `/api/v1/edge/acquisition/public/plans` | `publicPlans` | `AcquisitionPublicController` |
 | `GET` | `/api/v1/edge/acquisition/public/segments` | `publicSegments` | `AcquisitionPublicController` |
 | `GET` | `/api/v1/edge/acquisition/public/catalog` | `publicCatalog` | `AcquisitionPublicController` |
+| `GET` | `/api/v1/edge/acquisition/public/ecosystem` | `relationships` | `AcquisitionPublicController` |
+| `GET` | `/api/v1/edge/acquisition/public/get-started-catalog` | `catalog` | `AcquisitionPublicController` |
 | `GET` | `/api/v1/edge/acquisition/public/forms/:publicSlug` | `publicForm` | `AcquisitionPublicController` |
 | `GET` | `/api/v1/edge/acquisition/public/checkout/:id` | `publicCheckout` | `AcquisitionPublicController` |
 | `POST` | `/api/v1/edge/acquisition/public/checkout` | `publicCreateCheckoutSession` | `AcquisitionPublicController` |
@@ -140,6 +159,7 @@
 | `POST` | `/api/v1/edge/acquisition/products/:id/content/:versionId/publish` | `postPublishProductContent` | `AcquisitionController` |
 | `GET` | `/api/v1/edge/acquisition/plans` | `getPlans` | `AcquisitionController` |
 | `POST` | `/api/v1/edge/acquisition/plans` | `postPlan` | `AcquisitionController` |
+| `POST` | `/api/v1/edge/acquisition/plans/:id/publish` | `presentation` | `AcquisitionController` |
 | `GET` | `/api/v1/edge/acquisition/segments` | `getSegments` | `AcquisitionController` |
 | `POST` | `/api/v1/edge/acquisition/segments` | `postSegment` | `AcquisitionController` |
 | `GET` | `/api/v1/edge/acquisition/prospects` | `getProspects` | `AcquisitionController` |
@@ -153,8 +173,8 @@
 | `POST` | `/api/v1/edge/acquisition/forms/from-contract` | `template` | `AcquisitionController` |
 | `POST` | `/api/v1/edge/acquisition/forms/:id/versions` | `postFormVersion` | `AcquisitionController` |
 | `POST` | `/api/v1/edge/acquisition/forms/versions/:versionId/publish` | `postPublishFormVersion` | `AcquisitionController` |
-| `GET` | `/api/v1/edge/acquisition/form-publications` | `getFormPublications` | `AcquisitionController` |
-| `PATCH` | `/api/v1/edge/acquisition/form-publications/:id` | `patchFormPublication` | `AcquisitionController` |
+| `GET` | `/api/v1/edge/acquisition/form-publications` | `publications` | `AcquisitionController` |
+| `PATCH` | `/api/v1/edge/acquisition/form-publications/:id` | `publication` | `AcquisitionController` |
 | `GET` | `/api/v1/edge/acquisition/applications` | `getApplications` | `AcquisitionController` |
 | `POST` | `/api/v1/edge/acquisition/applications` | `postApplication` | `AcquisitionController` |
 | `POST` | `/api/v1/edge/acquisition/applications/:id/answers` | `postApplicationAnswers` | `AcquisitionController` |
@@ -211,6 +231,10 @@
 |---|---|---|---|
 | `GET` | `/api/v1/edge/administrators/me` | `me` | `EdgeAdministratorsController` |
 | `GET` | `/api/v1/edge/administrators` | `listAdministrators` | `EdgeAdministratorsController` |
+| `GET` | `/api/v1/edge/administrators/invitations` | `listAdministratorInvitations` | `EdgeAdministratorsController` |
+| `GET` | `/api/v1/edge/administrators/export` | `exportAdministratorDirectory` | `EdgeAdministratorsController` |
+| `POST` | `/api/v1/edge/administrators/invitations/:id/resend` | `resendAdministratorInvitation` | `EdgeAdministratorsController` |
+| `POST` | `/api/v1/edge/administrators/invitations/:id/revoke` | `revokeAdministratorInvitation` | `EdgeAdministratorsController` |
 | `POST` | `/api/v1/edge/administrators/invite` | `inviteAdministrator` | `EdgeAdministratorsController` |
 | `GET` | `/api/v1/edge/administrators/:id` | `getAdministrator` | `EdgeAdministratorsController` |
 | `PATCH` | `/api/v1/edge/administrators/:id` | `patchAdministrator` | `EdgeAdministratorsController` |
@@ -228,9 +252,15 @@
 | `GET` | `/api/v1/edge/roles` | `roles` | `EdgeAuthorizationController` |
 | `POST` | `/api/v1/edge/roles` | `create` | `EdgeAuthorizationController` |
 | `PATCH` | `/api/v1/edge/roles/:id` | `update` | `EdgeAuthorizationController` |
+| `DELETE` | `/api/v1/edge/roles/:id` | `delete` | `EdgeAuthorizationController` |
 | `GET` | `/api/v1/edge/permissions` | `permissions` | `EdgeAuthorizationController` |
+| `GET` | `/api/v1/edge/administrators/:administratorId/role-assignments` | `administratorRoleAssignments` | `EdgeAuthorizationController` |
 | `POST` | `/api/v1/edge/role-assignments` | `assign` | `EdgeAuthorizationController` |
 | `DELETE` | `/api/v1/edge/role-assignments/:id` | `revoke` | `EdgeAuthorizationController` |
+| `GET` | `/api/v1/edge/administrator-groups` | `groups` | `EdgeAuthorizationController` |
+| `POST` | `/api/v1/edge/administrator-groups` | `createGroupEndpoint` | `EdgeAuthorizationController` |
+| `POST` | `/api/v1/edge/administrator-groups/:groupId/members` | `addGroupMember` | `EdgeAuthorizationController` |
+| `DELETE` | `/api/v1/edge/administrator-groups/:groupId/members/:administratorId` | `revokeGroupMember` | `EdgeAuthorizationController` |
 
 ### `billing.controller.ts`
 
@@ -307,6 +337,17 @@
 | `POST` | `/api/v1/edge/billing/revenue-policies` | `upsertRevenuePolicyHandler` | `EdgeBillingController` |
 | `POST` | `/api/v1/edge/billing/webhooks/payments` | `processPaymentWebhook` | `EdgeBillingController` |
 
+### `business-profiles-public.controller.ts`
+
+| Method | Runtime (`/api/v1/...`) | Handler | Class |
+|---|---|---|---|
+| `GET` | `/api/v1/business-profiles` | `profiles` | `BusinessProfilesPublicController` |
+| `GET` | `/api/v1/business-profiles/:slug/related` | `related` | `BusinessProfilesPublicController` |
+| `GET` | `/api/v1/business-profiles/:slug` | `detail` | `BusinessProfilesPublicController` |
+| `GET` | `/api/v1/industry-sectors` | `list` | `IndustrySectorsPublicController` |
+| `GET` | `/api/v1/industry-verticals` | `list` | `IndustryVerticalsPublicController` |
+| `GET` | `/api/v1/business-profile-categories` | `list` | `BusinessProfileCategoriesPublicController` |
+
 ### `catalog.controller.ts`
 
 | Method | Runtime (`/api/v1/...`) | Handler | Class |
@@ -318,7 +359,8 @@
 | `GET` | `/api/v1/edge/business-profiles` | `listProfiles` | `EdgeBusinessProfilesController` |
 | `POST` | `/api/v1/edge/business-profiles` | `createProfile` | `EdgeBusinessProfilesController` |
 | `GET` | `/api/v1/edge/business-profiles/:id` | `getProfile` | `EdgeBusinessProfilesController` |
-| `PATCH` | `/api/v1/edge/business-profiles/:id` | `updateProfile` | `EdgeBusinessProfilesController` |
+| `PATCH` | `/api/v1/edge/business-profiles/:id` | `profile` | `EdgeBusinessProfilesController` |
+| `PATCH` | `/api/v1/edge/business-profiles/:id/architecture` | `assessment` | `EdgeBusinessProfilesController` |
 | `GET` | `/api/v1/edge/operating-models` | `listModels` | `EdgeOperatingModelsController` |
 | `POST` | `/api/v1/edge/operating-models` | `createModel` | `EdgeOperatingModelsController` |
 | `GET` | `/api/v1/edge/operating-models/:id` | `getModel` | `EdgeOperatingModelsController` |
@@ -356,12 +398,14 @@
 |---|---|---|---|
 | `GET` | `/api/v1/edge/commercial/markets` | `markets` | `EdgeCommercialController` |
 | `POST` | `/api/v1/edge/commercial/markets` | `createMarketEndpoint` | `EdgeCommercialController` |
+| `GET` | `/api/v1/edge/commercial/markets/:id` | `getMarketEndpoint` | `EdgeCommercialController` |
+| `POST` | `/api/v1/edge/commercial/markets/:id/transition` | `transitionMarketEndpoint` | `EdgeCommercialController` |
 | `GET` | `/api/v1/edge/commercial/icps` | `icps` | `EdgeCommercialController` |
 | `POST` | `/api/v1/edge/commercial/icps` | `createIcpEndpoint` | `EdgeCommercialController` |
 | `GET` | `/api/v1/edge/commercial/packages` | `packages` | `EdgeCommercialController` |
 | `GET` | `/api/v1/edge/commercial/packages/:id` | `getPackageEndpoint` | `EdgeCommercialController` |
 | `POST` | `/api/v1/edge/commercial/packages` | `createPackageEndpoint` | `EdgeCommercialController` |
-| `PATCH` | `/api/v1/edge/commercial/packages/:id` | `updatePackageEndpoint` | `EdgeCommercialController` |
+| `PATCH` | `/api/v1/edge/commercial/packages/:id` | `metadata` | `EdgeCommercialController` |
 | `POST` | `/api/v1/edge/commercial/packages/:id/capabilities` | `addPackageCap` | `EdgeCommercialController` |
 | `GET` | `/api/v1/edge/commercial/plans` | `plans` | `EdgeCommercialController` |
 | `GET` | `/api/v1/edge/commercial/plans/:id` | `getPlanEndpoint` | `EdgeCommercialController` |
@@ -372,7 +416,7 @@
 | `GET` | `/api/v1/edge/commercial/addons` | `addons` | `EdgeCommercialController` |
 | `GET` | `/api/v1/edge/commercial/addons/:id` | `getAddonEndpoint` | `EdgeCommercialController` |
 | `POST` | `/api/v1/edge/commercial/addons` | `createAddonEndpoint` | `EdgeCommercialController` |
-| `PATCH` | `/api/v1/edge/commercial/addons/:id` | `updateAddonEndpoint` | `EdgeCommercialController` |
+| `PATCH` | `/api/v1/edge/commercial/addons/:id` | `metadata` | `EdgeCommercialController` |
 | `POST` | `/api/v1/edge/commercial/addons/:id/plans` | `linkAddonEndpoint` | `EdgeCommercialController` |
 | `POST` | `/api/v1/edge/commercial/addons/:id/capabilities` | `addAddonCap` | `EdgeCommercialController` |
 | `GET` | `/api/v1/edge/commercial/price-books` | `priceBooks` | `EdgeCommercialController` |
@@ -482,7 +526,7 @@
 | `GET` | `/api/v1/edge/experience/applications` | `listApplications` | `EdgeExperienceController` |
 | `GET` | `/api/v1/edge/experience/applications/:id` | `getApplication` | `EdgeExperienceController` |
 | `POST` | `/api/v1/edge/experience/applications` | `createApplicationEndpoint` | `EdgeExperienceController` |
-| `PATCH` | `/api/v1/edge/experience/applications/:id` | `updateApplicationEndpoint` | `EdgeExperienceController` |
+| `PATCH` | `/api/v1/edge/experience/applications/:id` | `application` | `EdgeExperienceController` |
 | `POST` | `/api/v1/edge/experience/applications/:id/publish` | `publishApplicationEndpoint` | `EdgeExperienceController` |
 | `GET` | `/api/v1/edge/experience/assignments` | `listAssignments` | `EdgeExperienceController` |
 | `GET` | `/api/v1/edge/experience/assignments/:id` | `getAssignment` | `EdgeExperienceController` |
@@ -493,6 +537,55 @@
 | `GET` | `/api/v1/edge/experience/assignments/:id/evidence` | `listEvidence` | `EdgeExperienceController` |
 | `GET` | `/api/v1/edge/experience/assignments/:id/domains` | `listDomains` | `EdgeExperienceController` |
 | `POST` | `/api/v1/edge/experience/domains` | `bindDomainEndpoint` | `EdgeExperienceController` |
+
+### `iam-governance.controller.ts`
+
+| Method | Runtime (`/api/v1/...`) | Handler | Class |
+|---|---|---|---|
+| `GET` | `/api/v1/edge/iam/dashboard` | `dashboard` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/delegations/:id/approve` | `approveDelegation` | `EdgeIamGovernanceController` |
+| `GET` | `/api/v1/edge/iam/privileged-access` | `privilegedRequests` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/privileged-access` | `createPrivilegedRequest` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/privileged-access/:id/approve` | `approvePrivileged` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/privileged-access/:id/deny` | `denyPrivileged` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/privileged-access/:id/revoke` | `revokePrivileged` | `EdgeIamGovernanceController` |
+| `GET` | `/api/v1/edge/iam/access-reviews` | `accessReviews` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/access-reviews` | `createAccessReview` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/access-reviews/:campaignId/items` | `addReviewItem` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/access-reviews/items/:itemId/decide` | `decideReviewItem` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/access-reviews/:campaignId/complete` | `completeReview` | `EdgeIamGovernanceController` |
+| `GET` | `/api/v1/edge/iam/service-identities` | `serviceIdentities` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/service-identities` | `createServiceIdentity` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/service-identities/:id/suspend` | `suspendServiceIdentity` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/service-identities/:id/revoke` | `revokeServiceIdentity` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/service-identities/:id/credentials` | `addCredential` | `EdgeIamGovernanceController` |
+| `GET` | `/api/v1/edge/iam/policies` | `policies` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/policies` | `upsertPolicy` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/policies/:id/activate` | `activatePolicy` | `EdgeIamGovernanceController` |
+| `GET` | `/api/v1/edge/iam/notifications` | `notifications` | `EdgeIamGovernanceController` |
+| `POST` | `/api/v1/edge/iam/notifications` | `notify` | `EdgeIamGovernanceController` |
+
+### `industry-classification.controller.ts`
+
+| Method | Runtime (`/api/v1/...`) | Handler | Class |
+|---|---|---|---|
+| `GET` | `/api/v1/edge/industry-classification/sectors` | `listSectors` | `EdgeIndustryClassificationController` |
+| `POST` | `/api/v1/edge/industry-classification/sectors` | `createSector` | `EdgeIndustryClassificationController` |
+| `PATCH` | `/api/v1/edge/industry-classification/sectors/:id` | `updateSector` | `EdgeIndustryClassificationController` |
+| `PATCH` | `/api/v1/edge/industry-classification/sectors/:id/status` | `setSectorStatus` | `EdgeIndustryClassificationController` |
+| `DELETE` | `/api/v1/edge/industry-classification/sectors/:id` | `deleteSector` | `EdgeIndustryClassificationController` |
+| `GET` | `/api/v1/edge/industry-classification/profiles` | `listProfiles` | `EdgeIndustryClassificationController` |
+| `POST` | `/api/v1/edge/industry-classification/profiles` | `createProfile` | `EdgeIndustryClassificationController` |
+| `PATCH` | `/api/v1/edge/industry-classification/profiles/:id` | `updateProfile` | `EdgeIndustryClassificationController` |
+| `PATCH` | `/api/v1/edge/industry-classification/profiles/:id/status` | `setProfileStatus` | `EdgeIndustryClassificationController` |
+| `DELETE` | `/api/v1/edge/industry-classification/profiles/:id` | `deleteProfile` | `EdgeIndustryClassificationController` |
+| `GET` | `/api/v1/edge/industry-classification/verticals` | `listClassifiedVerticals` | `EdgeIndustryClassificationController` |
+| `GET` | `/api/v1/edge/industry-classification/profiles/:profileId/verticals` | `listVerticalsByProfile` | `EdgeIndustryClassificationController` |
+| `GET` | `/api/v1/edge/industry-classification/sectors/:sectorId/verticals` | `listVerticalsBySector` | `EdgeIndustryClassificationController` |
+| `GET` | `/api/v1/edge/industry-classification/verticals/:verticalId` | `getVerticalClassification` | `EdgeIndustryClassificationController` |
+| `PUT` | `/api/v1/edge/industry-classification/verticals/:verticalId` | `setVerticalClassification` | `EdgeIndustryClassificationController` |
+| `GET` | `/api/v1/edge/industry-classification/groups` | `listGroups` | `EdgeIndustryClassificationController` |
+| `GET` | `/api/v1/edge/industry-classification/groups/:groupId/verticals` | `listVerticalsByGroup` | `EdgeIndustryClassificationController` |
 
 ### `infrastructure.controller.ts`
 
@@ -680,7 +773,7 @@
 | `PATCH` | `/api/v1/edge/operations/services/:id` | `patchService` | `EdgePlatformOperationsController` |
 | `POST` | `/api/v1/edge/operations/services/:id/dependencies` | `postDependency` | `EdgePlatformOperationsController` |
 | `DELETE` | `/api/v1/edge/operations/services/:id/dependencies` | `deleteDependency` | `EdgePlatformOperationsController` |
-| `GET` | `/api/v1/edge/operations/overview` | `operationsOverview` | `EdgePlatformOperationsController` |
+| `GET` | `/api/v1/edge/operations/overview` | `mode` | `EdgePlatformOperationsController` |
 | `GET` | `/api/v1/edge/operations/health` | `operationsHealth` | `EdgePlatformOperationsController` |
 | `GET` | `/api/v1/edge/operations/analytics` | `operationsAnalytics` | `EdgePlatformOperationsController` |
 | `POST` | `/api/v1/edge/operations/health/snapshots` | `postHealthSnapshot` | `EdgePlatformOperationsController` |
@@ -752,6 +845,7 @@
 | `GET` | `/api/v1/edge/product-controls/endpoints` | `listEndpoints` | `EdgeProductControlController` |
 | `GET` | `/api/v1/edge/product-controls/endpoints/:id` | `getEndpoint` | `EdgeProductControlController` |
 | `POST` | `/api/v1/edge/product-controls/endpoints` | `createEndpoint` | `EdgeProductControlController` |
+| `PATCH` | `/api/v1/edge/product-controls/endpoints/:id` | `configuration` | `EdgeProductControlController` |
 | `POST` | `/api/v1/edge/product-controls/endpoints/:id/validate` | `validate` | `EdgeProductControlController` |
 | `POST` | `/api/v1/edge/product-controls/endpoints/:id/handshake` | `runHandshake` | `EdgeProductControlController` |
 | `POST` | `/api/v1/edge/product-controls/endpoints/:id/discover-contract` | `runDiscoverContract` | `EdgeProductControlController` |
@@ -769,6 +863,16 @@
 | `POST` | `/api/v1/edge/product-controls/exchanges/:id/reconcile` | `reconcileExchange` | `EdgeProductControlController` |
 | `POST` | `/api/v1/edge/product-controls/callbacks/:endpointId` | `callback` | `EdgeProductControlController` |
 
+### `product-market.controller.ts`
+
+| Method | Runtime (`/api/v1/...`) | Handler | Class |
+|---|---|---|---|
+| `GET` | `/api/v1/edge/product-market/targets` | `getTargets` | `EdgeProductMarketController` |
+| `POST` | `/api/v1/edge/product-market/targets` | `postTarget` | `EdgeProductMarketController` |
+| `GET` | `/api/v1/edge/product-market/readiness` | `getReadiness` | `EdgeProductMarketController` |
+| `POST` | `/api/v1/edge/product-market/readiness/evaluate` | `postEvaluate` | `EdgeProductMarketController` |
+| `POST` | `/api/v1/edge/product-market/readiness/:id/transition` | `postTransition` | `EdgeProductMarketController` |
+
 ### `products.controller.ts`
 
 | Method | Runtime (`/api/v1/...`) | Handler | Class |
@@ -782,6 +886,7 @@
 | `POST` | `/api/v1/edge/products/:id/versions` | `createProductVersion` | `EdgeProductsController` |
 | `GET` | `/api/v1/edge/products/:id/versions/:versionId` | `getProductVersion` | `EdgeProductsController` |
 | `PATCH` | `/api/v1/edge/products/:id/versions/:versionId` | `patchVersion` | `EdgeProductsController` |
+| `POST` | `/api/v1/edge/products/:id/versions/:versionId/transition` | `transitionProductVersion` | `EdgeProductsController` |
 | `POST` | `/api/v1/edge/products/:id/versions/:versionId/publish` | `publishProductVersion` | `EdgeProductsController` |
 | `GET` | `/api/v1/edge/products/:id/compatibilities` | `compatibilities` | `EdgeProductsController` |
 | `PUT` | `/api/v1/edge/products/:id/compatibilities` | `putCompatibility` | `EdgeProductsController` |
@@ -886,6 +991,7 @@
 | `POST` | `/api/v1/edge/revenue/unit-economics/snapshots` | `snapshot` | `EdgeRevenueOperationsController` |
 | `GET` | `/api/v1/edge/revenue/renewals/intelligence` | `scores` | `EdgeRevenueOperationsController` |
 | `POST` | `/api/v1/edge/revenue/product-profitability/snapshots` | `profitability` | `EdgeRevenueOperationsController` |
+| `GET` | `/api/v1/edge/revenue/forecasts` | `forecasts` | `EdgeRevenueOperationsController` |
 | `POST` | `/api/v1/edge/revenue/forecasts` | `createRevenueForecast` | `EdgeRevenueOperationsController` |
 | `POST` | `/api/v1/edge/revenue/forecasts/:id/scenarios` | `createForecastScenario` | `EdgeRevenueOperationsController` |
 | `POST` | `/api/v1/edge/revenue/forecasts/named-scenarios` | `actuals` | `EdgeRevenueOperationsController` |
@@ -897,17 +1003,23 @@
 | `POST` | `/api/v1/edge/commission/calculations/:id/approve` | `approveCommissionCalculation` | `EdgeRevenueOperationsController` |
 | `GET` | `/api/v1/edge/revenue/commission/plans` | `commissionReadPlaceholder` | `EdgeRevenueOperationsController` |
 | `POST` | `/api/v1/edge/business/alerts/policies` | `createBusinessAlertPolicy` | `EdgeRevenueOperationsController` |
-| `GET` | `/api/v1/edge/business/alerts` | `listBusinessAlerts` | `EdgeRevenueOperationsController` |
+| `GET` | `/api/v1/edge/business/alerts` | `alerts` | `EdgeRevenueOperationsController` |
 | `POST` | `/api/v1/edge/business/alerts/:id/acknowledge` | `acknowledgeBusinessAlert` | `EdgeRevenueOperationsController` |
 | `POST` | `/api/v1/edge/business/alerts/evaluate` | `evaluateBusinessAlert` | `EdgeRevenueOperationsController` |
 | `POST` | `/api/v1/edge/business/targets` | `createBusinessTarget` | `EdgeRevenueOperationsController` |
 | `GET` | `/api/v1/edge/business/targets` | `listBusinessTargets` | `EdgeRevenueOperationsController` |
 | `POST` | `/api/v1/edge/business/decisions` | `createBusinessDecision` | `EdgeRevenueOperationsController` |
-| `GET` | `/api/v1/edge/business/reports` | `listBusinessReports` | `EdgeRevenueOperationsController` |
+| `GET` | `/api/v1/edge/business/reports` | `reports` | `EdgeRevenueOperationsController` |
 | `POST` | `/api/v1/edge/business/reports/generate` | `generateBusinessReport` | `EdgeRevenueOperationsController` |
 | `GET` | `/api/v1/edge/business/audit` | `listBusinessAudit` | `EdgeRevenueOperationsController` |
 | `POST` | `/api/v1/edge/business/audit` | `postBusinessAudit` | `EdgeRevenueOperationsController` |
 | `GET` | `/api/v1/edge/business/overview` | `businessOverview` | `EdgeRevenueOperationsController` |
+
+### `runtime-status.controller.ts`
+
+| Method | Runtime (`/api/v1/...`) | Handler | Class |
+|---|---|---|---|
+| `GET` | `/api/v1/edge/platform/runtime-status` | `getRuntimeStatus` | `EdgeRuntimeStatusController` |
 
 ### `sales-platform.controller.ts`
 
@@ -1004,7 +1116,7 @@
 | `GET` | `/api/v1/edge/sales/discount-requests` | `getDiscountRequests` | `EdgeSalesController` |
 | `POST` | `/api/v1/edge/sales/discount-requests` | `postDiscountRequest` | `EdgeSalesController` |
 | `POST` | `/api/v1/edge/sales/discount-requests/:id/decision` | `postDiscountDecision` | `EdgeSalesController` |
-| `GET` | `/api/v1/edge/sales/approvals` | `getApprovals` | `EdgeSalesController` |
+| `GET` | `/api/v1/edge/sales/approvals` | `mode` | `EdgeSalesController` |
 | `POST` | `/api/v1/edge/sales/approvals/:id/decision` | `postApprovalDecision` | `EdgeSalesController` |
 | `GET` | `/api/v1/edge/sales/contracts` | `getContracts` | `EdgeSalesController` |
 | `POST` | `/api/v1/edge/sales/contracts` | `postContract` | `EdgeSalesController` |
@@ -1034,6 +1146,81 @@
 | `GET` | `/api/v1/edge/security/delegations` | `delegations` | `EdgeSecurityController` |
 | `POST` | `/api/v1/edge/security/delegations` | `createDelegationEndpoint` | `EdgeSecurityController` |
 | `POST` | `/api/v1/edge/security/delegations/:id/revoke` | `revokeDelegationEndpoint` | `EdgeSecurityController` |
+
+### `site-public.controller.ts`
+
+| Method | Runtime (`/api/v1/...`) | Handler | Class |
+|---|---|---|---|
+| `GET` | `/api/v1/edge/site/public/bundle` | `bundle` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/products` | `products` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/products/:slug` | `product` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/industries` | `industries` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/industries/:slug` | `industry` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/segments` | `segments` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/segments/:slug` | `segment` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/solutions` | `solutions` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/solutions/:slug` | `solution` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/resources` | `resources` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/resources/:slug` | `resource` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/pages/:pageKey` | `page` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/pricing/:productSlug` | `pricing` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/media` | `media` | `EdgeSitePublicController` |
+| `POST` | `/api/v1/edge/site/public/newsletter/subscribe` | `newsletterSubscribe` | `EdgeSitePublicController` |
+| `POST` | `/api/v1/edge/site/public/newsletter/unsubscribe` | `newsletterUnsubscribe` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/partners` | `partners` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/partners/:slug` | `partner` | `EdgeSitePublicController` |
+| `GET` | `/api/v1/edge/site/public/assets/*path` | `assets` | `EdgeSitePublicController` |
+| `POST` | `/api/v1/edge/site/public/leads` | `leads` | `EdgeSitePublicController` |
+
+### `site.controller.ts`
+
+| Method | Runtime (`/api/v1/...`) | Handler | Class |
+|---|---|---|---|
+| `GET` | `/api/v1/edge/site/settings` | `settings` | `EdgeSiteController` |
+| `PUT` | `/api/v1/edge/site/settings` | `putSettings` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/nav` | `nav` | `EdgeSiteController` |
+| `POST` | `/api/v1/edge/site/nav` | `postNav` | `EdgeSiteController` |
+| `DELETE` | `/api/v1/edge/site/nav/:id` | `removeNav` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/pages` | `pages` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/pages/:pageKey` | `page` | `EdgeSiteController` |
+| `PUT` | `/api/v1/edge/site/pages` | `putPage` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/products` | `products` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/products/:slug` | `product` | `EdgeSiteController` |
+| `PUT` | `/api/v1/edge/site/products` | `putProduct` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/industries` | `industries` | `EdgeSiteController` |
+| `PUT` | `/api/v1/edge/site/industries` | `putIndustry` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/segments` | `segments` | `EdgeSiteController` |
+| `PUT` | `/api/v1/edge/site/segments` | `putSegment` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/solutions` | `solutions` | `EdgeSiteController` |
+| `PUT` | `/api/v1/edge/site/solutions` | `putSolution` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/capabilities` | `capabilities` | `EdgeSiteController` |
+| `PUT` | `/api/v1/edge/site/capabilities` | `putCapability` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/resource-categories` | `resourceCategories` | `EdgeSiteController` |
+| `PUT` | `/api/v1/edge/site/resource-categories` | `putResourceCategory` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/resources` | `resources` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/resources/:slug` | `resource` | `EdgeSiteController` |
+| `PUT` | `/api/v1/edge/site/resources` | `putResource` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/plan-presentations` | `planPresentations` | `EdgeSiteController` |
+| `PUT` | `/api/v1/edge/site/plan-presentations` | `putPlanPresentation` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/pricing/:productSlug` | `pricing` | `EdgeSiteController` |
+| `PUT` | `/api/v1/edge/site/pricing/:productSlug` | `putPricing` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/media` | `media` | `EdgeSiteController` |
+| `PUT` | `/api/v1/edge/site/media` | `putMedia` | `EdgeSiteController` |
+| `DELETE` | `/api/v1/edge/site/media/:id` | `removeMedia` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/leads` | `leads` | `EdgeSiteController` |
+| `PATCH` | `/api/v1/edge/site/leads/:id` | `patchLead` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/newsletter/subscribers` | `newsletterSubscribers` | `EdgeSiteController` |
+| `PATCH` | `/api/v1/edge/site/newsletter/subscribers/:id` | `patchNewsletterSubscriber` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/newsletter/campaigns` | `newsletterCampaigns` | `EdgeSiteController` |
+| `POST` | `/api/v1/edge/site/newsletter/campaigns` | `postNewsletterCampaign` | `EdgeSiteController` |
+| `POST` | `/api/v1/edge/site/newsletter/campaigns/:id/send` | `sendNewsletterCampaign` | `EdgeSiteController` |
+| `GET` | `/api/v1/edge/site/partners` | `partners` | `EdgeSiteController` |
+| `PUT` | `/api/v1/edge/site/partners` | `putPartner` | `EdgeSiteController` |
+| `DELETE` | `/api/v1/edge/site/partners/:id` | `removePartner` | `EdgeSiteController` |
+| `POST` | `/api/v1/edge/site/media/upload` | `mediaUpload` | `EdgeSiteController` |
+| `POST` | `/api/v1/edge/site/partners/:id/logo` | `partnerLogo` | `EdgeSiteController` |
+| `POST` | `/api/v1/edge/site/seed` | `seedCms` | `EdgeSiteController` |
+| `POST` | `/api/v1/edge/site/:entityType/:id/transition` | `transitionEntity` | `EdgeSiteController` |
 
 ### `subscription.controller.ts`
 
@@ -1205,7 +1392,7 @@
 | `POST` | `/api/v1/edge/workflows/definitions/:id/publish` | `publishDef` | `EdgeWorkflowController` |
 | `POST` | `/api/v1/edge/workflows/definitions/:id/deprecate` | `deprecateDef` | `EdgeWorkflowController` |
 | `GET` | `/api/v1/edge/workflows/dead-letters` | `listDeadLetters` | `EdgeWorkflowController` |
-| `GET` | `/api/v1/edge/workflows` | `list` | `EdgeWorkflowController` |
+| `GET` | `/api/v1/edge/workflows` | `instances` | `EdgeWorkflowController` |
 | `POST` | `/api/v1/edge/workflows` | `create` | `EdgeWorkflowController` |
 | `GET` | `/api/v1/edge/workflows/:id` | `get` | `EdgeWorkflowController` |
 | `GET` | `/api/v1/edge/workflows/:id/history` | `history` | `EdgeWorkflowController` |

@@ -1,5 +1,6 @@
 import type { EnvironmentConfig } from '../configuration/environment.schema.js';
 import { SWAGGER_JSON_PATH, SWAGGER_UI_PATH } from '../swagger/swagger.constants.js';
+import { getDatabaseLocation, getDatabaseUrl } from '../database/database-url.js';
 
 export interface StartupBannerOptions {
   readonly config: EnvironmentConfig;
@@ -10,6 +11,7 @@ export interface StartupBannerOptions {
 
 export function printStartupBanner(options: StartupBannerOptions): void {
   const { config, baseUrl, swaggerEnabled, apiOperationCount } = options;
+  const { host, port, database } = getDatabaseLocation(getDatabaseUrl(config));
   const line = '─'.repeat(56);
 
   const rows: string[] = [
@@ -40,7 +42,7 @@ export function printStartupBanner(options: StartupBannerOptions): void {
     line,
     `  Keycloak        ${config.KEYCLOAK_ISSUER}`,
     `  Audience        ${config.KEYCLOAK_AUDIENCE} (staff) · ${config.KEYCLOAK_B2C_AUDIENCE} (B2C)`,
-    `  Control plane   ${config.CONTROL_PLANE_DB_HOST}:${config.CONTROL_PLANE_DB_PORT}/${config.CONTROL_PLANE_DB_NAME}`,
+    `  Database        ${host}:${port}/${database}`,
     `  RabbitMQ        ${config.RABBITMQ_CONSUMER_ENABLED ? 'consumer enabled' : 'consumer disabled'}`,
     line,
     '',

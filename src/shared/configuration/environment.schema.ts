@@ -9,23 +9,12 @@ export const environmentSchema = z.object({
   PUBLIC_BASE_URL_PROTOCOL: z.enum(['http', 'https']).default('http'),
   SERVICE_NAME: z.string().min(1).default('platform-core'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+  DATABASE_URL: z.string().url().optional(),
 
-  // Control plane database
-  CONTROL_PLANE_DB_HOST: z.string().min(1).default('localhost'),
-  CONTROL_PLANE_DB_PORT: z.coerce.number().int().positive().default(5432),
-  CONTROL_PLANE_DB_NAME: z.string().min(1).default('platform_control'),
-  CONTROL_PLANE_DB_USER: z.string().min(1).default('platform'),
+  // Legacy secret-provider compatibility; database connections use DATABASE_URL.
   CONTROL_PLANE_DB_PASSWORD: z.string().min(1).default('platform'),
-  /** Tenant DB password on the same PostgreSQL cluster (defaults to CONTROL_PLANE_DB_PASSWORD). */
+  /** Legacy secret references only; database connections use DATABASE_URL. */
   TENANT_DB_PASSWORD: z.string().min(1).optional(),
-  CONTROL_PLANE_DB_SSL: z
-    .string()
-    .transform((v) => v === 'true')
-    .default('false'),
-  CONTROL_PLANE_DB_SSL_REJECT_UNAUTHORIZED: z
-    .string()
-    .transform((v) => v === 'true')
-    .default('true'),
 
   // Redis
   REDIS_HOST: z.string().min(1).default('localhost'),
@@ -88,9 +77,14 @@ export const environmentSchema = z.object({
     .url()
     .default('http://localhost:8181/realms/edge-admin/protocol/openid-connect/certs'),
   EDGE_KEYCLOAK_AUDIENCE: z.string().min(1).default('edge-admin-api'),
+  EDGE_KEYCLOAK_ADMIN_ENABLED: z
+    .string()
+    .transform((v) => v === 'true')
+    .default('false'),
   EDGE_KEYCLOAK_ADMIN_REALM: z.string().min(1).default('edge-admin'),
   EDGE_KEYCLOAK_ADMIN_CLIENT_ID: z.string().min(1).default('edge-admin-api'),
-  EDGE_KEYCLOAK_ADMIN_CLIENT_SECRET: z.string().default('edge-admin-api-secret'),
+  EDGE_KEYCLOAK_WEB_CLIENT_ID: z.string().min(1).default('edge-admin-web'),
+  EDGE_KEYCLOAK_ADMIN_CLIENT_SECRET: z.string().default(''),
   EDGE_WORKSPACE_SESSION_TTL_SECONDS: z.coerce.number().int().positive().default(28800),
   EDGE_INVITATION_TTL_HOURS: z.coerce.number().int().positive().default(72),
   PUBLIC_EDGE_APP_URL: z.string().url().default('http://localhost:3001/edge'),
@@ -124,17 +118,17 @@ export const environmentSchema = z.object({
   DB_POOL_CONNECTION_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
   DB_STATEMENT_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
   DB_POOL_EVICTION_MS: z.coerce.number().int().positive().default(600000),
-  DB_POOL_MAX_TENANTS: z.coerce.number().int().positive().default(100),
+  DB_POOL_MAX_TENANTS: z.coerce.number().int().positive().default(1),
   /**
    * Maximum number of PostgreSQL server connections (pg_settings max_connections).
-   * Used to validate that DB_POOL_MAX * DB_POOL_MAX_TENANTS does not exceed this limit.
-   * Default is intentionally high so local defaults (10×100) remain valid; set to your real PG limit in prod.
+   * Used to validate the control-plane pool plus configured tenant pools against this limit.
+   * Defaults to one because this deployment supports one active tenant.
    */
   POSTGRES_MAX_CONNECTIONS: z.coerce.number().int().positive().default(2000),
 
   // Secrets
   SECRET_PROVIDER: z.enum(['local', 'env', 'vault']).default('env'),
-  /** AES key material for secret_store encryption (env/local). Falls back to CONTROL_PLANE_DB_PASSWORD. */
+  /** AES key material for secret_store encryption (env/local). */
   SECRET_ENCRYPTION_KEY: z.string().min(8).optional(),
   VAULT_ADDR: z.string().url().optional(),
   VAULT_TOKEN: z.string().optional(),
@@ -454,6 +448,21 @@ export const environmentSchema = z.object({
     .transform((v) => v === 'true')
     .default('false'),
 }).superRefine((data, ctx) => {
+  if (data.NODE_ENV === 'production' && !data.DATABASE_URL) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'DATABASE_URL is required in production',
+      path: ['DATABASE_URL'],
+    });
+  }
+  if (data.DATABASE_URL && new URL(data.DATABASE_URL).hostname.includes('-pooler.')) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'DATABASE_URL must use a direct (non-pooler) endpoint for tenant schema routing',
+      path: ['DATABASE_URL'],
+    });
+  }
+
   if (data.NODE_ENV === 'production' && !data.METRICS_AUTH_TOKEN) {
     ctx.addIssue({
       code: 'custom',
@@ -462,12 +471,12 @@ export const environmentSchema = z.object({
     });
   }
 
-  const totalPoolConnections = data.DB_POOL_MAX * data.DB_POOL_MAX_TENANTS;
+  const totalPoolConnections = data.DB_POOL_MAX * (data.DB_POOL_MAX_TENANTS + 1);
   if (totalPoolConnections > data.POSTGRES_MAX_CONNECTIONS) {
     ctx.addIssue({
       code: 'custom',
       message:
-        `DB_POOL_MAX (${data.DB_POOL_MAX}) * DB_POOL_MAX_TENANTS (${data.DB_POOL_MAX_TENANTS}) = ` +
+        `DB_POOL_MAX (${data.DB_POOL_MAX}) * (DB_POOL_MAX_TENANTS (${data.DB_POOL_MAX_TENANTS}) + control plane pool) = ` +
         `${totalPoolConnections} exceeds POSTGRES_MAX_CONNECTIONS (${data.POSTGRES_MAX_CONNECTIONS}). ` +
         `Reduce pool sizes or increase POSTGRES_MAX_CONNECTIONS.`,
       path: ['DB_POOL_MAX'],
@@ -499,7 +508,7 @@ export const environmentSchema = z.object({
     ctx.addIssue({
       code: 'custom',
       message:
-        'SECRET_ENCRYPTION_KEY is required in production when SECRET_PROVIDER=env|local (do not rely on CONTROL_PLANE_DB_PASSWORD)',
+        'SECRET_ENCRYPTION_KEY is required in production when SECRET_PROVIDER=env|local',
       path: ['SECRET_ENCRYPTION_KEY'],
     });
   }

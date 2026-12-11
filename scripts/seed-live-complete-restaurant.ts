@@ -5,8 +5,8 @@
  *   pnpm seed:live-complete:restaurant
  *   pnpm exec tsx scripts/seed-live-complete-restaurant.ts
  */
-import pg from 'pg';
 import { loadEnvFile } from './load-env.js';
+import { controlPlanePool } from './control-plane-pg.js';
 
 loadEnvFile();
 
@@ -15,21 +15,8 @@ const VERTICAL_SLUG = 'restaurant';
 const PRODUCT_CODE = 'RESTAURANT_LIVE';
 const PRODUCT_SLUG = 'restaurant-live';
 
-function controlPool(): pg.Pool {
-  if (process.env.DATABASE_URL?.trim()) {
-    return new pg.Pool({ connectionString: process.env.DATABASE_URL.trim() });
-  }
-  return new pg.Pool({
-    host: process.env.CONTROL_PLANE_DB_HOST ?? '127.0.0.1',
-    port: Number(process.env.CONTROL_PLANE_DB_PORT ?? 5432),
-    database: process.env.CONTROL_PLANE_DB_NAME ?? 'platform_control',
-    user: process.env.CONTROL_PLANE_DB_USER ?? 'postgres',
-    password: process.env.CONTROL_PLANE_DB_PASSWORD ?? 'postgres',
-  });
-}
-
 async function main(): Promise<void> {
-  const pool = controlPool();
+  const pool = controlPlanePool();
   try {
     const existing = await pool.query<{ id: string; code: string }>(
       `SELECT id, code FROM edge_products

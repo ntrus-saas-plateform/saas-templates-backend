@@ -1,11 +1,15 @@
 import 'reflect-metadata';
-import { describe, expect, it } from 'vitest';
-import { EDGE_PERMISSIONS_KEY } from '../../../../shared/auth/decorators.js';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  EDGE_PERMISSIONS_KEY,
+  REQUIRE_EDGE_SERVICE_IDENTITY_KEY,
+} from '../../../../shared/auth/decorators.js';
 import {
   EdgeWorkflowController,
   EdgeWorkflowTasksController,
 } from './workflow.controller.js';
 import { EdgeWorkflowWorkerController } from './workflow-worker.controller.js';
+import type { EdgeContextService } from '../../../../shared/auth/edge-context.service.js';
 
 describe('EdgeWorkflowController authz', () => {
   const cases: Array<{ method: keyof EdgeWorkflowController; permission: string }> = [
@@ -76,5 +80,56 @@ describe('EdgeWorkflowWorkerController authz', () => {
       EdgeWorkflowWorkerController.prototype[method],
     ) as string[] | undefined;
     expect(meta).toEqual([permission]);
+  });
+
+  it('only marks the machine worker operations for service identity tokens', () => {
+    for (const method of [
+      'beat',
+      'claimStep',
+      'renewLease',
+      'completeStep',
+      'failStep',
+    ] as const) {
+      expect(
+        Reflect.getMetadata(
+          REQUIRE_EDGE_SERVICE_IDENTITY_KEY,
+          EdgeWorkflowWorkerController.prototype[method],
+        ),
+      ).toBe(true);
+    }
+    expect(
+      Reflect.getMetadata(
+        REQUIRE_EDGE_SERVICE_IDENTITY_KEY,
+        EdgeWorkflowWorkerController.prototype.listWorkers,
+      ),
+    ).toBeUndefined();
+  });
+
+  it('binds service claims to the authenticated identity and handler allow-list', () => {
+    const claim = { execute: vi.fn() };
+    const edgeContext = {
+      get: () => ({
+        identityType: 'SERVICE',
+        serviceIdentityId: 'service-1',
+        serviceResourceScopes: ['noop:checkpoint'],
+      }),
+    };
+    const controller = new EdgeWorkflowWorkerController(
+      {} as never,
+      claim as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      edgeContext as unknown as EdgeContextService,
+    );
+
+    controller.claimStep({ workerId: 'forged-worker', leaseMs: 30000 });
+
+    expect(claim.execute).toHaveBeenCalledWith({
+      workerId: 'edge-service:service-1',
+      leaseMs: 30000,
+      handlerKeys: ['noop:checkpoint'],
+    });
   });
 });

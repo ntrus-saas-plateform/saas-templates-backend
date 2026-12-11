@@ -34,7 +34,12 @@ export class OutboxPublisher implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit(): void {
     this.interval = setInterval(() => {
-      void this.publishPending();
+      void this.publishPending().catch((error: unknown) => {
+        this.logger.error(
+          'Outbox polling failed',
+          error instanceof Error ? error : new Error(String(error)),
+        );
+      });
     }, this.config.OUTBOX_POLL_INTERVAL_MS);
   }
 
