@@ -1,3 +1,4 @@
+import { ActivateAfterProvisioningUseCase } from '../application/subscription/activate-after-provisioning.use-case.js';
 import type { Provider } from '@nestjs/common';
 import { APP_CONFIG } from '../../../shared/configuration/configuration.module.js';
 import type { EnvironmentConfig } from '../../../shared/configuration/environment.schema.js';
@@ -199,7 +200,6 @@ import {
   ListSiteSegmentsUseCase,
   ListSiteSolutionsUseCase,
   PublishSiteEntityUseCase,
-  SeedSiteCmsUseCase,
   TransitionSiteEntityUseCase,
   UpdateSiteLeadStatusUseCase,
   UpsertSiteCapabilityUseCase,
@@ -329,6 +329,71 @@ import {
 import { EnvCredentialProvider } from './product-control/credential-provider.adapter.js';
 import { SignatureService } from './product-control/signature.service.js';
 import { HttpProductControlClient } from './product-control/http-product-control.client.js';
+import { VaultKvClient } from './vault/vault-kv.client.js';
+import { TENANT_PROVISIONING_RUN_REPOSITORY_PORT } from '../domain/tenant-provisioning/tenant-provisioning-run.js';
+import { PgTenantProvisioningRunRepository } from './tenant-provisioning/pg-tenant-provisioning-run.repository.js';
+import { ControlV1ConfigurationRemoteAdapter } from './configuration-entitlement/control-v1-configuration-remote.adapter.js';
+import { PgTenantProvisioningLookups } from './tenant-provisioning/tenant-provisioning.lookups.js';
+import { TenantDomainService } from '../application/tenant-domain/tenant-domain.service.js';
+import { TenantProvisioningWorkerBootstrap } from './tenant-provisioning/tenant-provisioning-worker.bootstrap.js';
+import { buildStageExecutors } from '../application/tenant-provisioning/tenant-provisioning.stages.js';
+import { createProductControlProvisionLauncher } from '../application/tenant-provisioning/product-control-provision.launcher.js';
+import {
+  AdvanceTenantProvisioningRunsUseCase,
+  CancelTenantProvisioningRunUseCase,
+  GetTenantProvisioningRunUseCase,
+  ListTenantProvisioningRunsUseCase,
+  RetryTenantProvisioningRunUseCase,
+  StartTenantProvisioningRunUseCase,
+} from '../application/tenant-provisioning/tenant-provisioning.use-cases.js';
+
+export const TENANT_PROVISIONING_STAGE_EXECUTORS = Symbol('TENANT_PROVISIONING_STAGE_EXECUTORS');
+import { LOCAL_MANAGED_PROVIDER_CODE } from '../domain/infrastructure-provisioning/infrastructure.types.js';
+import {
+  InProcessP5AuthorizationStatusAdapter,
+  PgIssuedAuthorizationRepository,
+  VaultEd25519AuthorizationSigner,
+} from './subscription/p5-authorization-issuer.adapters.js';
+import {
+  ISSUED_AUTHORIZATION_REPOSITORY_PORT,
+  PROVISIONING_AUTHORIZATION_SIGNER_PORT,
+} from '../domain/subscription/provisioning-authorization-issuer.js';
+import { IssueProvisioningAuthorizationUseCase } from '../application/subscription/issue-provisioning-authorization.use-case.js';
+import { VaultCredentialProvider, VaultP7SecretsProvider } from './vault/vault-p7-secrets.provider.js';
+
+/** One Vault client per process when SECRET_PROVIDER=vault (P7 secrets + PCI credentials). */
+let p7VaultSingleton: VaultKvClient | null = null;
+function p7VaultClient(config: EnvironmentConfig): VaultKvClient | null {
+  const wantsVault =
+    config.EDGE_P7_SECRET_PROVIDER === 'vault' ||
+    (config.EDGE_P7_SECRET_PROVIDER === undefined && config.SECRET_PROVIDER === 'vault');
+  if (!wantsVault) return null;
+  if (!config.VAULT_ADDR || (!config.VAULT_TOKEN && !(config.VAULT_ROLE_ID && config.VAULT_SECRET_ID))) {
+    throw new Error('EDGE_P7_SECRET_PROVIDER=vault requires VAULT_ADDR and VAULT_TOKEN or VAULT_ROLE_ID/VAULT_SECRET_ID');
+  }
+  p7VaultSingleton ??= new VaultKvClient({
+    addr: config.VAULT_ADDR,
+    token: config.VAULT_TOKEN,
+    roleId: config.VAULT_ROLE_ID,
+    secretId: config.VAULT_SECRET_ID,
+    mount: config.VAULT_KV_MOUNT,
+    namespace: config.VAULT_NAMESPACE,
+    timeoutMs: config.VAULT_TIMEOUT_MS,
+  });
+  return p7VaultSingleton;
+}
+/** In-memory/env secret stores lose state on restart — never acceptable in production. */
+function assertNonProductionInMemorySecrets(config: EnvironmentConfig, what: string): void {
+  if (config.NODE_ENV === 'production') {
+    throw new Error(`${what} require SECRET_PROVIDER=vault in production (no in-memory secret store).`);
+  }
+}
+import { PgProvisioningOverviewRepository } from './provisioning/pg-provisioning-overview.repository.js';
+import {
+  PROVISIONING_OVERVIEW_REPOSITORY_PORT,
+  type ProvisioningOverviewRepositoryPort,
+} from '../domain/provisioning/provisioning-overview.js';
+import { GetProvisioningOverviewUseCase } from '../application/provisioning/provisioning-overview.use-case.js';
 import {
   CONTROL_V1_BB_CLIENT_PORT,
   ControlV1BusinessBackendClient,
@@ -3589,8 +3654,39 @@ export const edgeApplicationProviders: Provider[] = [
   EdgeP5S2STokenClient,
   FailClosedP5AuthorizationStatusAdapter,
   {
+    provide: ISSUED_AUTHORIZATION_REPOSITORY_PORT,
+    useFactory: (db: ControlPlaneDatabaseService) => new PgIssuedAuthorizationRepository(() => db.getPool()),
+    inject: [ControlPlaneDatabaseService],
+  },
+  {
+    provide: PROVISIONING_AUTHORIZATION_SIGNER_PORT,
+    useFactory: (config: EnvironmentConfig) =>
+      new VaultEd25519AuthorizationSigner(
+        config.VAULT_ADDR && (config.VAULT_TOKEN || (config.VAULT_ROLE_ID && config.VAULT_SECRET_ID))
+          ? p7VaultClient({ ...config, EDGE_P7_SECRET_PROVIDER: 'vault' } as EnvironmentConfig)
+          : null,
+        config.EDGE_P5_AUTHORIZATION_SIGNING_KEY_ID ?? '',
+      ),
+    inject: [APP_CONFIG],
+  },
+  {
+    provide: IssueProvisioningAuthorizationUseCase,
+    useFactory: (subs, issued, signer, audit) =>
+      new IssueProvisioningAuthorizationUseCase(subs, issued, signer, audit),
+    inject: [
+      SUBSCRIPTION_REPOSITORY_PORT,
+      ISSUED_AUTHORIZATION_REPOSITORY_PORT,
+      PROVISIONING_AUTHORIZATION_SIGNER_PORT,
+      AUDIT_EVENT_REPOSITORY_PORT,
+    ],
+  },
+  {
     provide: P5_AUTHORIZATION_STATUS_PORT,
-    useExisting: FailClosedP5AuthorizationStatusAdapter,
+    useFactory: (config: EnvironmentConfig, http: FailClosedP5AuthorizationStatusAdapter, issued) =>
+      config.EDGE_P5_AUTHORIZATION_STATUS_MODE === 'in_process'
+        ? new InProcessP5AuthorizationStatusAdapter(issued, config.EDGE_P5_AUTHORIZATION_STATUS_TIMEOUT_MS)
+        : http,
+    inject: [APP_CONFIG, FailClosedP5AuthorizationStatusAdapter, ISSUED_AUTHORIZATION_REPOSITORY_PORT],
   },
   {
     provide: AcceptProvisioningAuthorizationUseCase,
@@ -3688,6 +3784,16 @@ export const edgeApplicationProviders: Provider[] = [
     provide: GetProvisioningRequestHistoryUseCase,
     useFactory: (repo) => new GetProvisioningRequestHistoryUseCase(repo),
     inject: [PROVISIONING_REPOSITORY_PORT],
+  },
+  {
+    provide: PROVISIONING_OVERVIEW_REPOSITORY_PORT,
+    useFactory: (db: ControlPlaneDatabaseService) => new PgProvisioningOverviewRepository(db),
+    inject: [ControlPlaneDatabaseService],
+  },
+  {
+    provide: GetProvisioningOverviewUseCase,
+    useFactory: (repo: ProvisioningOverviewRepositoryPort) => new GetProvisioningOverviewUseCase(repo),
+    inject: [PROVISIONING_OVERVIEW_REPOSITORY_PORT],
   },
   {
     provide: GetProvisioningRequestStatsUseCase,
@@ -4128,6 +4234,11 @@ export const edgeApplicationProviders: Provider[] = [
     ],
   },
   {
+    provide: ActivateAfterProvisioningUseCase,
+    useFactory: (s, activate) => new ActivateAfterProvisioningUseCase(s, activate),
+    inject: [SUBSCRIPTION_REPOSITORY_PORT, ActivateSubscriptionUseCase],
+  },
+  {
     provide: ActivateSubscriptionUseCase,
     useFactory: (s, outbox, billing) =>
       new ActivateSubscriptionUseCase(s, outbox, billing),
@@ -4329,13 +4440,22 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: RequestProvisioningUseCase,
-    useFactory: (s, p, outbox, commercial) =>
-      new RequestProvisioningUseCase(s, p, outbox, commercial),
+    useFactory: (s, p, outbox, commercial, config: EnvironmentConfig, issuer: IssueProvisioningAuthorizationUseCase) =>
+      new RequestProvisioningUseCase(
+        s,
+        p,
+        outbox,
+        commercial,
+        // Durable P7 path: P5 must attach a signed canonical authorization.
+        config.EDGE_P7_PROVISIONING_ADAPTER === 'durable' ? issuer : undefined,
+      ),
     inject: [
       SUBSCRIPTION_REPOSITORY_PORT,
       SUBSCRIPTION_PROVISIONING_COORDINATION_PORT,
       ControlPlaneOutboxTransactionService,
       COMMERCIAL_REPOSITORY_PORT,
+      APP_CONFIG,
+      IssueProvisioningAuthorizationUseCase,
     ],
   },
   {
@@ -4925,11 +5045,15 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CREDENTIAL_PROVIDER_PORT,
-    useFactory: (config: EnvironmentConfig) =>
-      new EnvCredentialProvider(
+    useFactory: (config: EnvironmentConfig) => {
+      const vault = p7VaultClient(config);
+      if (vault) return new VaultCredentialProvider(vault);
+      assertNonProductionInMemorySecrets(config, 'Product Control credentials');
+      return new EnvCredentialProvider(
         (config as { EDGE_PCI_CREDENTIALS_JSON?: string })
           .EDGE_PCI_CREDENTIALS_JSON,
-      ),
+      );
+    },
     inject: [APP_CONFIG],
   },
   {
@@ -5120,7 +5244,13 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: SECRETS_PROVIDER_PORT,
-    useFactory: () => new EncryptedSecretsProvider(),
+    useFactory: (config: EnvironmentConfig) => {
+      const vault = p7VaultClient(config);
+      if (vault) return new VaultP7SecretsProvider(vault);
+      assertNonProductionInMemorySecrets(config, 'P7 infrastructure secrets');
+      return new EncryptedSecretsProvider();
+    },
+    inject: [APP_CONFIG],
   },
   {
     provide: DATABASE_ENGINE_ADAPTER_REGISTRY_PORT,
@@ -5128,16 +5258,33 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: INFRASTRUCTURE_PROVIDER_REGISTRY_PORT,
-    useFactory: (repo) =>
-      new LocalInfrastructureProviderRegistry(
+    useFactory: async (repo, config: EnvironmentConfig) => {
+      // Provider admin connections are secrets: Vault when enabled
+      // (okapi-edge/p7/providers/local-managed), env only outside production.
+      let admin: { postgresql?: string; mongodb?: string; surrealdb?: string } = {
+        postgresql: process.env.EDGE_P76_PG_ADMIN_URL,
+        mongodb: process.env.EDGE_P76_MONGO_ADMIN_URL,
+        surrealdb: process.env.EDGE_P76_SURREAL_ADMIN_URL,
+      };
+      const vault = p7VaultClient(config);
+      if (vault) {
+        const hit = await vault.read('okapi-edge/p7/providers/local-managed').catch(() => null);
+        const d = (hit?.data ?? {}) as Record<string, unknown>;
+        admin = {
+          postgresql: typeof d.postgresql === 'string' ? d.postgresql : undefined,
+          mongodb: typeof d.mongodb === 'string' ? d.mongodb : undefined,
+          surrealdb: typeof d.surrealdb === 'string' ? d.surrealdb : undefined,
+        };
+      } else if (config.NODE_ENV === 'production' && admin.postgresql) {
+        throw new Error('Provider admin connections must come from Vault in production (EDGE_P7_SECRET_PROVIDER=vault).');
+      }
+      const seeded = await repo.getProviderByCode(LOCAL_MANAGED_PROVIDER_CODE).catch(() => null);
+      return new LocalInfrastructureProviderRegistry(
         repo,
-        new LocalManagedInfrastructureProvider({
-          postgresql: process.env.EDGE_P76_PG_ADMIN_URL,
-          mongodb: process.env.EDGE_P76_MONGO_ADMIN_URL,
-          surrealdb: process.env.EDGE_P76_SURREAL_ADMIN_URL,
-        }),
-      ),
-    inject: [INFRASTRUCTURE_REPOSITORY_PORT],
+        new LocalManagedInfrastructureProvider(admin, seeded?.id),
+      );
+    },
+    inject: [INFRASTRUCTURE_REPOSITORY_PORT, APP_CONFIG],
   },
   {
     provide: ListInfrastructureResourcesUseCase,
@@ -5577,8 +5724,12 @@ export const edgeApplicationProviders: Provider[] = [
     // Real Keycloak admin adapter (service-account OAuth2 client_credentials,
     // TLS, SSRF origin guard, idempotent reconcile-before-create).
     provide: KEYCLOAK_PROVIDER_PORT,
-    useFactory: (secrets) => new HttpKeycloakAdminAdapter({ secrets }),
-    inject: [SECRETS_PROVIDER_PORT],
+    useFactory: (secrets, config: EnvironmentConfig) =>
+      new HttpKeycloakAdminAdapter({
+        secrets,
+        reservedRealms: [config.EDGE_KEYCLOAK_ADMIN_REALM],
+      }),
+    inject: [SECRETS_PROVIDER_PORT, APP_CONFIG],
   },
   {
     provide: ListKeycloakUseCase,
@@ -5898,7 +6049,7 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: CONFIGURATION_LIVE_EXECUTOR,
-    useFactory: (repo, wfRepo, auth, secrets) =>
+    useFactory: (repo, wfRepo, auth, secrets, bb: ControlV1BusinessBackendClient, db: ControlPlaneDatabaseService, subscriptions) =>
       createLiveConfigurationExecutor({
         repo,
         authorization: auth,
@@ -5906,12 +6057,17 @@ export const edgeApplicationProviders: Provider[] = [
           wfRepo.getStep(stepId),
         ),
         secrets,
+        remote: bb.isConfigured() ? new ControlV1ConfigurationRemoteAdapter(bb) : null,
+        entitlements: new PgTenantProvisioningLookups(() => db.getPool(), subscriptions),
       }),
     inject: [
       P78_CONFIGURATION_REPOSITORY_PORT,
       WORKFLOW_REPOSITORY_PORT,
       WORKFLOW_AUTHORIZATION_PORT,
       SECRETS_PROVIDER_PORT,
+      CONTROL_V1_BB_CLIENT_PORT,
+      ControlPlaneDatabaseService,
+      SUBSCRIPTION_REPOSITORY_PORT,
     ],
   },
   // =========================================================================
@@ -6055,7 +6211,7 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: EXPERIENCE_LIVE_EXECUTOR,
-    useFactory: (repo, wfRepo, auth, secrets) =>
+    useFactory: (repo, wfRepo, auth, secrets, keycloak) =>
       createLiveExperienceExecutor({
         repo,
         authorization: auth,
@@ -6063,12 +6219,14 @@ export const edgeApplicationProviders: Provider[] = [
           wfRepo.getStep(stepId),
         ),
         secrets,
+        keycloak,
       }),
     inject: [
       EXPERIENCE_REPOSITORY_PORT,
       WORKFLOW_REPOSITORY_PORT,
       WORKFLOW_AUTHORIZATION_PORT,
       SECRETS_PROVIDER_PORT,
+      KEYCLOAK_REPOSITORY_PORT,
     ],
   },
   // =========================================================================
@@ -6175,6 +6333,7 @@ export const edgeApplicationProviders: Provider[] = [
       subscriptions,
       outbox,
       tenantRuntimeStatus,
+      db: ControlPlaneDatabaseService,
     ) =>
       createLiveActivationExecutor({
         repo,
@@ -6190,6 +6349,7 @@ export const edgeApplicationProviders: Provider[] = [
         subscriptions,
         outbox,
         tenantRuntimeStatus,
+        sharedRuntime: new PgTenantProvisioningLookups(() => db.getPool(), subscriptions),
       }),
     inject: [
       ACTIVATION_REPOSITORY_PORT,
@@ -6203,6 +6363,7 @@ export const edgeApplicationProviders: Provider[] = [
       SUBSCRIPTION_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
       TENANT_RUNTIME_STATUS_PORT,
+      ControlPlaneDatabaseService,
     ],
   },
   // =========================================================================
@@ -8843,11 +9004,6 @@ export const edgeApplicationProviders: Provider[] = [
     inject: [SITE_REPOSITORY_PORT],
   },
   {
-    provide: SeedSiteCmsUseCase,
-    useFactory: (site) => new SeedSiteCmsUseCase(site),
-    inject: [SITE_REPOSITORY_PORT],
-  },
-  {
     provide: GetPublicSiteBundleUseCase,
     useFactory: (site) => new GetPublicSiteBundleUseCase(site),
     inject: [SITE_REPOSITORY_PORT],
@@ -8935,4 +9091,101 @@ export const edgeApplicationProviders: Provider[] = [
     useFactory: (assets) => new StreamSitePublicAssetUseCase(assets),
     inject: [SITE_ASSET_STORAGE_PORT],
   },
+  // ---------------------------------------------------------------------------
+  // P7 Tenant Provisioning orchestration (master saga over P7 domain workflows)
+  // ---------------------------------------------------------------------------
+  {
+    provide: TENANT_PROVISIONING_RUN_REPOSITORY_PORT,
+    useFactory: (db: ControlPlaneDatabaseService) => new PgTenantProvisioningRunRepository(() => db.getPool()),
+    inject: [ControlPlaneDatabaseService],
+  },
+  {
+    provide: StartTenantProvisioningRunUseCase,
+    useFactory: (runs, provisioning, audit) => new StartTenantProvisioningRunUseCase(runs, provisioning, audit),
+    inject: [TENANT_PROVISIONING_RUN_REPOSITORY_PORT, PROVISIONING_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
+  },
+  {
+    provide: TENANT_PROVISIONING_STAGE_EXECUTORS,
+    useFactory: (
+      db: ControlPlaneDatabaseService,
+      provisioning, workflowAuth, workflows, registry, activationRepo, subscriptions, outbox,
+      createPlacement, evaluatePlacement, confirmPlacement, healthCheckEndpoint, requestKeycloak,
+      createInstance, startInstance, configurationRepo, assignConfiguration, requestConfiguration,
+      experienceRepo, assignExperience, requestExperience, createReadiness, requestReadiness, createActivation, requestActivation, createLifecycle, domains: TenantDomainService,
+    ) =>
+      buildStageExecutors({
+        domains,
+        provisioning, workflowAuth, workflows, registry, activationRepo, subscriptions,
+        createPlacement, evaluatePlacement, confirmPlacement, healthCheckEndpoint, requestKeycloak,
+        productControlProvision: createProductControlProvisionLauncher({ workflows, outbox, createInstance, startInstance }),
+        configurationRepo, assignConfiguration, requestConfiguration, experienceRepo, assignExperience, requestExperience,
+        createReadiness, requestReadiness, createActivation, requestActivation, createLifecycle,
+        lookups: new PgTenantProvisioningLookups(() => db.getPool(), subscriptions),
+      }),
+    inject: [
+      ControlPlaneDatabaseService,
+      PROVISIONING_REPOSITORY_PORT,
+      WORKFLOW_AUTHORIZATION_PORT,
+      WORKFLOW_REPOSITORY_PORT,
+      REGISTRY_REPOSITORY_PORT,
+      ACTIVATION_REPOSITORY_PORT,
+      SUBSCRIPTION_REPOSITORY_PORT,
+      ControlPlaneOutboxTransactionService,
+      CreatePlacementRequestUseCase,
+      EvaluatePlacementUseCase,
+      ConfirmPlacementUseCase,
+      HealthCheckProductControlEndpointUseCase,
+      RequestKeycloakProvisioningUseCase,
+      CreateWorkflowInstanceUseCase,
+      StartWorkflowUseCase,
+      P78_CONFIGURATION_REPOSITORY_PORT,
+      AssignTenantConfigurationUseCase,
+      RequestConfigurationDeploymentUseCase,
+      EXPERIENCE_REPOSITORY_PORT,
+      AssignTenantExperienceUseCase,
+      RequestExperienceProvisionUseCase,
+      CreateReadinessEvaluationUseCase,
+      RequestReadinessEvaluateUseCase,
+      CreateActivationRecordUseCase,
+      RequestTechnicalActivationUseCase,
+      CreateLifecycleRecordUseCase,
+      TenantDomainService,
+    ],
+  },
+  {
+    provide: AdvanceTenantProvisioningRunsUseCase,
+    useFactory: (runs, stages, audit, start, config: EnvironmentConfig) =>
+      new AdvanceTenantProvisioningRunsUseCase(runs, stages, audit, start, {
+        workerId: `tpr-${process.pid}-${Math.random().toString(36).slice(2, 8)}`,
+        autoStart: true,
+      }),
+    inject: [
+      TENANT_PROVISIONING_RUN_REPOSITORY_PORT,
+      TENANT_PROVISIONING_STAGE_EXECUTORS,
+      AUDIT_EVENT_REPOSITORY_PORT,
+      StartTenantProvisioningRunUseCase,
+      APP_CONFIG,
+    ],
+  },
+  {
+    provide: RetryTenantProvisioningRunUseCase,
+    useFactory: (runs, audit) => new RetryTenantProvisioningRunUseCase(runs, audit),
+    inject: [TENANT_PROVISIONING_RUN_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
+  },
+  {
+    provide: CancelTenantProvisioningRunUseCase,
+    useFactory: (runs, audit) => new CancelTenantProvisioningRunUseCase(runs, audit),
+    inject: [TENANT_PROVISIONING_RUN_REPOSITORY_PORT, AUDIT_EVENT_REPOSITORY_PORT],
+  },
+  {
+    provide: ListTenantProvisioningRunsUseCase,
+    useFactory: (runs) => new ListTenantProvisioningRunsUseCase(runs),
+    inject: [TENANT_PROVISIONING_RUN_REPOSITORY_PORT],
+  },
+  {
+    provide: GetTenantProvisioningRunUseCase,
+    useFactory: (runs) => new GetTenantProvisioningRunUseCase(runs),
+    inject: [TENANT_PROVISIONING_RUN_REPOSITORY_PORT],
+  },
+  TenantProvisioningWorkerBootstrap,
 ];

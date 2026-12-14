@@ -128,11 +128,7 @@ export class WorkflowHandlerRegistry implements WorkflowHandlerRegistryPort {
       registerProductControlMutativeLiveHandlers(this.inner, liveProductControl);
     }
     if (liveInfrastructure) {
-      registerInfrastructureHandlers(
-        this.inner,
-        INFRASTRUCTURE_HANDLER_KEYS,
-        liveInfrastructure,
-      );
+      registerInfrastructureHandlers(this.inner, INFRASTRUCTURE_HANDLER_KEYS, liveInfrastructure);
     }
     // P7.7 — Keycloak topology handlers (live executor = no simulation).
     registerKeycloakHandlers(this.inner, KEYCLOAK_HANDLER_KEYS, liveKeycloak ?? undefined);
@@ -143,11 +139,7 @@ export class WorkflowHandlerRegistry implements WorkflowHandlerRegistryPort {
       liveConfiguration ?? undefined,
     );
     // P7.9 — Product experience provisioning handlers.
-    registerExperienceHandlers(
-      this.inner,
-      EXPERIENCE_HANDLER_KEYS,
-      liveExperience ?? undefined,
-    );
+    registerExperienceHandlers(this.inner, EXPERIENCE_HANDLER_KEYS, liveExperience ?? undefined);
     // P7.10 — Technical readiness & activation handlers.
     registerActivationHandlers(
       this.inner,
@@ -155,17 +147,9 @@ export class WorkflowHandlerRegistry implements WorkflowHandlerRegistryPort {
       liveActivation ?? undefined,
     );
     // P7.11 — Tenant technical lifecycle handlers (7th live executor).
-    registerLifecycleHandlers(
-      this.inner,
-      LIFECYCLE_HANDLER_KEYS,
-      liveLifecycle ?? undefined,
-    );
+    registerLifecycleHandlers(this.inner, LIFECYCLE_HANDLER_KEYS, liveLifecycle ?? undefined);
     // P7.12 — Onboarding operations handlers (8th live executor).
-    registerOnboardingHandlers(
-      this.inner,
-      ONBOARDING_HANDLER_KEYS,
-      liveOnboarding ?? undefined,
-    );
+    registerOnboardingHandlers(this.inner, ONBOARDING_HANDLER_KEYS, liveOnboarding ?? undefined);
     // P7.13 — Reconciliation & operational governance handlers (9th live executor).
     registerReconciliationHandlers(
       this.inner,

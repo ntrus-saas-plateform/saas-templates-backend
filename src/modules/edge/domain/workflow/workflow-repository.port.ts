@@ -88,6 +88,7 @@ export interface WorkflowRepositoryPort {
   createInstance(
     input: Omit<WorkflowInstanceRecord, 'id' | 'createdAt' | 'updatedAt' | 'version'> & {
       version?: number;
+      id?: string;
     },
     client?: unknown,
   ): Promise<WorkflowInstanceRecord>;
@@ -96,6 +97,8 @@ export interface WorkflowRepositoryPort {
   listInstances(
     filter: WorkflowListFilter & { workflowType?: string },
   ): Promise<{ items: WorkflowInstanceRecord[]; total: number }>;
+  /** Serializes concurrent step outcomes of one workflow (SELECT … FOR UPDATE). */
+  lockInstance(id: string, client: unknown): Promise<WorkflowInstanceRecord | null>;
   updateInstanceState(
     id: string,
     patch: Partial<WorkflowInstanceRecord>,
@@ -112,7 +115,11 @@ export interface WorkflowRepositoryPort {
     client?: unknown,
   ): Promise<WorkflowStepRecord[]>;
   getStep(id: string): Promise<WorkflowStepRecord | null>;
-  listSteps(workflowId: string, client?: unknown): Promise<WorkflowStepRecord[]>;
+  listSteps(
+    workflowId: string,
+    client?: unknown,
+    options?: { lock?: boolean },
+  ): Promise<WorkflowStepRecord[]>;
   updateStep(
     id: string,
     patch: Partial<WorkflowStepRecord>,
@@ -128,8 +135,24 @@ export interface WorkflowRepositoryPort {
     leaseMs: number;
     handlerKeys?: string[];
     workflowId?: string;
+    /** The claiming worker runs the step itself: persist CLAIMED then RUNNING at once. */
+    startImmediately?: boolean;
+    /** Writes of the same transaction, sent together with the claim. */
+    alongside?: (step: WorkflowStepRecord, workflow: WorkflowInstanceRecord) => Promise<unknown>;
     client?: unknown;
   }): Promise<ClaimStepResult | null>;
+  /** Claims a step already locked by the caller's transaction (no new SELECT). */
+  claimLockedStep(
+    step: WorkflowStepRecord,
+    workflow: WorkflowInstanceRecord,
+    params: {
+      workerId: string;
+      leaseMs: number;
+      startImmediately?: boolean;
+      alongside?: (step: WorkflowStepRecord, workflow: WorkflowInstanceRecord) => Promise<unknown>;
+      client: unknown;
+    },
+  ): Promise<ClaimStepResult>;
   renewLease(params: {
     stepId: string;
     workerId: string;
@@ -144,6 +167,8 @@ export interface WorkflowRepositoryPort {
     fencingToken: number;
     expectedVersion: number;
     outputSnapshot: Record<string, unknown>;
+    /** Step as held by the worker; the version check still rejects a stale one. */
+    current?: WorkflowStepRecord;
     client?: unknown;
   }): Promise<WorkflowStepRecord>;
   failStep(params: {

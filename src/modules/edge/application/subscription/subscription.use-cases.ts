@@ -143,6 +143,14 @@ export async function transitionSubscription(
   return updated;
 }
 
+/** Signed terms the tenant provisioning needs: who administers it, which organizations, where. */
+function provisioningTermsOf(terms: Record<string, unknown>): Record<string, unknown> {
+  const keys = ['adminEmail', 'adminName', 'organizations', 'deploymentProfileCode'];
+  return Object.fromEntries(
+    keys.filter((key) => terms[key] != null).map((key) => [key, terms[key]]),
+  );
+}
+
 export class CreateSubscriptionFromHandoffUseCase {
   constructor(
     private readonly subscriptions: SubscriptionRepositoryPort,
@@ -172,8 +180,9 @@ export class CreateSubscriptionFromHandoffUseCase {
       correlationId,
     });
 
+    const commercialTerms = (pkg.commercialTerms as Record<string, unknown>) ?? {};
     const commercialTermsPresent =
-      Object.keys((pkg.commercialTerms as Record<string, unknown>) ?? {}).length > 0 ||
+      Object.keys(commercialTerms).length > 0 ||
       Number(pkg.totalAmount ?? 0) > 0;
 
     assertHandoffPackageComplete({
@@ -198,7 +207,11 @@ export class CreateSubscriptionFromHandoffUseCase {
           ? offerConfiguration.solutionPackageCode
           : null;
     const planCode =
-      extractCommercialPlanCode(offerConfiguration, pkg as Record<string, unknown>) ??
+      extractCommercialPlanCode(
+        offerConfiguration,
+        pkg as Record<string, unknown>,
+        commercialTerms,
+      ) ??
       (typeof offerConfiguration.planCode === 'string' ? offerConfiguration.planCode : null);
     const catalog = planCode ? commercialPlanEntitlementSnapshot(planCode) : null;
     const sqlRows = [
@@ -223,6 +236,7 @@ export class CreateSubscriptionFromHandoffUseCase {
       commercialValidated: commercialTermsPresent,
       commercialSnapshot: pkg as Record<string, unknown>,
       metadata: {
+        ...provisioningTermsOf(commercialTerms),
         ...(typeof pkg.metadata === 'object' && pkg.metadata ? (pkg.metadata as object) : {}),
         ...(planCode ? { planCode, productCode: catalog?.productFamily } : {}),
         ...(profileCode ? { profileCode } : {}),
@@ -580,7 +594,12 @@ export class ActivateSubscriptionUseCase {
     private readonly billing?: BillingRepositoryPort,
   ) {}
 
-  async execute(input: { actorId: string; subscriptionId: string }) {
+  async execute(input: {
+    actorId: string;
+    subscriptionId: string;
+    /** Automatic activation: a missing gate leaves the subscription pending. */
+    keepPendingOnGateFailure?: boolean;
+  }) {
     const sub = await this.subscriptions.getById(input.subscriptionId);
     if (!sub) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Subscription not found');
     const policy = await this.subscriptions.getPolicyByCode('ACTIVATION_GATES');
@@ -622,6 +641,7 @@ export class ActivateSubscriptionUseCase {
     } catch (err) {
       if (
         err instanceof DomainError &&
+        !input.keepPendingOnGateFailure &&
         (sub.status === SubscriptionStatus.PENDING_ACTIVATION ||
           sub.status === SubscriptionStatus.PENDING_PROVISIONING)
       ) {
@@ -1670,6 +1690,19 @@ export class RequestProvisioningUseCase {
     private readonly provisioning?: SubscriptionProvisioningCoordinationPort,
     private readonly outbox?: ControlPlaneOutboxTransactionService,
     private readonly commercial?: CommercialRepositoryPort,
+    /**
+     * P5 authorization issuer — when wired (durable P7 path), every provisioning
+     * request carries a signed canonical authorization (C-09). Without it the
+     * durable adapter answers UNAVAILABLE (fail-closed).
+     */
+    private readonly issueAuthorization?: {
+      execute(input: {
+        actorId: string;
+        subscriptionId: string;
+        correlationId: string;
+        idempotencyKey: string;
+      }): Promise<Record<string, unknown> | object>;
+    },
   ) {}
 
   async execute(input: { actorId: string; subscriptionId: string }) {
@@ -1779,7 +1812,21 @@ export class RequestProvisioningUseCase {
     let outcome = 'REQUESTED';
     let externalRef: string | null = null;
     let failureMessage: string | null = null;
-    if (this.provisioning) {
+    if (this.issueAuthorization) {
+      try {
+        payload.authorization = await this.issueAuthorization.execute({
+          actorId: input.actorId,
+          subscriptionId: sub.id,
+          correlationId,
+          idempotencyKey: `p5-auth:${sub.id}:PROVISION`,
+        });
+      } catch (err) {
+        // P5 refused or cannot sign → explicit failure, never an unsigned request.
+        outcome = 'UNAVAILABLE';
+        failureMessage = `P5 authorization not issued: ${err instanceof Error ? err.message : String(err)}`;
+      }
+    }
+    if (this.provisioning && outcome !== 'UNAVAILABLE') {
       const result = await this.provisioning.requestProvisioning({
         subscriptionId: sub.id,
         subscriptionNumber: sub.subscriptionNumber,

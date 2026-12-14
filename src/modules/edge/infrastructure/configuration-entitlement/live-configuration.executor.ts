@@ -17,6 +17,11 @@ import {
   type ConfigurationHandlerKey,
   type TenantConfigurationAssignmentRecord,
 } from '../../domain/configuration-entitlement/configuration.types.js';
+import {
+  remoteConfigsOf,
+  type EntitlementProjectionPort,
+  type TenantConfigurationRemotePort,
+} from '../../domain/configuration-entitlement/configuration-remote.port.js';
 import type { SecretsProviderPort } from '../../domain/infrastructure-provisioning/secrets-provider.port.js';
 import type {
   WorkflowAuthorizationPort,
@@ -101,7 +106,7 @@ function authorizationEvidence(
 }
 
 /**
- * Bridges P7.4 workflow handlers → P7.8 local configuration registry apply.
+ * Bridges P7.4 workflow handlers → P7.8: pushes to the Business Backend, then reads back.
  *
  * Security invariants:
  *  - P7.1 authorization is REVALIDATED fail-closed before every mutation.
@@ -113,8 +118,38 @@ export function createLiveConfigurationExecutor(deps: {
   authorization: WorkflowAuthorizationPort;
   lease?: WorkflowLeasePort | null;
   secrets?: SecretsProviderPort | null;
+  /** Missing ⇒ deploy, entitlements, verify, rollback and reconcile fail closed. */
+  remote?: TenantConfigurationRemotePort | null;
+  entitlements?: EntitlementProjectionPort | null;
 }): ConfigurationLiveExecutor {
   void deps.secrets;
+
+  const requireRemote = (): TenantConfigurationRemotePort => {
+    if (!deps.remote) {
+      throw new DomainError(ErrorCode.DEPENDENCY_UNAVAILABLE, 'Business Backend configuration port not wired (fail-closed)');
+    }
+    return deps.remote;
+  };
+
+  const pushConfigs = async (tenantId: string, config: Record<string, unknown>, idempotencyBase: string) => {
+    const remote = requireRemote();
+    const configs = remoteConfigsOf(config);
+    for (const [key, value] of Object.entries(configs)) {
+      await remote.putConfig(tenantId, key, value, `${idempotencyBase}:${key}:${checksumPayload(value)}`);
+    }
+    return Object.keys(configs);
+  };
+
+  /** Keys whose value on the Business Backend differs from the expected one. */
+  const remoteDrift = async (tenantId: string, config: Record<string, unknown>): Promise<string[]> => {
+    const observed = await requireRemote().listConfigs(tenantId);
+    return Object.entries(remoteConfigsOf(config))
+      .filter(([key, value]) => {
+        const actual = observed[key];
+        return !actual || typeof actual !== 'object' || checksumPayload(actual as Record<string, unknown>) !== checksumPayload(value);
+      })
+      .map(([key]) => key);
+  };
 
   const validateLease = async (input: WorkflowHandlerInput): Promise<LeaseValidationResult | null> => {
     // AUD-P1-04: lease is mandatory — missing port fails closed.
@@ -141,7 +176,10 @@ export function createLiveConfigurationExecutor(deps: {
 
   const revalidateAuthorization = async (
     s: Record<string, unknown>,
-    assignment: TenantConfigurationAssignmentRecord,
+    assignment: Pick<
+      TenantConfigurationAssignmentRecord,
+      'authorizationRowId' | 'authorizationVersion' | 'provisioningRequestId'
+    >,
   ): Promise<AuthorizationDecision> => {
     if (!deps.authorization) {
       return { allowed: false, reason: 'AUTHORIZATION_PORT_MISSING' };
@@ -217,6 +255,30 @@ export function createLiveConfigurationExecutor(deps: {
     }
   };
 
+  /**
+   * Gate reads sent together with the first read of a step. Only when the workflow input carries
+   * the whole authorization binding: the record read in parallel is then not needed to decide.
+   */
+  const gateReads = new WeakMap<
+    WorkflowHandlerInput,
+    { lease: Promise<LeaseValidationResult | null>; decision: Promise<AuthorizationDecision> }
+  >();
+  const readGateAhead = (input: WorkflowHandlerInput, s: Record<string, unknown>): void => {
+    if (!str(s.authorizationRowId) || intOf(s.authorizationVersion) == null) return;
+    if (!str(s.provisioningRequestId)) return;
+    const reads = {
+      lease: validateLease(input),
+      decision: revalidateAuthorization(s, {
+        authorizationRowId: null,
+        authorizationVersion: null,
+        provisioningRequestId: null,
+      }),
+    };
+    reads.lease.catch(() => undefined);
+    reads.decision.catch(() => undefined);
+    gateReads.set(input, reads);
+  };
+
   const gateMutation = async (
     input: WorkflowHandlerInput,
     assignment: TenantConfigurationAssignmentRecord,
@@ -225,8 +287,12 @@ export function createLiveConfigurationExecutor(deps: {
     const startedAt = Date.now();
     const s = snap(input);
 
+    // Independent reads sent together; the lease verdict still comes first.
+    const ahead = gateReads.get(input);
+    const deciding = ahead?.decision ?? revalidateAuthorization(s, assignment);
+    deciding.catch(() => undefined);
     {
-      const leaseCheck = await validateLease(input);
+      const leaseCheck = await (ahead?.lease ?? validateLease(input));
       if (leaseCheck && !leaseCheck.valid) {
         await recordEvidence(
           assignment.id,
@@ -245,7 +311,7 @@ export function createLiveConfigurationExecutor(deps: {
       }
     }
 
-    const decision = await revalidateAuthorization(s, assignment);
+    const decision = await deciding;
     const evidence = authorizationEvidence(decision, {
       tenantId: assignment.tenantId,
       productId: assignment.productId,
@@ -279,6 +345,7 @@ export function createLiveConfigurationExecutor(deps: {
     if (!assignmentId) {
       return fail(ConfigurationErrorCode.VALIDATION, 'assignmentId required in workflow input');
     }
+    readGateAhead(input, s);
     const assignment = await deps.repo.getAssignment(assignmentId);
     if (!assignment) {
       return fail(ConfigurationErrorCode.VALIDATION, 'Assignment not found (fail-closed)');
@@ -369,6 +436,7 @@ export function createLiveConfigurationExecutor(deps: {
           const prevChecksum = assignment.appliedChecksum;
           const desired = assignment.desiredConfig;
           const appliedChecksum = checksumPayload(desired);
+          const pushedKeys = await pushConfigs(assignment.tenantId, desired, `cfg:${assignment.id}`);
 
           const updated = await deps.repo.updateAssignment(
             assignment.id,
@@ -387,7 +455,8 @@ export function createLiveConfigurationExecutor(deps: {
             actorId,
           );
 
-          await deps.repo.createDeploymentRun({
+          await Promise.all([
+            deps.repo.createDeploymentRun({
             assignmentId: assignment.id,
             tenantId: assignment.tenantId,
             productId: assignment.productId,
@@ -399,15 +468,14 @@ export function createLiveConfigurationExecutor(deps: {
             outcome: DeploymentRunOutcome.SUCCEEDED,
             errorCode: null,
             errorMessage: null,
-            observedState: { appliedChecksum },
-            evidence: redactConfigurationSecrets({ applied: true }),
+            observedState: { appliedChecksum, pushedKeys },
+            evidence: redactConfigurationSecrets({ target: 'BUSINESS_BACKEND', pushedKeys }),
             startedAt: new Date(startedAt),
             finishedAt: new Date(),
             performedBy: actorId,
             correlationId: input.correlationId ?? null,
-          });
-
-          await recordEvidence(
+          }),
+            recordEvidence(
             assignment.id,
             assignment.tenantId,
             input,
@@ -415,7 +483,8 @@ export function createLiveConfigurationExecutor(deps: {
             'SUCCEEDED',
             { appliedChecksum, assignmentVersion: updated.version },
             startedAt,
-          );
+          ),
+          ]);
           return ok({
             assignmentId,
             appliedChecksum,
@@ -424,31 +493,53 @@ export function createLiveConfigurationExecutor(deps: {
         }
 
         case 'configuration.apply_entitlements': {
-          const denied = await gateMutation(input, assignment, key);
+          const [denied, current] = await Promise.all([
+            gateMutation(input, assignment, key),
+            deps.repo.getAssignment(assignment.id),
+          ]);
           if (denied) return denied;
 
-          const current = await deps.repo.getAssignment(assignment.id);
           if (!current) {
             return fail(ConfigurationErrorCode.VALIDATION, 'Assignment missing');
           }
-          const entitlements =
-            current.desiredConfig.entitlements &&
-            typeof current.desiredConfig.entitlements === 'object'
-              ? (current.desiredConfig.entitlements as Record<string, unknown>)
-              : current.desiredConfig;
-          const capabilities =
-            (entitlements.capabilities as Record<string, unknown> | undefined) ?? {};
-          const featureFlags =
-            (entitlements.featureFlags as Record<string, unknown> | undefined) ?? {};
-          const quotas = (entitlements.quotas as Record<string, unknown> | undefined) ?? {};
-          const limits = (entitlements.limits as Record<string, unknown> | undefined) ?? {};
+          const projection = current.subscriptionId
+            ? await deps.entitlements?.forSubscription(current.subscriptionId)
+            : null;
+          if (!projection) {
+            return fail(
+              ConfigurationErrorCode.DEPENDENCY_MISSING,
+              'No server-side P5 entitlement projection for this subscription (fail-closed)',
+            );
+          }
+          const remote = requireRemote();
+          const applied = await remote.applyEntitlements(
+            current.tenantId,
+            projection,
+            `ent:${current.id}:v${projection.version}`,
+          );
+          const observed = await remote.entitlementState(current.tenantId);
+          if (observed.version !== projection.version || observed.empty) {
+            return fail(
+              ConfigurationErrorCode.DRIFT_DETECTED,
+              `Business Backend reports entitlement version ${observed.version}${observed.empty ? ' (empty)' : ''}, expected ${projection.version}`,
+              true,
+            );
+          }
+          const section = (name: string) =>
+            (projection.entitlements[name] as Record<string, unknown> | undefined) ?? {};
+          const capabilities = section('capabilities');
+          const featureFlags = section('featureFlags');
+          const quotas = section('quotas');
+          const limits = section('limits');
           const payloadDigest = checksumPayload({
             capabilities,
             featureFlags,
             quotas,
             limits,
+            entitlements: projection.entitlements,
+            grants: projection.grants,
             snapshotRef: current.entitlementSnapshotRef,
-            version: current.entitlementVersion,
+            version: projection.version,
           });
 
           const existing = await deps.repo.getEntitlementByDigest(
@@ -483,7 +574,7 @@ export function createLiveConfigurationExecutor(deps: {
             productId: current.productId,
             subscriptionId: current.subscriptionId,
             entitlementSnapshotRef: current.entitlementSnapshotRef ?? 'p5-snapshot',
-            entitlementVersion: current.entitlementVersion ?? '1',
+            entitlementVersion: String(projection.version),
             payloadDigest,
             capabilities,
             featureFlags,
@@ -492,7 +583,12 @@ export function createLiveConfigurationExecutor(deps: {
             deploymentStatus: EntitlementDeploymentStatus.DEPLOYED,
             source: 'P5_SNAPSHOT',
             workflowId: input.workflowId ?? null,
-            evidence: redactConfigurationSecrets({ appliedAt: new Date().toISOString() }),
+            evidence: redactConfigurationSecrets({
+              target: 'BUSINESS_BACKEND',
+              backendStatus: applied.status,
+              observedVersion: observed.version,
+              observedSource: observed.source,
+            }),
             deployedAt: new Date(),
             revokedAt: null,
           });
@@ -514,10 +610,12 @@ export function createLiveConfigurationExecutor(deps: {
         }
 
         case 'configuration.verify_deployment': {
-          const denied = await gateMutation(input, assignment, key);
+          const [denied, current] = await Promise.all([
+            gateMutation(input, assignment, key),
+            deps.repo.getAssignment(assignment.id),
+          ]);
           if (denied) return denied;
 
-          const current = await deps.repo.getAssignment(assignment.id);
           if (!current) {
             return fail(ConfigurationErrorCode.VALIDATION, 'Assignment missing');
           }
@@ -547,6 +645,15 @@ export function createLiveConfigurationExecutor(deps: {
             return fail(
               ConfigurationErrorCode.CHECKSUM_MISMATCH,
               'Bundle checksum verification failed',
+            );
+          }
+
+          const drifted = await remoteDrift(current.tenantId, current.desiredConfig);
+          if (drifted.length > 0) {
+            return fail(
+              ConfigurationErrorCode.DRIFT_DETECTED,
+              `Business Backend read-back differs for: ${drifted.join(', ')}`,
+              true,
             );
           }
 
@@ -616,6 +723,16 @@ export function createLiveConfigurationExecutor(deps: {
             typeof meta.prevChecksum === 'string'
               ? meta.prevChecksum
               : checksumPayload(prevApplied);
+          const restored = prevApplied as Record<string, unknown>;
+          const restoredKeys = remoteConfigsOf(restored);
+          const orphans = Object.keys(remoteConfigsOf(current.appliedConfig)).filter((k) => !(k in restoredKeys));
+          if (orphans.length > 0) {
+            return fail(
+              ConfigurationErrorCode.ROLLBACK_FORBIDDEN,
+              `The Business Backend contract cannot delete a config key: ${orphans.join(', ')}`,
+            );
+          }
+          await pushConfigs(current.tenantId, restored, `cfg-rollback:${current.id}:${current.version}`);
 
           const updated = await deps.repo.updateAssignment(
             current.id,
@@ -629,7 +746,8 @@ export function createLiveConfigurationExecutor(deps: {
             actorId,
           );
 
-          await deps.repo.createDeploymentRun({
+          await Promise.all([
+            deps.repo.createDeploymentRun({
             assignmentId: current.id,
             tenantId: current.tenantId,
             productId: current.productId,
@@ -647,9 +765,8 @@ export function createLiveConfigurationExecutor(deps: {
             finishedAt: new Date(),
             performedBy: actorId,
             correlationId: input.correlationId ?? null,
-          });
-
-          await recordEvidence(
+          }),
+            recordEvidence(
             current.id,
             current.tenantId,
             input,
@@ -657,22 +774,26 @@ export function createLiveConfigurationExecutor(deps: {
             'SUCCEEDED',
             { status: AssignmentStatus.ROLLED_BACK, appliedChecksum: updated.appliedChecksum },
             startedAt,
-          );
+          ),
+          ]);
           return ok({ assignmentId: current.id, status: AssignmentStatus.ROLLED_BACK });
         }
 
         case 'configuration.reconcile_entitlements': {
-          const denied = await gateMutation(input, assignment, key);
+          const [denied, current] = await Promise.all([
+            gateMutation(input, assignment, key),
+            deps.repo.getAssignment(assignment.id),
+          ]);
           if (denied) return denied;
 
-          const current = await deps.repo.getAssignment(assignment.id);
           if (!current) {
             return fail(ConfigurationErrorCode.VALIDATION, 'Assignment missing');
           }
           const desiredChecksum = checksumPayload(current.desiredConfig);
           const appliedChecksum =
             current.appliedChecksum ?? checksumPayload(current.appliedConfig);
-          const drifted = desiredChecksum !== appliedChecksum;
+          const remoteKeys = await remoteDrift(current.tenantId, current.desiredConfig);
+          const drifted = desiredChecksum !== appliedChecksum || remoteKeys.length > 0;
           const driftStatus = drifted
             ? ConfigurationDriftStatus.DETECTED
             : ConfigurationDriftStatus.NONE;
@@ -687,7 +808,8 @@ export function createLiveConfigurationExecutor(deps: {
             actorId,
           );
 
-          await deps.repo.createDeploymentRun({
+          await Promise.all([
+            deps.repo.createDeploymentRun({
             assignmentId: current.id,
             tenantId: current.tenantId,
             productId: current.productId,
@@ -699,15 +821,14 @@ export function createLiveConfigurationExecutor(deps: {
             outcome: drifted ? DeploymentRunOutcome.PARTIAL : DeploymentRunOutcome.SUCCEEDED,
             errorCode: drifted ? ConfigurationErrorCode.DRIFT_DETECTED : null,
             errorMessage: drifted ? 'Applied config drifted from desired' : null,
-            observedState: { desiredChecksum, appliedChecksum, drifted },
+            observedState: { desiredChecksum, appliedChecksum, drifted, remoteKeys },
             evidence: {},
             startedAt: new Date(startedAt),
             finishedAt: new Date(),
             performedBy: actorId,
             correlationId: input.correlationId ?? null,
-          });
-
-          await recordEvidence(
+          }),
+            recordEvidence(
             current.id,
             current.tenantId,
             input,
@@ -715,7 +836,8 @@ export function createLiveConfigurationExecutor(deps: {
             drifted ? 'PARTIAL' : 'SUCCEEDED',
             { drifted, driftStatus, desiredChecksum, appliedChecksum },
             startedAt,
-          );
+          ),
+          ]);
           return ok({ drifted, driftStatus, assignmentId: current.id });
         }
 

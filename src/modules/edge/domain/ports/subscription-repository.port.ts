@@ -299,6 +299,9 @@ export interface SubscriptionRepositoryPort {
 
   getById(id: string): Promise<EdgeSubscription | null>;
   getByCorrelationId(correlationId: string): Promise<EdgeSubscription | null>;
+  /** Pending subscriptions whose tenant provisioning run succeeded (readiness proven). */
+  listAwaitingActivation(limit: number): Promise<EdgeSubscription[]>;
+
   listSubscriptions(opts?: {
     accountId?: string;
     productId?: string;

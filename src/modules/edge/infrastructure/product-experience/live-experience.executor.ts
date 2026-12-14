@@ -1,3 +1,5 @@
+import type { KeycloakRepositoryPort } from '../../domain/keycloak-topology/keycloak-repository.port.js';
+import { KeycloakTopologyStatus } from '../../domain/keycloak-topology/keycloak.types.js';
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
 import type { ExperienceLiveExecutor } from '../../domain/product-experience/experience-handlers.js';
 import type { ExperienceRepositoryPort } from '../../domain/product-experience/experience-repository.port.js';
@@ -195,8 +197,24 @@ export function createLiveExperienceExecutor(deps: {
   authorization: WorkflowAuthorizationPort;
   lease?: WorkflowLeasePort | null;
   secrets?: SecretsProviderPort | null;
+  /** Missing ⇒ client registration fails closed. */
+  keycloak?: Pick<KeycloakRepositoryPort, 'listTopologies' | 'listClients'> | null;
 }): ExperienceLiveExecutor {
   void deps.secrets;
+
+  /** The client must really exist in Keycloak (created by the P7.7 workflow). */
+  const findKeycloakClient = async (tenantId: string, productId: string, clientId: string) => {
+    if (!deps.keycloak) return null;
+    const topologies = await deps.keycloak.listTopologies({ tenantId, productId, limit: 10 });
+    for (const topology of topologies) {
+      if (topology.status !== KeycloakTopologyStatus.READY) continue;
+      const found = (await deps.keycloak.listClients(topology.id)).find(
+        (c) => c.clientId === clientId && c.status === 'READY' && c.clientUuid,
+      );
+      if (found) return { topologyId: topology.id, clientUuid: found.clientUuid };
+    }
+    return null;
+  };
 
   const validateLease = async (input: WorkflowHandlerInput): Promise<LeaseValidationResult | null> => {
     // AUD-P1-04: lease is mandatory — missing port fails closed.
@@ -223,7 +241,10 @@ export function createLiveExperienceExecutor(deps: {
 
   const revalidateAuthorization = async (
     s: Record<string, unknown>,
-    assignment: TenantExperienceAssignmentRecord,
+    assignment: Pick<
+      TenantExperienceAssignmentRecord,
+      'authorizationRowId' | 'authorizationVersion' | 'provisioningRequestId'
+    >,
   ): Promise<AuthorizationDecision> => {
     if (!deps.authorization) {
       return { allowed: false, reason: 'AUTHORIZATION_PORT_MISSING' };
@@ -298,6 +319,30 @@ export function createLiveExperienceExecutor(deps: {
     }
   };
 
+  /**
+   * Gate reads sent together with the first read of a step. Only when the workflow input carries
+   * the whole authorization binding: the record read in parallel is then not needed to decide.
+   */
+  const gateReads = new WeakMap<
+    WorkflowHandlerInput,
+    { lease: Promise<LeaseValidationResult | null>; decision: Promise<AuthorizationDecision> }
+  >();
+  const readGateAhead = (input: WorkflowHandlerInput, s: Record<string, unknown>): void => {
+    if (!str(s.authorizationRowId) || intOf(s.authorizationVersion) == null) return;
+    if (!str(s.provisioningRequestId)) return;
+    const reads = {
+      lease: validateLease(input),
+      decision: revalidateAuthorization(s, {
+        authorizationRowId: null,
+        authorizationVersion: null,
+        provisioningRequestId: null,
+      }),
+    };
+    reads.lease.catch(() => undefined);
+    reads.decision.catch(() => undefined);
+    gateReads.set(input, reads);
+  };
+
   const gateMutation = async (
     input: WorkflowHandlerInput,
     assignment: TenantExperienceAssignmentRecord,
@@ -306,8 +351,12 @@ export function createLiveExperienceExecutor(deps: {
     const startedAt = Date.now();
     const s = snap(input);
 
+    // Independent reads sent together; the lease verdict still comes first.
+    const ahead = gateReads.get(input);
+    const deciding = ahead?.decision ?? revalidateAuthorization(s, assignment);
+    deciding.catch(() => undefined);
     {
-      const leaseCheck = await validateLease(input);
+      const leaseCheck = await (ahead?.lease ?? validateLease(input));
       if (leaseCheck && !leaseCheck.valid) {
         await recordEvidence(
           assignment.id,
@@ -326,7 +375,7 @@ export function createLiveExperienceExecutor(deps: {
       }
     }
 
-    const decision = await revalidateAuthorization(s, assignment);
+    const decision = await deciding;
     const evidence = authorizationEvidence(decision, {
       tenantId: assignment.tenantId,
       productId: assignment.productId,
@@ -360,6 +409,7 @@ export function createLiveExperienceExecutor(deps: {
     if (!assignmentId) {
       return fail(ExperienceErrorCode.VALIDATION, 'assignmentId required in workflow input');
     }
+    readGateAhead(input, s);
     const assignment = await deps.repo.getAssignment(assignmentId);
     if (!assignment) {
       return fail(ExperienceErrorCode.VALIDATION, 'Assignment not found (fail-closed)');
@@ -467,10 +517,12 @@ export function createLiveExperienceExecutor(deps: {
         }
 
         case 'experience.bind_applications': {
-          const denied = await gateMutation(input, assignment, key);
+          const [denied, current] = await Promise.all([
+            gateMutation(input, assignment, key),
+            deps.repo.getAssignment(assignment.id),
+          ]);
           if (denied) return denied;
 
-          const current = await deps.repo.getAssignment(assignment.id);
           if (!current) {
             return fail(ExperienceErrorCode.VALIDATION, 'Assignment missing');
           }
@@ -549,10 +601,12 @@ export function createLiveExperienceExecutor(deps: {
         }
 
         case 'experience.register_clients': {
-          const denied = await gateMutation(input, assignment, key);
+          const [denied, current] = await Promise.all([
+            gateMutation(input, assignment, key),
+            deps.repo.getAssignment(assignment.id),
+          ]);
           if (denied) return denied;
 
-          const current = await deps.repo.getAssignment(assignment.id);
           if (!current) {
             return fail(ExperienceErrorCode.VALIDATION, 'Assignment missing');
           }
@@ -628,7 +682,14 @@ export function createLiveExperienceExecutor(deps: {
               }
             }
 
-            const keycloakClientRef = `local://${current.tenantId}/${clientId}`;
+            const real = await findKeycloakClient(current.tenantId, current.productId, clientId);
+            if (!real) {
+              return fail(
+                ExperienceErrorCode.PROVIDER_UNAVAILABLE,
+                `OIDC client ${clientId} does not exist in the tenant's Keycloak topology`,
+              );
+            }
+            const keycloakClientRef = `keycloak:${real.topologyId}/${real.clientUuid}`;
             const prior = byClientId.get(clientId);
             if (prior) {
               const updated = await deps.repo.updateClientRegistration(
@@ -657,7 +718,7 @@ export function createLiveExperienceExecutor(deps: {
                     : null,
                 clientId,
                 clientKind,
-                keycloakTopologyId: null,
+                keycloakTopologyId: real.topologyId,
                 keycloakClientRef,
                 redirectUris,
                 postLogoutRedirectUris,
@@ -673,7 +734,8 @@ export function createLiveExperienceExecutor(deps: {
             }
           }
 
-          await deps.repo.createDeploymentRun({
+          await Promise.all([
+            deps.repo.createDeploymentRun({
             assignmentId: current.id,
             tenantId: current.tenantId,
             productId: current.productId,
@@ -688,9 +750,8 @@ export function createLiveExperienceExecutor(deps: {
             finishedAt: new Date(),
             performedBy: actorId,
             correlationId: input.correlationId ?? null,
-          });
-
-          await recordEvidence(
+          }),
+            recordEvidence(
             current.id,
             current.tenantId,
             input,
@@ -698,7 +759,8 @@ export function createLiveExperienceExecutor(deps: {
             'SUCCEEDED',
             { registeredCount: registered.length, clientRegistrationIds: registered },
             startedAt,
-          );
+          ),
+          ]);
           return ok({
             assignmentId: current.id,
             registeredCount: registered.length,
@@ -707,10 +769,12 @@ export function createLiveExperienceExecutor(deps: {
         }
 
         case 'experience.bind_domains': {
-          const denied = await gateMutation(input, assignment, key);
+          const [denied, current] = await Promise.all([
+            gateMutation(input, assignment, key),
+            deps.repo.getAssignment(assignment.id),
+          ]);
           if (denied) return denied;
 
-          const current = await deps.repo.getAssignment(assignment.id);
           if (!current) {
             return fail(ExperienceErrorCode.VALIDATION, 'Assignment missing');
           }
@@ -802,7 +866,8 @@ export function createLiveExperienceExecutor(deps: {
             }
           }
 
-          await deps.repo.createDeploymentRun({
+          await Promise.all([
+            deps.repo.createDeploymentRun({
             assignmentId: current.id,
             tenantId: current.tenantId,
             productId: current.productId,
@@ -817,9 +882,8 @@ export function createLiveExperienceExecutor(deps: {
             finishedAt: new Date(),
             performedBy: actorId,
             correlationId: input.correlationId ?? null,
-          });
-
-          await recordEvidence(
+          }),
+            recordEvidence(
             current.id,
             current.tenantId,
             input,
@@ -827,7 +891,8 @@ export function createLiveExperienceExecutor(deps: {
             'SUCCEEDED',
             { boundCount: bound.length, domainBindingIds: bound },
             startedAt,
-          );
+          ),
+          ]);
           return ok({
             assignmentId: current.id,
             boundCount: bound.length,
@@ -836,10 +901,12 @@ export function createLiveExperienceExecutor(deps: {
         }
 
         case 'experience.provision_tls': {
-          const denied = await gateMutation(input, assignment, key);
+          const [denied, current] = await Promise.all([
+            gateMutation(input, assignment, key),
+            deps.repo.getAssignment(assignment.id),
+          ]);
           if (denied) return denied;
 
-          const current = await deps.repo.getAssignment(assignment.id);
           if (!current) {
             return fail(ExperienceErrorCode.VALIDATION, 'Assignment missing');
           }
@@ -848,52 +915,20 @@ export function createLiveExperienceExecutor(deps: {
           const verified = domains.filter(
             (d) => d.ownershipStatus === DomainOwnershipStatus.VERIFIED,
           );
-          const provisioned: string[] = [];
-
-          for (const domain of verified) {
-            if (domain.tlsStatus === TlsStatus.ACTIVE && domain.certificateRef) {
-              provisioned.push(domain.id);
-              continue;
-            }
-            const certificateRef = `vault:experience-tls/${domain.hostname}`;
-
-            let working = domain;
-            if (working.tlsStatus !== TlsStatus.PROVISIONING) {
-              working = await deps.repo.updateDomainBinding(
-                working.id,
-                { tlsStatus: TlsStatus.PROVISIONING },
-                working.version,
-                actorId,
-              );
-            }
-
-            await deps.repo.createCertificate({
-              domainBindingId: working.id,
-              tenantId: current.tenantId,
-              certificateRef,
-              issuer: 'experience-local-ca',
-              notBefore: new Date(),
-              notAfter: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
-              fingerprintSha256: null,
-              certificateStatus: 'ACTIVE',
-              metadata: { source: 'p7.9', noPem: true },
-            });
-
-            const activated = await deps.repo.updateDomainBinding(
-              working.id,
-              {
-                tlsStatus: TlsStatus.ACTIVE,
-                certificateRef,
-                routeStatus: RouteStatus.ACTIVE,
-                bindingStatus: DomainBindingStatus.ACTIVE,
-              },
-              working.version,
-              actorId,
+          const withoutCertificate = verified.filter(
+            (d) => d.tlsStatus !== TlsStatus.ACTIVE || !d.certificateRef,
+          );
+          if (withoutCertificate.length > 0) {
+            // No ACME/CA adapter is integrated: never record a certificate that does not exist.
+            return fail(
+              ExperienceErrorCode.PROVIDER_UNAVAILABLE,
+              `No certificate provider is integrated; cannot issue TLS for: ${withoutCertificate.map((d) => d.hostname).join(', ')}`,
             );
-            provisioned.push(activated.id);
           }
+          const provisioned = verified.map((d) => d.id);
 
-          await deps.repo.createDeploymentRun({
+          await Promise.all([
+            deps.repo.createDeploymentRun({
             assignmentId: current.id,
             tenantId: current.tenantId,
             productId: current.productId,
@@ -908,9 +943,8 @@ export function createLiveExperienceExecutor(deps: {
             finishedAt: new Date(),
             performedBy: actorId,
             correlationId: input.correlationId ?? null,
-          });
-
-          await recordEvidence(
+          }),
+            recordEvidence(
             current.id,
             current.tenantId,
             input,
@@ -918,7 +952,8 @@ export function createLiveExperienceExecutor(deps: {
             'SUCCEEDED',
             { provisionedCount: provisioned.length, domainBindingIds: provisioned },
             startedAt,
-          );
+          ),
+          ]);
           return ok({
             assignmentId: current.id,
             provisionedCount: provisioned.length,
@@ -927,10 +962,12 @@ export function createLiveExperienceExecutor(deps: {
         }
 
         case 'experience.verify_experience': {
-          const denied = await gateMutation(input, assignment, key);
+          const [denied, current] = await Promise.all([
+            gateMutation(input, assignment, key),
+            deps.repo.getAssignment(assignment.id),
+          ]);
           if (denied) return denied;
 
-          const current = await deps.repo.getAssignment(assignment.id);
           if (!current) {
             return fail(ExperienceErrorCode.VALIDATION, 'Assignment missing');
           }
@@ -941,9 +978,11 @@ export function createLiveExperienceExecutor(deps: {
           const clientsDesired = Array.isArray(current.desiredManifest.clients)
             ? (current.desiredManifest.clients as ManifestClient[])
             : [];
-          const bindings = await deps.repo.listApplicationBindings(current.id);
-          const clients = await deps.repo.listClientRegistrations(current.id);
-          const domains = await deps.repo.listDomainBindings(current.id);
+          const [bindings, clients, domains] = await Promise.all([
+            deps.repo.listApplicationBindings(current.id),
+            deps.repo.listClientRegistrations(current.id),
+            deps.repo.listDomainBindings(current.id),
+          ]);
 
           for (const app of appsDesired) {
             const binding = bindings.find((b) => b.applicationId === app.applicationId);
@@ -965,19 +1004,16 @@ export function createLiveExperienceExecutor(deps: {
             }
           }
 
-          const customDomains = domains.filter((d) => d.domainKind === DomainKind.CUSTOM);
-          if (customDomains.length > 0) {
-            for (const d of customDomains) {
-              if (
-                d.tlsStatus !== TlsStatus.ACTIVE ||
-                d.routeStatus !== RouteStatus.ACTIVE ||
-                d.bindingStatus !== DomainBindingStatus.ACTIVE
-              ) {
-                return fail(
-                  ExperienceErrorCode.DOMAIN_OWNERSHIP_UNVERIFIED,
-                  `Custom domain ${d.hostname} lacks ACTIVE tls/route/binding`,
-                );
-              }
+          for (const d of domains) {
+            if (
+              d.tlsStatus !== TlsStatus.ACTIVE ||
+              d.routeStatus !== RouteStatus.ACTIVE ||
+              d.bindingStatus !== DomainBindingStatus.ACTIVE
+            ) {
+              return fail(
+                ExperienceErrorCode.DOMAIN_OWNERSHIP_UNVERIFIED,
+                `Domain ${d.hostname} lacks ACTIVE tls/route/binding`,
+              );
             }
           }
 
@@ -994,7 +1030,8 @@ export function createLiveExperienceExecutor(deps: {
             actorId,
           );
 
-          await deps.repo.createDeploymentRun({
+          await Promise.all([
+            deps.repo.createDeploymentRun({
             assignmentId: current.id,
             tenantId: current.tenantId,
             productId: current.productId,
@@ -1012,9 +1049,8 @@ export function createLiveExperienceExecutor(deps: {
             finishedAt: new Date(),
             performedBy: actorId,
             correlationId: input.correlationId ?? null,
-          });
-
-          await recordEvidence(
+          }),
+            recordEvidence(
             current.id,
             current.tenantId,
             input,
@@ -1026,7 +1062,8 @@ export function createLiveExperienceExecutor(deps: {
               assignmentVersion: updated.version,
             },
             startedAt,
-          );
+          ),
+          ]);
           return ok({
             assignmentId: current.id,
             status: ExperienceAssignmentStatus.READY,
@@ -1035,10 +1072,12 @@ export function createLiveExperienceExecutor(deps: {
         }
 
         case 'experience.deactivate': {
-          const denied = await gateMutation(input, assignment, key);
+          const [denied, current] = await Promise.all([
+            gateMutation(input, assignment, key),
+            deps.repo.getAssignment(assignment.id),
+          ]);
           if (denied) return denied;
 
-          const current = await deps.repo.getAssignment(assignment.id);
           if (!current) {
             return fail(ExperienceErrorCode.VALIDATION, 'Assignment missing');
           }
@@ -1091,7 +1130,8 @@ export function createLiveExperienceExecutor(deps: {
             actorId,
           );
 
-          await deps.repo.createDeploymentRun({
+          await Promise.all([
+            deps.repo.createDeploymentRun({
             assignmentId: current.id,
             tenantId: current.tenantId,
             productId: current.productId,
@@ -1109,9 +1149,8 @@ export function createLiveExperienceExecutor(deps: {
             finishedAt: new Date(),
             performedBy: actorId,
             correlationId: input.correlationId ?? null,
-          });
-
-          await recordEvidence(
+          }),
+            recordEvidence(
             current.id,
             current.tenantId,
             input,
@@ -1122,7 +1161,8 @@ export function createLiveExperienceExecutor(deps: {
               assignmentVersion: updated.version,
             },
             startedAt,
-          );
+          ),
+          ]);
           return ok({
             assignmentId: current.id,
             status: ExperienceAssignmentStatus.DEACTIVATED,

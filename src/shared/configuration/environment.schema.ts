@@ -114,6 +114,7 @@ export const environmentSchema = z.object({
 
   // Database pool
   DB_POOL_MAX: z.coerce.number().int().positive().default(10),
+  DB_POOL_MIN: z.coerce.number().int().nonnegative().default(8),
   DB_POOL_IDLE_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
   DB_POOL_CONNECTION_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
   DB_STATEMENT_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
@@ -134,6 +135,16 @@ export const environmentSchema = z.object({
   VAULT_TOKEN: z.string().optional(),
   VAULT_KV_MOUNT: z.string().min(1).default('secret'),
   VAULT_NAMESPACE: z.string().optional(),
+  /** AppRole auth (production) — alternative to a static VAULT_TOKEN. */
+  VAULT_ROLE_ID: z.string().optional(),
+  VAULT_SECRET_ID: z.string().optional(),
+  VAULT_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
+  /**
+   * P7 secret backend (infrastructure secrets + Product Control credentials).
+   * Independent from SECRET_PROVIDER so tenant DB secrets can migrate separately.
+   * Production requires `vault` (or SECRET_PROVIDER=vault).
+   */
+  EDGE_P7_SECRET_PROVIDER: z.enum(['memory', 'vault']).optional(),
 
   // Idempotency
   IDEMPOTENCY_TTL_SECONDS: z.coerce.number().int().positive().default(86400),
@@ -328,6 +339,54 @@ export const environmentSchema = z.object({
   // bb_control = production BB /control/v1/provision (non-empty entitlements required).
   // lab_bb = lab-only path (forbidden in production — see superRefine below).
   // durable = P7 authorization accept (technical BB completion via bb_control or workflow).
+  // P7.4 durable workflow worker (previously read by the worker but stripped by this schema).
+  WORKFLOW_WORKER_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
+  WORKFLOW_WORKER_ID: z.string().min(1).optional(),
+  WORKFLOW_WORKER_INTERVAL_SECONDS: z.coerce.number().int().positive().default(5),
+  /** Workflow steps one instance runs at the same time (keep below DB_POOL_MAX). */
+  WORKFLOW_WORKER_CONCURRENCY: z.coerce.number().int().positive().max(32).default(6),
+  WORKFLOW_RECONCILE_INTERVAL_SECONDS: z.coerce.number().int().positive().default(30),
+  WORKFLOW_STEP_LEASE_MS: z.coerce.number().int().positive().optional(),
+  // P7.5 Product Control client (previously stripped → insecure-http flag and timeout ignored).
+  /** Lab only: allow http:// Product Control endpoints. Refused in production. */
+  EDGE_PCI_ALLOW_INSECURE_HTTP: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  EDGE_PCI_TIMEOUT_MS: z.coerce.number().int().positive().default(2000),
+  /** Non-production fallback credential store (JSON). Production uses Vault (EDGE_P7_SECRET_PROVIDER=vault). */
+  EDGE_PCI_CREDENTIALS_JSON: z.string().optional(),
+  // P7 tenant provisioning orchestrator worker.
+  EDGE_P7_TENANT_PROVISIONING_WORKER_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
+  EDGE_P7_TENANT_PROVISIONING_INTERVAL_SECONDS: z.coerce.number().int().positive().default(5),
+  /** Each Product Tenant gets one subdomain `<tenant>.<base domain>`, shared by its organizations. */
+  EDGE_TENANT_BASE_DOMAIN: z
+    .string()
+    .optional()
+    .transform((v) => v?.trim().toLowerCase() || undefined)
+    .refine((v) => !v || /^([a-z0-9-]+\.)+[a-z0-9-]+$/.test(v), 'must be a domain name'),
+  // Cloudflare for SaaS (custom domains). All three are required, otherwise the feature is
+  // reported as unavailable. The API token itself lives in Vault, only its reference is here.
+  EDGE_CLOUDFLARE_ZONE_ID: z
+    .string()
+    .optional()
+    .transform((v) => v?.trim() || undefined),
+  EDGE_CLOUDFLARE_CNAME_TARGET: z
+    .string()
+    .optional()
+    .transform((v) => v?.trim().toLowerCase() || undefined),
+  EDGE_CLOUDFLARE_TOKEN_REF: z
+    .string()
+    .optional()
+    .transform((v) => v?.trim() || undefined),
+  /** Custom domains allowed when the plan has no `max_custom_domains` quota (0 = none). */
+  EDGE_TENANT_CUSTOM_DOMAINS_DEFAULT: z.coerce.number().int().nonnegative().default(1),
   EDGE_P7_PROVISIONING_ADAPTER: z
     .enum(['unavailable', 'durable', 'bb_control', 'lab_bb'])
     .default('unavailable'),
@@ -336,6 +395,14 @@ export const environmentSchema = z.object({
   /** Comma-separated allowed issuers — required non-empty for verification (fail-closed) */
   EDGE_P7_AUTHORIZATION_ALLOWED_ISSUERS: z.string().optional(),
   EDGE_P5_AUTHORIZATION_STATUS_URL: z.string().url().optional(),
+  /**
+   * `http` = remote P5 status endpoint (S2S, default). `in_process` = P5 co-located in this
+   * control plane: status read from edge_p5_issued_provisioning_authorizations with the same
+   * fail-closed deadline.
+   */
+  EDGE_P5_AUTHORIZATION_STATUS_MODE: z.enum(['http', 'in_process']).default('http'),
+  /** Key id of the P5 Ed25519 signing key (private key in Vault, public key in EDGE_P7_AUTHORIZATION_PUBLIC_KEYS_JSON). */
+  EDGE_P5_AUTHORIZATION_SIGNING_KEY_ID: z.string().min(1).optional(),
   /** OQ-04 global deadline covering token acquisition + status call + response validation */
   EDGE_P5_AUTHORIZATION_STATUS_TIMEOUT_MS: z.coerce.number().int().positive().default(2000),
   /**
@@ -448,6 +515,17 @@ export const environmentSchema = z.object({
     .transform((v) => v === 'true')
     .default('false'),
 }).superRefine((data, ctx) => {
+  // The console authenticates administrators in its own realm, never in a tenant one.
+  if (
+    data.EDGE_KEYCLOAK_ADMIN_REALM === data.KEYCLOAK_ADMIN_REALM ||
+    data.EDGE_KEYCLOAK_ISSUER === data.KEYCLOAK_ISSUER
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'The Edge console needs a dedicated Keycloak realm, distinct from the tenant realm',
+      path: ['EDGE_KEYCLOAK_ADMIN_REALM'],
+    });
+  }
   if (data.NODE_ENV === 'production' && !data.DATABASE_URL) {
     ctx.addIssue({
       code: 'custom',
@@ -491,7 +569,7 @@ export const environmentSchema = z.object({
         path: ['VAULT_ADDR'],
       });
     }
-    if (!data.VAULT_TOKEN) {
+    if (!data.VAULT_TOKEN && !(data.VAULT_ROLE_ID && data.VAULT_SECRET_ID)) {
       ctx.addIssue({
         code: 'custom',
         message: 'VAULT_TOKEN is required when SECRET_PROVIDER=vault',
@@ -514,6 +592,13 @@ export const environmentSchema = z.object({
   }
 
   // RGOM-E7.1 / ADR-021 — lab_bb historically pushed entitlements:{} ; never in production.
+  if (data.NODE_ENV === 'production' && data.EDGE_PCI_ALLOW_INSECURE_HTTP) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'EDGE_PCI_ALLOW_INSECURE_HTTP is forbidden in production (TLS required for Product Control).',
+      path: ['EDGE_PCI_ALLOW_INSECURE_HTTP'],
+    });
+  }
   if (data.NODE_ENV === 'production' && data.EDGE_P7_PROVISIONING_ADAPTER === 'lab_bb') {
     ctx.addIssue({
       code: 'custom',

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { deferWrite } from '../../../../shared/database/deferred-writes.js';
 import type { Pool, PoolClient } from 'pg';
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
@@ -633,9 +634,13 @@ export class PgKeycloakRepository implements KeycloakRepositoryPort {
     }
   }
 
+  /** The realm created for this topology, or the shared realm it is bound to (`realm_ref`). */
   async getRealmByTopology(topologyId: string, client?: unknown): Promise<KeycloakRealmRecord | null> {
     const rows = await this.q(
-      `SELECT * FROM edge_p7_keycloak_realms WHERE topology_id = $1`,
+      `SELECT r.* FROM edge_p7_keycloak_realms r
+        WHERE r.topology_id = $1
+           OR r.id::text = (SELECT t.realm_ref::text FROM edge_p7_keycloak_topologies t WHERE t.id = $1)
+        ORDER BY (r.topology_id = $1) DESC LIMIT 1`,
       [topologyId],
       client,
     );
@@ -725,6 +730,7 @@ export class PgKeycloakRepository implements KeycloakRepositoryPort {
       tenantId: str(row.tenant_id),
       orgAlias: str(row.org_alias),
       orgName: str(row.org_name),
+      isPrimary: row.is_primary === true,
       externalOrganizationId: strOrNull(row.external_organization_id),
       technicalPurpose: str(row.technical_purpose),
       status: str(row.status),
@@ -744,8 +750,8 @@ export class PgKeycloakRepository implements KeycloakRepositoryPort {
       const rows = await this.q(
         `INSERT INTO edge_p7_keycloak_organizations (
            id, topology_id, realm_id, tenant_id, org_alias, org_name,
-           external_organization_id, technical_purpose, status, workflow_id, evidence
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+           external_organization_id, technical_purpose, status, workflow_id, evidence, is_primary
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
          RETURNING *`,
         [
           input.id,
@@ -759,6 +765,7 @@ export class PgKeycloakRepository implements KeycloakRepositoryPort {
           input.status,
           input.workflowId,
           JSON.stringify(input.evidence ?? {}),
+          input.isPrimary,
         ],
         client,
       );
@@ -772,12 +779,20 @@ export class PgKeycloakRepository implements KeycloakRepositoryPort {
     topologyId: string,
     client?: unknown,
   ): Promise<KeycloakOrganizationRecord | null> {
+    return (await this.listOrganizationsByTopology(topologyId, client))[0] ?? null;
+  }
+
+  async listOrganizationsByTopology(
+    topologyId: string,
+    client?: unknown,
+  ): Promise<KeycloakOrganizationRecord[]> {
     const rows = await this.q(
-      `SELECT * FROM edge_p7_keycloak_organizations WHERE topology_id = $1`,
+      `SELECT * FROM edge_p7_keycloak_organizations
+        WHERE topology_id = $1 ORDER BY is_primary DESC, created_at, org_alias`,
       [topologyId],
       client,
     );
-    return rows[0] ? this.mapOrg(rows[0]) : null;
+    return rows.map((row) => this.mapOrg(row));
   }
 
   async updateOrganization(
@@ -914,20 +929,19 @@ export class PgKeycloakRepository implements KeycloakRepositoryPort {
   ): Promise<KeycloakClientRecord> {
     const rows = await this.q(
       `UPDATE edge_p7_keycloak_clients SET
-         status = COALESCE($4, status),
-         client_uuid = COALESCE($5, client_uuid),
-         secret_credential_ref = COALESCE($6, secret_credential_ref),
-         secret_rotated_at = COALESCE($7, secret_rotated_at),
-         compliance_status = COALESCE($8, compliance_status),
-         workflow_id = COALESCE($9, workflow_id),
-         evidence = COALESCE($10, evidence),
+         status = COALESCE($3, status),
+         client_uuid = COALESCE($4, client_uuid),
+         secret_credential_ref = COALESCE($5, secret_credential_ref),
+         secret_rotated_at = COALESCE($6, secret_rotated_at),
+         compliance_status = COALESCE($7, compliance_status),
+         workflow_id = COALESCE($8, workflow_id),
+         evidence = COALESCE($9, evidence),
          version = version + 1,
          updated_at = NOW()
-       WHERE id = $1 AND version = $3
+       WHERE id = $1 AND version = $2
        RETURNING *`,
       [
         id,
-        expectedVersion,
         expectedVersion,
         patch.status ?? null,
         patch.clientUuid ?? null,
@@ -1049,24 +1063,24 @@ export class PgKeycloakRepository implements KeycloakRepositoryPort {
   ): Promise<KeycloakOidcConfigurationRecord> {
     const rows = await this.q(
       `UPDATE edge_p7_keycloak_oidc_configurations SET
-         status = COALESCE($3, status),
-         discovery_document = COALESCE($4, discovery_document),
-         discovery_validated = COALESCE($5, discovery_validated),
-         jwks_validated = COALESCE($6, jwks_validated),
-         validated_at = COALESCE($7, validated_at),
-         authorization_endpoint = COALESCE($8, authorization_endpoint),
-         token_endpoint = COALESCE($9, token_endpoint),
-         jwks_uri = COALESCE($10, jwks_uri),
-         userinfo_endpoint = COALESCE($11, userinfo_endpoint),
-         end_session_endpoint = COALESCE($12, end_session_endpoint),
-         supported_scopes = COALESCE($13, supported_scopes),
-         supported_response_types = COALESCE($14, supported_response_types),
-         supported_signing_algs = COALESCE($15, supported_signing_algs),
+         status = COALESCE($2, status),
+         discovery_document = COALESCE($3, discovery_document),
+         discovery_validated = COALESCE($4, discovery_validated),
+         jwks_validated = COALESCE($5, jwks_validated),
+         validated_at = COALESCE($6, validated_at),
+         authorization_endpoint = COALESCE($7, authorization_endpoint),
+         token_endpoint = COALESCE($8, token_endpoint),
+         jwks_uri = COALESCE($9, jwks_uri),
+         userinfo_endpoint = COALESCE($10, userinfo_endpoint),
+         end_session_endpoint = COALESCE($11, end_session_endpoint),
+         supported_scopes = COALESCE($12, supported_scopes),
+         supported_response_types = COALESCE($13, supported_response_types),
+         supported_signing_algs = COALESCE($14, supported_signing_algs),
          updated_at = NOW()
-       WHERE id = $1`,
+       WHERE id = $1
+       RETURNING *`,
       [
         id,
-        '',
         patch.status ?? null,
         patch.discoveryDocument ? JSON.stringify(patch.discoveryDocument) : null,
         patch.discoveryValidated ?? null,
@@ -1303,7 +1317,7 @@ export class PgKeycloakRepository implements KeycloakRepositoryPort {
     },
     client?: unknown,
   ): Promise<void> {
-    await this.q(
+    const write = this.q(
       `INSERT INTO edge_p7_keycloak_provisioning_history (
          resource_type, resource_id, topology_id, workflow_id, from_status, to_status,
          action, reason, actor_id, details
@@ -1322,6 +1336,7 @@ export class PgKeycloakRepository implements KeycloakRepositoryPort {
       ],
       client,
     );
+    if (!deferWrite(client, write)) await write;
   }
 
   async listHistory(

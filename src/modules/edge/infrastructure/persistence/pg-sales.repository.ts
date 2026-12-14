@@ -524,10 +524,10 @@ export class PgSalesRepository implements SalesRepositoryPort {
          AND ($5::uuid IS NULL OR id <> $5)
          AND ($7::uuid IS NULL OR vertical_id = $7)
          AND (
-           ($1 <> '' AND name_normalized = $1)
-           OR ($2 IS NOT NULL AND legal_identifier = $2 AND ($3 IS NULL OR country = $3 OR country IS NULL))
-           OR ($4 IS NOT NULL AND email_domain_normalized = $4)
-           OR ($6 IS NOT NULL AND phone_normalized = $6)
+           ($1::text <> '' AND name_normalized = $1::text)
+           OR ($2::text IS NOT NULL AND legal_identifier = $2::text AND ($3::text IS NULL OR country = $3::text OR country IS NULL))
+           OR ($4::text IS NOT NULL AND email_domain_normalized = $4::text)
+           OR ($6::text IS NOT NULL AND phone_normalized = $6::text)
          )
        LIMIT 25`,
       [

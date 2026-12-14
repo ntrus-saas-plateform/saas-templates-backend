@@ -8,7 +8,7 @@
  *
  * Usage: pnpm keycloak:import
  * Env: KEYCLOAK_URL (default http://localhost:8181), KEYCLOAK_ADMIN, KEYCLOAK_ADMIN_PASSWORD
- * Prerequisite: control-plane seeded (`pnpm seed:dev`) so org rows exist to update.
+ * Prerequisite: target control-plane organizations must already exist.
  */
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -906,7 +906,7 @@ async function writeControlPlaneKeycloakOrgIds(
         console.log(`  control-plane ${slug}.keycloak_organization_id = ${kcId}`);
       } else {
         console.warn(
-          `  control-plane org ${slug} not found — run pnpm seed:dev before keycloak:import`,
+          `  control-plane org ${slug} not found — create or select the organization before keycloak:import`,
         );
       }
     }

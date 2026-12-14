@@ -21,9 +21,7 @@ export class PgWorkflowPlacementAdapter implements WorkflowPlacementPort {
     private readonly placement: PlacementRepositoryPort,
   ) {}
 
-  async getWorkflowReadyPlacement(
-    decisionId: string,
-  ): Promise<WorkflowReadyPlacementView | null> {
+  async getWorkflowReadyPlacement(decisionId: string): Promise<WorkflowReadyPlacementView | null> {
     const decision = await this.placement.getDecision(decisionId);
     if (!decision) return null;
     if (decision.decisionStatus !== PlacementDecisionStatus.PLACED) return null;
@@ -88,16 +86,10 @@ export class PgWorkflowPlacementAdapter implements WorkflowPlacementPort {
       }
       return { ok: false, reason: 'REGISTRY_REFS_INCOMPLETE' };
     }
-    if (
-      params.expectedVersion != null &&
-      params.expectedVersion !== view.decisionVersion
-    ) {
+    if (params.expectedVersion != null && params.expectedVersion !== view.decisionVersion) {
       return { ok: false, reason: 'VERSION_MISMATCH' };
     }
-    if (
-      params.expectedCorrelationId &&
-      params.expectedCorrelationId !== view.correlationId
-    ) {
+    if (params.expectedCorrelationId && params.expectedCorrelationId !== view.correlationId) {
       return { ok: false, reason: 'CORRELATION_MISMATCH' };
     }
     return { ok: true, view };

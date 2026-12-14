@@ -1,4 +1,5 @@
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
+import type { WorkflowInstanceRecord } from '../../domain/workflow/workflow.types.js';
 import type { ControlPlaneOutboxTransactionService } from '../../../../shared/messaging/control-plane-outbox-transaction.service.js';
 import type { AuditEventRepositoryPort } from '../../domain/ports/audit-event-repository.port.js';
 import { EDGE_P7_OUTBOX_TENANT } from '../../domain/provisioning/provisioning.events.js';
@@ -771,7 +772,11 @@ export class AssignTenantConfigurationUseCase {
       ]);
     }
 
-    const ready = await this.auth.getWorkflowReadyRequest(input.provisioningRequestId);
+    const [ready, bundle, bv] = await Promise.all([
+      this.auth.getWorkflowReadyRequest(input.provisioningRequestId),
+      this.repo.getBundle(input.bundleId),
+      this.repo.getBundleVersion(input.bundleId, input.bundleVersion),
+    ]);
     if (!ready) {
       throw new DomainError(
         ErrorCode.FORBIDDEN,
@@ -792,13 +797,11 @@ export class AssignTenantConfigurationUseCase {
       );
     }
 
-    const bundle = await this.repo.getBundle(input.bundleId);
     if (!bundle || bundle.bundleStatus !== ConfigurationBundleStatus.PUBLISHED) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Bundle must be PUBLISHED', [
         { code: ConfigurationErrorCode.BUNDLE_NOT_PUBLISHED },
       ]);
     }
-    const bv = await this.repo.getBundleVersion(input.bundleId, input.bundleVersion);
     if (!bv || bv.status !== VersionRecordStatus.PUBLISHED) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Bundle version must be PUBLISHED', [
         { code: ConfigurationErrorCode.BUNDLE_NOT_PUBLISHED },
@@ -906,11 +909,15 @@ type WorkflowCreateStart = {
     inputSnapshot?: Record<string, unknown>;
     provisioningRequestId?: string | null;
     businessReference?: string | null;
-  }): Promise<{ id: string; state: string }>;
+  }): Promise<WorkflowInstanceRecord>;
 };
 
 type WorkflowStart = {
-  execute(input: { actorId: string; workflowId: string }): Promise<{ id: string; state: string }>;
+  execute(input: {
+    actorId: string;
+    workflowId: string;
+    instance?: WorkflowInstanceRecord;
+  }): Promise<{ id: string; state: string }>;
 };
 
 export class RequestConfigurationDeploymentUseCase {
@@ -931,12 +938,20 @@ export class RequestConfigurationDeploymentUseCase {
     assignmentId: string;
     provisioningRequestId?: string | null;
   }) {
-    const wfExisting = await this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey);
+    const [wfExisting, assignment, definition] = await Promise.all([
+      this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey),
+      this.repo.getAssignment(input.assignmentId),
+      ensureConfigurationDefinition(
+      this.wfRepo,
+      this.outbox,
+      this.audit,
+      input.actorId,
+      'deploy',
+    ),
+    ]);
     if (wfExisting) {
-      return { workflow: wfExisting, assignment: await this.repo.getAssignment(input.assignmentId) };
+      return { workflow: wfExisting, assignment: assignment };
     }
-
-    const assignment = await this.repo.getAssignment(input.assignmentId);
     if (!assignment) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Configuration assignment not found');
     }
@@ -962,14 +977,6 @@ export class RequestConfigurationDeploymentUseCase {
         [{ code: ConfigurationErrorCode.AUTHORIZATION_FAILED }],
       );
     }
-
-    const definition = await ensureConfigurationDefinition(
-      this.wfRepo,
-      this.outbox,
-      this.audit,
-      input.actorId,
-      'deploy',
-    );
 
     const instance = await this.createInstance.execute({
       actorId: input.actorId,
@@ -1019,14 +1026,11 @@ export class RequestConfigurationDeploymentUseCase {
       );
     });
 
-    const started = await this.startWorkflow.execute({
-      actorId: input.actorId,
-      workflowId: instance.id,
-    });
-    return {
-      workflow: started,
-      assignment: await this.repo.getAssignment(assignment.id),
-    };
+    const [started, current] = await Promise.all([
+      this.startWorkflow.execute({ actorId: input.actorId, workflowId: instance.id, instance }),
+      this.repo.getAssignment(assignment.id),
+    ]);
+    return { workflow: started, assignment: current };
   }
 }
 
@@ -1048,12 +1052,20 @@ export class RequestConfigurationRollbackUseCase {
     assignmentId: string;
     reason?: string | null;
   }) {
-    const wfExisting = await this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey);
+    const [wfExisting, assignment, definition] = await Promise.all([
+      this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey),
+      this.repo.getAssignment(input.assignmentId),
+      ensureConfigurationDefinition(
+      this.wfRepo,
+      this.outbox,
+      this.audit,
+      input.actorId,
+      'rollback',
+    ),
+    ]);
     if (wfExisting) {
-      return { workflow: wfExisting, assignment: await this.repo.getAssignment(input.assignmentId) };
+      return { workflow: wfExisting, assignment: assignment };
     }
-
-    const assignment = await this.repo.getAssignment(input.assignmentId);
     if (!assignment) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Configuration assignment not found');
     }
@@ -1078,14 +1090,6 @@ export class RequestConfigurationRollbackUseCase {
         [{ code: ConfigurationErrorCode.ENTITLEMENT_REVOKED }],
       );
     }
-
-    const definition = await ensureConfigurationDefinition(
-      this.wfRepo,
-      this.outbox,
-      this.audit,
-      input.actorId,
-      'rollback',
-    );
 
     const instance = await this.createInstance.execute({
       actorId: input.actorId,
@@ -1146,14 +1150,11 @@ export class RequestConfigurationRollbackUseCase {
       );
     });
 
-    const started = await this.startWorkflow.execute({
-      actorId: input.actorId,
-      workflowId: instance.id,
-    });
-    return {
-      workflow: started,
-      assignment: await this.repo.getAssignment(assignment.id),
-    };
+    const [started, current] = await Promise.all([
+      this.startWorkflow.execute({ actorId: input.actorId, workflowId: instance.id, instance }),
+      this.repo.getAssignment(assignment.id),
+    ]);
+    return { workflow: started, assignment: current };
   }
 }
 
@@ -1174,12 +1175,20 @@ export class RequestConfigurationReconcileUseCase {
     idempotencyKey: string;
     assignmentId: string;
   }) {
-    const wfExisting = await this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey);
+    const [wfExisting, assignment, definition] = await Promise.all([
+      this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey),
+      this.repo.getAssignment(input.assignmentId),
+      ensureConfigurationDefinition(
+      this.wfRepo,
+      this.outbox,
+      this.audit,
+      input.actorId,
+      'reconcile',
+    ),
+    ]);
     if (wfExisting) {
-      return { workflow: wfExisting, assignment: await this.repo.getAssignment(input.assignmentId) };
+      return { workflow: wfExisting, assignment: assignment };
     }
-
-    const assignment = await this.repo.getAssignment(input.assignmentId);
     if (!assignment) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Configuration assignment not found');
     }
@@ -1202,14 +1211,6 @@ export class RequestConfigurationReconcileUseCase {
         [{ code: ConfigurationErrorCode.AUTHORIZATION_FAILED }],
       );
     }
-
-    const definition = await ensureConfigurationDefinition(
-      this.wfRepo,
-      this.outbox,
-      this.audit,
-      input.actorId,
-      'reconcile',
-    );
 
     const instance = await this.createInstance.execute({
       actorId: input.actorId,
@@ -1247,13 +1248,10 @@ export class RequestConfigurationReconcileUseCase {
       );
     });
 
-    const started = await this.startWorkflow.execute({
-      actorId: input.actorId,
-      workflowId: instance.id,
-    });
-    return {
-      workflow: started,
-      assignment: await this.repo.getAssignment(assignment.id),
-    };
+    const [started, current] = await Promise.all([
+      this.startWorkflow.execute({ actorId: input.actorId, workflowId: instance.id, instance }),
+      this.repo.getAssignment(assignment.id),
+    ]);
+    return { workflow: started, assignment: current };
   }
 }

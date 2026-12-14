@@ -61,15 +61,7 @@ BUSINESS_PROFILE_API_URL=http://localhost:3000/api
 
 ## Seed
 
-1. Apply migration `159_edge_business_profile_architecture.sql`
-2. Ensure profiles exist in `edge_business_profile_templates`
-3. Run:
-
-```bash
-pnpm seed:profile-architecture
-```
-
-Data file: `scripts/data/profile-architecture-assessment.json` (47 codes from adge-site `PROFILE_ARCHITECTURE_SEEDS`).
+Architecture assessment data is no longer populated by demo seeds; manage published profiles through the console API.
 
 ## Global industry classification
 

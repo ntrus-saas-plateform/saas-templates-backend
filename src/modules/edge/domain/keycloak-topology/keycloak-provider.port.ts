@@ -21,6 +21,8 @@ export type KeycloakAdminConnection = {
   maxRetries?: number;
 };
 
+export type KeycloakClientHosts = { redirectUris: string[]; webOrigins: string[] };
+
 /** Topology descriptor consumed by adapters (no secrets). */
 export type KeycloakTopologyTarget = {
   topologyId: string;
@@ -38,6 +40,8 @@ export type KeycloakTopologyTarget = {
     redirectUris: string[];
     webOrigins: string[];
     scopes: string[];
+    /** Resource server accepted as token audience (the product's Business Backend). */
+    audience?: string | null;
   }>;
   expectedFingerprint: string;
 };
@@ -98,7 +102,14 @@ export interface KeycloakProviderPort {
     realmName: string,
     alias: string,
     name: string,
+    /** Owner tenant: stamped on the organization, and checked before any reuse. */
+    tenantId: string,
   ): Promise<KeycloakOrganizationObservation>;
+  /**
+   * Declares the admin-only user attributes `tenant_id` and `organization_id` in the realm
+   * user profile (idempotent). A user must never be able to edit the tenant they belong to.
+   */
+  ensureTenantUserProfile(connection: KeycloakAdminConnection, realmName: string): Promise<void>;
 
   /** Technical clients (OIDC). Secret returned ONCE, never persisted plaintext. */
   clientExists(
@@ -111,6 +122,17 @@ export interface KeycloakProviderPort {
     realmName: string,
     spec: NonNullable<KeycloakTopologyTarget['clientSpecs']>[number],
   ): Promise<{ externalId: string; clientSecret?: string; observation: KeycloakClientObservation }>;
+
+  /**
+   * Changes the hosts a client accepts (redirect URIs, post-logout URIs, web origins), from
+   * what Keycloak really holds. Returns what is now applied.
+   */
+  updateClientHosts(
+    connection: KeycloakAdminConnection,
+    realmName: string,
+    clientId: string,
+    change: (current: KeycloakClientHosts) => KeycloakClientHosts,
+  ): Promise<KeycloakClientHosts>;
 
   /**
    * OIDC discovery document of a realm (public, unauthenticated).

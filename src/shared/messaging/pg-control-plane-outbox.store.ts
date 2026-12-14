@@ -1,4 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
+import { deferWrite } from '../database/deferred-writes.js';
 import type { Pool, PoolClient } from 'pg';
 import { randomUUID } from 'node:crypto';
 import { TenantDatabaseManager } from '../database/tenant-database.manager.js';
@@ -55,7 +56,8 @@ export class PgControlPlaneOutboxStore implements ControlPlaneOutboxStorePort {
     ];
 
     if (client) {
-      await (client as PoolClient).query(query, params);
+      const write = (client as PoolClient).query(query, params);
+      if (!deferWrite(client, write)) await write;
     } else {
       await this.pool.query(query, params);
     }

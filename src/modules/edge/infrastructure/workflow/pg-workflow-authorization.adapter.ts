@@ -22,9 +22,7 @@ export class PgWorkflowAuthorizationAdapter implements WorkflowAuthorizationPort
     private readonly provisioning: ProvisioningRepositoryPort,
   ) {}
 
-  async getWorkflowReadyRequest(
-    requestId: string,
-  ): Promise<WorkflowReadyAuthorizationView | null> {
+  async getWorkflowReadyRequest(requestId: string): Promise<WorkflowReadyAuthorizationView | null> {
     const request = await this.provisioning.getRequestById(requestId);
     if (!request) return null;
     if (request.requestStatus !== ProvisioningRequestStatus.ACCEPTED) return null;
@@ -76,7 +74,12 @@ export class PgWorkflowAuthorizationAdapter implements WorkflowAuthorizationPort
     authorizationVersion: number;
     provisioningRequestId?: string | null;
   }): Promise<WorkflowReadyAuthorizationView | null> {
-    const auth = await this.provisioning.getAuthorizationById(params.authorizationRowId);
+    const [auth, request] = await Promise.all([
+      this.provisioning.getAuthorizationById(params.authorizationRowId),
+      params.provisioningRequestId
+        ? this.provisioning.getRequestById(params.provisioningRequestId)
+        : null,
+    ]);
     if (!auth) return null;
     if (auth.authorizationVersion !== params.authorizationVersion) return null;
     if (auth.decision !== ProvisioningDecision.ALLOW) return null;
@@ -89,7 +92,6 @@ export class PgWorkflowAuthorizationAdapter implements WorkflowAuthorizationPort
     let requestNumber = '';
     let correlationId = auth.correlationId;
     if (params.provisioningRequestId) {
-      const request = await this.provisioning.getRequestById(params.provisioningRequestId);
       if (!request || request.requestStatus !== ProvisioningRequestStatus.ACCEPTED) {
         return null;
       }

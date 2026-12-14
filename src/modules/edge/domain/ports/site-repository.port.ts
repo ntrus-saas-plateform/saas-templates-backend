@@ -319,24 +319,6 @@ export type SitePublicBundle = {
   partners: SitePartner[];
 };
 
-export type SiteSeedBundle = {
-  settings?: Array<Partial<SiteSettings> & { code?: string }>;
-  navItems?: Array<Partial<SiteNavItem> & { itemKey: string; placement: string; href: string }>;
-  pages?: Array<Partial<SitePage> & { pageKey: string }>;
-  products?: Array<Partial<SiteProduct> & { slug: string; name: string }>;
-  industries?: Array<Partial<SiteIndustry> & { slug: string; name: string }>;
-  segments?: Array<Partial<SiteSegment> & { slug: string; name: string; industrySlug: string }>;
-  solutions?: Array<Partial<SiteSolution> & { slug: string; name: string }>;
-  capabilities?: Array<Partial<SiteCapability> & { slug: string }>;
-  resourceCategories?: Array<Partial<SiteResourceCategory> & { slug: string }>;
-  resources?: Array<Partial<SiteResource> & { slug: string; categorySlug: string }>;
-  planPresentations?: Array<
-    Partial<SitePlanPresentation> & { code: string; productSlug: string; planCode: string }
-  >;
-  pricingCopy?: Array<Partial<SitePricingCopy> & { productSlug: string }>;
-  media?: Array<Partial<SiteMedia> & { code: string; url: string }>;
-};
-
 export interface SiteRepositoryPort {
   getSettings(code?: string): Promise<SiteSettings | null>;
   upsertSettings(
@@ -510,6 +492,5 @@ export interface SiteRepositoryPort {
   ): Promise<SitePartner>;
   deletePartner(id: string): Promise<void>;
 
-  replaceSeedBundle(bundle: SiteSeedBundle): Promise<SitePublicBundle>;
   getPublicBundle(publishedOnly: boolean): Promise<SitePublicBundle>;
 }

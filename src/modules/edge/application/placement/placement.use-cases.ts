@@ -101,10 +101,17 @@ export class CreatePlacementRequestUseCase {
     metadata?: Record<string, unknown>;
   }) {
     const idempotencyKey = requireIdempotencyKey(input.idempotencyKey);
-    const existing = await this.repo.getRequestByIdempotencyKey(idempotencyKey);
+    const [existing, auth, product, version, contract, profile, platform] = await Promise.all([
+      this.repo.getRequestByIdempotencyKey(idempotencyKey),
+      this.authView.getPlacementReadyRequest(input.provisioningRequestId),
+      this.registry.getProductRegistry(input.productRegistryId),
+      this.registry.getTechnicalVersion(input.technicalVersionId),
+      this.registry.getContract(input.contractId),
+      this.registry.getProfile(input.deploymentProfileId),
+      input.platformId ? this.registry.getPlatform(input.platformId) : null,
+    ]);
     if (existing) return existing;
 
-    const auth = await this.authView.getPlacementReadyRequest(input.provisioningRequestId);
     if (!auth) {
       throw new DomainError(
         ErrorCode.FORBIDDEN,
@@ -113,24 +120,19 @@ export class CreatePlacementRequestUseCase {
       );
     }
 
-    const product = await this.registry.getProductRegistry(input.productRegistryId);
     if (!product) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'productRegistryId not found');
     }
-    const version = await this.registry.getTechnicalVersion(input.technicalVersionId);
     if (!version || version.productRegistryId !== product.id) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'technicalVersionId invalid for product');
     }
-    const contract = await this.registry.getContract(input.contractId);
     if (!contract) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'contractId not found');
     }
-    const profile = await this.registry.getProfile(input.deploymentProfileId);
     if (!profile) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'deploymentProfileId not found');
     }
     if (input.platformId) {
-      const platform = await this.registry.getPlatform(input.platformId);
       if (!platform) {
         throw new DomainError(ErrorCode.VALIDATION_ERROR, 'platformId not found');
       }
@@ -252,34 +254,38 @@ export class EvaluatePlacementUseCase {
     const idempotencyKey = input.idempotencyKey?.trim()
       ? input.idempotencyKey.trim()
       : `eval:${request.id}:${request.version}`;
-    const existingDecision = await this.repo.getDecisionByIdempotencyKey(idempotencyKey);
-    if (existingDecision) return { decision: existingDecision, candidates: await this.repo.listCandidates(existingDecision.id) };
-
-    const product = await this.registry.getProductRegistry(request.productRegistryId);
-    const version = await this.registry.getTechnicalVersion(request.technicalVersionId);
-    const profile = await this.registry.getProfile(request.deploymentProfileId);
-    const contract = await this.registry.getContract(request.contractId);
+    const [existingDecision, product, version, profile, contract, platforms, capacity, policy] =
+      await Promise.all([
+        this.repo.getDecisionByIdempotencyKey(idempotencyKey),
+        this.registry.getProductRegistry(request.productRegistryId),
+        this.registry.getTechnicalVersion(request.technicalVersionId),
+        this.registry.getProfile(request.deploymentProfileId),
+        this.registry.getContract(request.contractId),
+        request.platformId
+          ? this.registry.getPlatform(request.platformId).then((p) => [p].filter(Boolean))
+          : this.registry.listPlatforms({ limit: 100, offset: 0 }).then((page) => page.items),
+        this.repo.listInventory({ limit: 500, offset: 0, status: 'ACTIVE' }),
+        this.repo.getActivePolicy(input.policyCode),
+      ]);
+    if (existingDecision) {
+      return {
+        decision: existingDecision,
+        candidates: await this.repo.listCandidates(existingDecision.id),
+      };
+    }
     if (!product || !version || !profile || !contract) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Registry references missing for placement');
     }
 
-    const platforms = request.platformId
-      ? [await this.registry.getPlatform(request.platformId)].filter(Boolean)
-      : (await this.registry.listPlatforms({ limit: 100, offset: 0 })).items;
-    const environments: Awaited<ReturnType<RegistryRepositoryPort['listEnvironments']>>['items'] = [];
-    for (const p of platforms) {
-      if (!p) continue;
-      const envs = await this.registry.listEnvironments({
-        platformId: p.id,
-        limit: 100,
-        offset: 0,
-      });
-      environments.push(...envs.items);
-    }
+    const environments = (
+      await Promise.all(
+        platforms.map((p) =>
+          p ? this.registry.listEnvironments({ platformId: p.id, limit: 100, offset: 0 }) : null,
+        ),
+      )
+    ).flatMap((page) => page?.items ?? []);
     const profiles = [profile];
     const contracts = [contract];
-    const capacity = await this.repo.listInventory({ limit: 500, offset: 0, status: 'ACTIVE' });
-    const policy = await this.repo.getActivePolicy(input.policyCode);
 
     const now = new Date();
     const engineResult = evaluatePlacement({
@@ -388,17 +394,27 @@ export class EvaluatePlacementUseCase {
         client,
       );
 
-      if (reservationId) {
-        // Link reservation → decision (best-effort via decision already holding id)
-        await this.repo.updateDecision(
-          decision.id,
-          { capacityReservationId: reservationId },
-          decision.version,
-          client,
-        );
-      }
+      const nextStatus =
+        engineResult.decisionStatus === PlacementDecisionStatus.PLACED
+          ? PlacementRequestStatus.PLACED
+          : engineResult.decisionStatus === PlacementDecisionStatus.REQUIRES_REVIEW
+            ? PlacementRequestStatus.REQUIRES_REVIEW
+            : engineResult.decisionStatus === PlacementDecisionStatus.NO_CAPACITY
+              ? PlacementRequestStatus.NO_CAPACITY
+              : PlacementRequestStatus.NO_COMPATIBLE_TARGET;
 
-      const candidates = await this.repo.saveCandidates(
+      // Everything below only depends on the decision id: one round trip.
+      const [linked, candidates] = await Promise.all([
+        // Link reservation → decision (best-effort via decision already holding id)
+        reservationId
+          ? this.repo.updateDecision(
+              decision.id,
+              { capacityReservationId: reservationId },
+              decision.version,
+              client,
+            )
+          : null,
+        this.repo.saveCandidates(
         engineResult.candidates.map((c, idx) => ({
           decisionId: decision.id,
           placementRequestId: request.id,
@@ -416,18 +432,8 @@ export class EvaluatePlacementUseCase {
           exclusionReason: c.exclusionReason,
         })),
         client,
-      );
-
-      const nextStatus =
-        engineResult.decisionStatus === PlacementDecisionStatus.PLACED
-          ? PlacementRequestStatus.PLACED
-          : engineResult.decisionStatus === PlacementDecisionStatus.REQUIRES_REVIEW
-            ? PlacementRequestStatus.REQUIRES_REVIEW
-            : engineResult.decisionStatus === PlacementDecisionStatus.NO_CAPACITY
-              ? PlacementRequestStatus.NO_CAPACITY
-              : PlacementRequestStatus.NO_COMPATIBLE_TARGET;
-
-      await this.repo.updateRequest(
+      ),
+        this.repo.updateRequest(
         request.id,
         {
           requestStatus: nextStatus,
@@ -436,9 +442,8 @@ export class EvaluatePlacementUseCase {
         },
         requestVersion,
         client,
-      );
-
-      await this.repo.appendHistory(
+      ),
+        this.repo.appendHistory(
         {
           resourceType: PlacementHistoryResourceType.PLACEMENT_DECISION,
           resourceId: decision.id,
@@ -450,12 +455,12 @@ export class EvaluatePlacementUseCase {
           details: {
             placementRequestId: request.id,
             reservationId,
-            candidateCount: candidates.length,
+            candidateCount: engineResult.candidates.length,
           },
         },
         client,
-      );
-      await enqueue(
+      ),
+        enqueue(
         createPlacementDecisionEvaluatedEvent({
           actorId: input.actorId,
           correlationId: request.correlationId,
@@ -463,8 +468,8 @@ export class EvaluatePlacementUseCase {
           placementRequestId: request.id,
           decisionStatus: decision.decisionStatus,
         }),
-      );
-      await requireAudit(
+      ),
+        requireAudit(
         this.audit,
         {
           eventType: 'placement.decision.evaluated',
@@ -478,10 +483,9 @@ export class EvaluatePlacementUseCase {
           },
         },
         client,
-      );
-
-      const finalDecision = await this.repo.getDecision(decision.id);
-      return { decision: finalDecision ?? decision, candidates };
+      ),
+      ]);
+      return { decision: linked ?? decision, candidates };
     });
   }
 }
@@ -498,7 +502,15 @@ export class ConfirmPlacementUseCase {
   ) {}
 
   async execute(input: { actorId: string; placementRequestId: string; decisionId?: string }) {
-    const request = await this.repo.getRequest(input.placementRequestId);
+    const [request, decisions] = await Promise.all([
+      this.repo.getRequest(input.placementRequestId),
+      this.repo.listDecisions({
+        placementRequestId: input.placementRequestId,
+        status: PlacementDecisionStatus.PLACED,
+        limit: 10,
+        offset: 0,
+      }),
+    ]);
     if (!request) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Placement request not found');
     }
@@ -509,12 +521,6 @@ export class ConfirmPlacementUseCase {
       );
     }
 
-    const decisions = await this.repo.listDecisions({
-      placementRequestId: request.id,
-      status: PlacementDecisionStatus.PLACED,
-      limit: 10,
-      offset: 0,
-    });
     const decision =
       (input.decisionId
         ? decisions.items.find((d) => d.id === input.decisionId)

@@ -3,6 +3,7 @@ import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-er
 import type { IntegrationEvent } from '../../../../core/domain/events/integration-event.js';
 import type { ControlPlaneOutboxTransactionService } from '../../../../shared/messaging/control-plane-outbox-transaction.service.js';
 import type { AuditEventRepositoryPort } from '../../domain/ports/audit-event-repository.port.js';
+import { deferWrite } from '../../../../shared/database/deferred-writes.js';
 import { EDGE_P7_OUTBOX_TENANT } from '../../domain/provisioning/provisioning.events.js';
 import { compensationOrder, orderSteps } from '../../domain/workflow/saga-coordinator.js';
 import { classifyRetryability, scheduleRetryAt } from '../../domain/workflow/retry-policy.js';
@@ -14,9 +15,13 @@ import {
   assertInstanceTransition,
   assertStepTransition,
   assertTaskTransition,
+  isTerminalInstanceState,
 } from '../../domain/workflow/workflow-lifecycle.js';
 import type { WorkflowPlacementPort } from '../../domain/workflow/workflow-placement.port.js';
-import type { WorkflowRepositoryPort } from '../../domain/workflow/workflow-repository.port.js';
+import type {
+  ClaimStepResult,
+  WorkflowRepositoryPort,
+} from '../../domain/workflow/workflow-repository.port.js';
 import {
   createWorkflowApprovedEvent,
   createWorkflowCancelledEvent,
@@ -48,6 +53,7 @@ import {
   type WorkflowInstanceRecord,
   type WorkflowStepRecord,
 } from '../../domain/workflow/workflow.types.js';
+import { workSignal } from './work-signal.js';
 import { PRODUCT_CONTROL_FOUNDATION_HANDLER_KEYS } from '../../domain/product-control/product-control.types.js';
 
 /** Handlers that may run without a P7.1 provisioning authorization bind. */
@@ -69,8 +75,7 @@ export function definitionRequiresProvisioningAuthorization(
     if (key && !NON_MUTATIVE_HANDLER_ALLOWLIST.has(key)) {
       return true;
     }
-    const comp =
-      typeof step.compensationHandlerKey === 'string' ? step.compensationHandlerKey : '';
+    const comp = typeof step.compensationHandlerKey === 'string' ? step.compensationHandlerKey : '';
     if (comp && !NON_MUTATIVE_HANDLER_ALLOWLIST.has(comp)) {
       return true;
     }
@@ -397,14 +402,22 @@ export class CreateWorkflowInstanceUseCase {
     deadlineAt?: Date | null;
   }) {
     const idempotencyKey = requireIdempotencyKey(input.idempotencyKey);
-    const existing = await this.repo.getInstanceByIdempotencyKey(idempotencyKey);
+    const [existing, def, ver, readyRequest, place] = await Promise.all([
+      this.repo.getInstanceByIdempotencyKey(idempotencyKey),
+      this.repo.getDefinition(input.definitionId),
+      this.repo.getLatestDefinitionVersion(input.definitionId),
+      input.provisioningRequestId
+        ? this.auth.getWorkflowReadyRequest(input.provisioningRequestId)
+        : null,
+      input.placementDecisionId
+        ? this.placement.getWorkflowReadyPlacement(input.placementDecisionId)
+        : null,
+    ]);
     if (existing) return existing;
 
-    const def = await this.repo.getDefinition(input.definitionId);
     if (!def || def.definitionStatus !== WorkflowDefinitionStatus.PUBLISHED) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Published definition required');
     }
-    const ver = await this.repo.getLatestDefinitionVersion(def.id);
     if (!ver || ver.status !== WorkflowDefinitionStatus.PUBLISHED) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Published definition version required');
     }
@@ -419,9 +432,11 @@ export class CreateWorkflowInstanceUseCase {
       );
     }
 
-    let authView = null as Awaited<ReturnType<WorkflowAuthorizationPort['getWorkflowReadyRequest']>>;
+    let authView = null as Awaited<
+      ReturnType<WorkflowAuthorizationPort['getWorkflowReadyRequest']>
+    >;
     if (input.provisioningRequestId) {
-      authView = await this.auth.getWorkflowReadyRequest(input.provisioningRequestId);
+      authView = readyRequest;
       if (!authView) {
         throw new DomainError(
           ErrorCode.FORBIDDEN,
@@ -435,7 +450,6 @@ export class CreateWorkflowInstanceUseCase {
       );
     }
     if (input.placementDecisionId) {
-      const place = await this.placement.getWorkflowReadyPlacement(input.placementDecisionId);
       if (!place) {
         throw new DomainError(
           ErrorCode.FORBIDDEN,
@@ -451,8 +465,11 @@ export class CreateWorkflowInstanceUseCase {
       const again = await this.repo.getInstanceByIdempotencyKey(idempotencyKey);
       if (again) return again;
 
-      const instance = await this.repo.createInstance(
+      // The id is chosen here: the instance, its steps and its evidence leave in one round trip.
+      const instanceId = randomUUID();
+      const inserting = this.repo.createInstance(
         {
+          id: instanceId,
           definitionId: def.id,
           definitionVersion: ver.versionNumber,
           definitionSnapshot: ver.snapshot,
@@ -484,7 +501,7 @@ export class CreateWorkflowInstanceUseCase {
       );
 
       const steps = ver.snapshot.steps.map((s, idx) => ({
-        workflowId: instance.id,
+        workflowId: instanceId,
         stepKey: s.key,
         stepType: s.type,
         handlerKey: s.handlerKey,
@@ -507,39 +524,48 @@ export class CreateWorkflowInstanceUseCase {
         compensationHandlerKey: s.compensationHandlerKey ?? null,
         executionOrder: idx,
       }));
-      await this.repo.createSteps(steps, client);
-
-      await this.repo.appendHistory(
-        {
-          resourceType: WorkflowHistoryResourceType.WORKFLOW_INSTANCE,
-          resourceId: instance.id,
-          workflowId: instance.id,
-          fromStatus: null,
-          toStatus: WorkflowInstanceState.CREATED,
-          action: 'CREATE',
-          reason: null,
-          actorId: input.actorId,
-          details: { definitionId: def.id, definitionVersion: ver.versionNumber },
-        },
-        client,
-      );
-      await enqueue(
-        createWorkflowCreatedEvent({
-          ...baseEvt(instance, input.actorId),
-          idempotencyKey,
-        }),
-      );
-      await requireAudit(
-        this.audit,
-        {
-          eventType: 'workflow.instance.created',
-          actorId: input.actorId,
-          subjectType: 'WORKFLOW_INSTANCE',
-          subjectId: instance.id,
-          details: { idempotencyKey },
-        },
-        client,
-      );
+      const [instance] = await Promise.all([
+        inserting,
+        this.repo.createSteps(steps, client),
+        this.repo.appendHistory(
+          {
+            resourceType: WorkflowHistoryResourceType.WORKFLOW_INSTANCE,
+            resourceId: instanceId,
+            workflowId: instanceId,
+            fromStatus: null,
+            toStatus: WorkflowInstanceState.CREATED,
+            action: 'CREATE',
+            reason: null,
+            actorId: input.actorId,
+            details: {
+              definitionId: def.id,
+              definitionVersion: ver.versionNumber,
+            },
+          },
+          client,
+        ),
+        enqueue(
+          createWorkflowCreatedEvent({
+            actorId: input.actorId,
+            correlationId,
+            workflowId: instanceId,
+            definitionId: def.id,
+            definitionVersion: ver.versionNumber,
+            idempotencyKey,
+          }),
+        ),
+        requireAudit(
+          this.audit,
+          {
+            eventType: 'workflow.instance.created',
+            actorId: input.actorId,
+            subjectType: 'WORKFLOW_INSTANCE',
+            subjectId: instanceId,
+            details: { idempotencyKey },
+          },
+          client,
+        ),
+      ]);
       return instance;
     });
   }
@@ -554,8 +580,16 @@ export class StartWorkflowUseCase {
     private readonly audit: AuditEventRepositoryPort,
   ) {}
 
-  async execute(input: { actorId: string; workflowId: string }) {
-    const wf = await this.repo.getInstance(input.workflowId);
+  async execute(input: {
+    actorId: string;
+    workflowId: string;
+    /** Instance just created by the caller (saves re-reading it; its version is still checked). */
+    instance?: WorkflowInstanceRecord;
+  }) {
+    const wf =
+      input.instance?.id === input.workflowId
+        ? input.instance
+        : await this.repo.getInstance(input.workflowId);
     if (!wf) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Workflow not found');
     assertInstanceTransition(wf.state, WorkflowInstanceState.READY);
 
@@ -568,18 +602,24 @@ export class StartWorkflowUseCase {
       );
     }
 
+    const [view, place] = await Promise.all([
+      wf.authorizationRowId
+        ? this.auth.revalidateBoundAuthorization({
+            authorizationRowId: wf.authorizationRowId,
+            authorizationVersion: wf.authorizationVersion ?? 0,
+            provisioningRequestId: wf.provisioningRequestId,
+          })
+        : null,
+      wf.placementDecisionId
+        ? this.placement.getWorkflowReadyPlacement(wf.placementDecisionId)
+        : null,
+    ]);
     if (wf.authorizationRowId) {
-      const view = await this.auth.revalidateBoundAuthorization({
-        authorizationRowId: wf.authorizationRowId,
-        authorizationVersion: wf.authorizationVersion ?? 0,
-        provisioningRequestId: wf.provisioningRequestId,
-      });
       if (!view) {
         throw new DomainError(ErrorCode.FORBIDDEN, 'Authorization no longer valid (fail-closed)');
       }
     }
     if (wf.placementDecisionId) {
-      const place = await this.placement.getWorkflowReadyPlacement(wf.placementDecisionId);
       if (!place || place.reservationStatus !== 'COMMITTED') {
         throw new DomainError(
           ErrorCode.FORBIDDEN,
@@ -588,47 +628,55 @@ export class StartWorkflowUseCase {
       }
     }
 
-    return this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client, enqueue) => {
-      const ready = await this.repo.updateInstanceState(
-        wf.id,
-        { state: WorkflowInstanceState.READY },
-        wf.version,
-        client,
-      );
-      const started = await this.repo.updateInstanceState(
-        ready.id,
-        { state: WorkflowInstanceState.RUNNING, startedAt: new Date() },
-        ready.version,
-        client,
-      );
-      await this.repo.appendHistory(
-        {
-          resourceType: WorkflowHistoryResourceType.WORKFLOW_INSTANCE,
-          resourceId: wf.id,
-          workflowId: wf.id,
-          fromStatus: wf.state,
-          toStatus: WorkflowInstanceState.RUNNING,
-          action: 'START',
-          reason: null,
-          actorId: input.actorId,
-          details: {},
-        },
-        client,
-      );
-      await enqueue(createWorkflowStartedEvent(baseEvt(started, input.actorId)));
-      await requireAudit(
-        this.audit,
-        {
-          eventType: 'workflow.instance.started',
-          actorId: input.actorId,
-          subjectType: 'WORKFLOW_INSTANCE',
-          subjectId: wf.id,
-          details: {},
-        },
-        client,
-      );
-      return started;
-    });
+    const running = await this.outbox.runWithOutbox(
+      EDGE_P7_OUTBOX_TENANT,
+      async (client, enqueue) => {
+        // Optimistic versions are known in advance: CREATED → READY → RUNNING go out together.
+        const [, started] = await Promise.all([
+          this.repo.updateInstanceState(
+            wf.id,
+            { state: WorkflowInstanceState.READY },
+            wf.version,
+            client,
+          ),
+          this.repo.updateInstanceState(
+            wf.id,
+            { state: WorkflowInstanceState.RUNNING, startedAt: new Date() },
+            wf.version + 1,
+            client,
+          ),
+          this.repo.appendHistory(
+            {
+              resourceType: WorkflowHistoryResourceType.WORKFLOW_INSTANCE,
+              resourceId: wf.id,
+              workflowId: wf.id,
+              fromStatus: wf.state,
+              toStatus: WorkflowInstanceState.RUNNING,
+              action: 'START',
+              reason: null,
+              actorId: input.actorId,
+              details: {},
+            },
+            client,
+          ),
+          enqueue(createWorkflowStartedEvent(baseEvt(wf, input.actorId))),
+          requireAudit(
+            this.audit,
+            {
+              eventType: 'workflow.instance.started',
+              actorId: input.actorId,
+              subjectType: 'WORKFLOW_INSTANCE',
+              subjectId: wf.id,
+              details: {},
+            },
+            client,
+          ),
+        ]);
+        return started;
+      },
+    );
+    workSignal.stepsReady(1);
+    return running;
   }
 }
 
@@ -759,7 +807,10 @@ export class CancelWorkflowUseCase {
         action: 'CANCEL',
         reason: input.reason,
         eventFactory: (w) =>
-          createWorkflowCancelledEvent({ ...baseEvt(w, input.actorId), reason: input.reason }),
+          createWorkflowCancelledEvent({
+            ...baseEvt(w, input.actorId),
+            reason: input.reason,
+          }),
       }),
     );
   }
@@ -796,7 +847,11 @@ export class RetryWorkflowUseCase {
       assertStepTransition(target.status, WorkflowStepStatus.READY);
       const step = await this.repo.updateStep(
         target.id,
-        { status: WorkflowStepStatus.READY, nextRetryAt: null, errorClass: null },
+        {
+          status: WorkflowStepStatus.READY,
+          nextRetryAt: null,
+          errorClass: null,
+        },
         target.version,
         client,
       );
@@ -850,13 +905,63 @@ export class RetryWorkflowUseCase {
 export class ReconcileWorkflowUseCase {
   constructor(private readonly reconcileAll: ReconcileWorkflowsUseCase) {}
   execute(input: { actorId: string; workflowId: string }) {
-    return this.reconcileAll.execute({ actorId: input.actorId, workflowId: input.workflowId });
+    return this.reconcileAll.execute({
+      actorId: input.actorId,
+      workflowId: input.workflowId,
+    });
   }
 }
 
 // ---------------------------------------------------------------------------
 // Worker step ops
 // ---------------------------------------------------------------------------
+
+/** History, event and audit of a claim, written in the claiming transaction. */
+function claimEvidence(
+  repo: WorkflowRepositoryPort,
+  audit: AuditEventRepositoryPort,
+  client: unknown,
+  enqueue: (event: IntegrationEvent<unknown>) => Promise<string>,
+  step: WorkflowStepRecord,
+  workflow: WorkflowInstanceRecord,
+  workerId: string,
+): Promise<unknown> {
+  return Promise.all([
+    repo.appendHistory(
+      {
+        resourceType: WorkflowHistoryResourceType.WORKFLOW_STEP,
+        resourceId: step.id,
+        workflowId: workflow.id,
+        fromStatus: WorkflowStepStatus.READY,
+        toStatus: WorkflowStepStatus.CLAIMED,
+        action: 'CLAIM',
+        reason: null,
+        actorId: workerId,
+        details: { fencingToken: step.fencingToken },
+      },
+      client,
+    ),
+    enqueue(
+      createWorkflowStepClaimedEvent({
+        ...baseEvt(workflow, workerId),
+        stepId: step.id,
+        fencingToken: step.fencingToken,
+        workerId: workerId,
+      }),
+    ),
+    requireAudit(
+      audit,
+      {
+        eventType: 'workflow.step.claimed',
+        actorId: workerId,
+        subjectType: 'WORKFLOW_STEP',
+        subjectId: step.id,
+        details: { fencingToken: step.fencingToken },
+      },
+      client,
+    ),
+  ]);
+}
 
 export class ClaimStepUseCase {
   constructor(
@@ -870,50 +975,22 @@ export class ClaimStepUseCase {
     leaseMs?: number;
     handlerKeys?: string[];
     workflowId?: string;
+    /** Set by a worker that runs the step itself right away. */
+    startImmediately?: boolean;
   }) {
-    const claimed = await this.repo.claimStepForUpdateSkipLocked({
-      workerId: input.workerId,
-      leaseMs: input.leaseMs ?? 30_000,
-      handlerKeys: input.handlerKeys,
-      workflowId: input.workflowId,
-    });
-    if (!claimed) return null;
-    await this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client, enqueue) => {
-      await this.repo.appendHistory(
-        {
-          resourceType: WorkflowHistoryResourceType.WORKFLOW_STEP,
-          resourceId: claimed.step.id,
-          workflowId: claimed.workflow.id,
-          fromStatus: WorkflowStepStatus.READY,
-          toStatus: WorkflowStepStatus.CLAIMED,
-          action: 'CLAIM',
-          reason: null,
-          actorId: input.workerId,
-          details: { fencingToken: claimed.step.fencingToken },
-        },
+    return this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, (client, enqueue) =>
+      // Claim and its evidence commit together.
+      this.repo.claimStepForUpdateSkipLocked({
+        workerId: input.workerId,
+        leaseMs: input.leaseMs ?? 30_000,
+        handlerKeys: input.handlerKeys,
+        workflowId: input.workflowId,
+        startImmediately: input.startImmediately,
         client,
-      );
-      await enqueue(
-        createWorkflowStepClaimedEvent({
-          ...baseEvt(claimed.workflow, input.workerId),
-          stepId: claimed.step.id,
-          fencingToken: claimed.step.fencingToken,
-          workerId: input.workerId,
-        }),
-      );
-      await requireAudit(
-        this.audit,
-        {
-          eventType: 'workflow.step.claimed',
-          actorId: input.workerId,
-          subjectType: 'WORKFLOW_STEP',
-          subjectId: claimed.step.id,
-          details: { fencingToken: claimed.step.fencingToken },
-        },
-        client,
-      );
-    });
-    return claimed;
+        alongside: (step, workflow) =>
+          claimEvidence(this.repo, this.audit, client, enqueue, step, workflow, input.workerId),
+      }),
+    );
   }
 }
 
@@ -948,117 +1025,166 @@ export class CompleteStepUseCase {
     expectedVersion: number;
     outputSnapshot?: Record<string, unknown>;
     checkpoint?: Record<string, unknown>;
+    /** Step as held by the in-process worker (saves re-reading it). */
+    step?: WorkflowStepRecord;
+    /** Claim the next step of the workflow for this worker in the same transaction. */
+    continueWithLeaseMs?: number;
   }) {
-    const step = await this.repo.getStep(input.stepId);
+    const step = input.step ?? (await this.repo.getStep(input.stepId));
     if (!step) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Step not found');
-    const wf = await this.repo.getInstance(step.workflowId);
-    if (!wf) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Workflow not found');
 
-    return this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client, enqueue) => {
-      const completed = await this.repo.completeStep({
-        stepId: input.stepId,
-        workerId: input.workerId,
-        fencingToken: input.fencingToken,
-        expectedVersion: input.expectedVersion,
-        outputSnapshot: input.outputSnapshot ?? {},
-        client,
-      });
-      if (input.checkpoint) {
-        const seq =
-          (await this.repo.listSteps(wf.id, client)).filter(
-            (s) => s.status === WorkflowStepStatus.SUCCEEDED,
-          ).length || 1;
-        await this.repo.createCheckpoint(
-          {
-            workflowId: wf.id,
-            stepId: completed.id,
-            sequence: seq,
-            definitionVersion: wf.definitionVersion,
-            stateSnapshot: input.checkpoint,
-            outputRef: null,
-            integrityHash: integrityHash(input.checkpoint),
-          },
-          client,
+    const result = await this.outbox.runWithOutbox(
+      EDGE_P7_OUTBOX_TENANT,
+      async (client, enqueue) => {
+        // The instance lock serializes parallel steps: exactly one of them sees the others done
+        // and completes the workflow. Steps are read on the same connection, after completeStep.
+        const [wf, completed, steps] = await Promise.all([
+          this.repo.lockInstance(step.workflowId, client),
+          this.repo.completeStep({
+            stepId: input.stepId,
+            workerId: input.workerId,
+            fencingToken: input.fencingToken,
+            expectedVersion: input.expectedVersion,
+            outputSnapshot: input.outputSnapshot ?? {},
+            current: step,
+            client,
+          }),
+          this.repo.listSteps(step.workflowId, client, { lock: true }),
+        ]);
+        if (!wf) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Workflow not found');
+
+        const ready = dependentsNowReady(steps);
+        const done = steps.every(
+          (s) =>
+            s.status === WorkflowStepStatus.SUCCEEDED ||
+            s.status === WorkflowStepStatus.SKIPPED ||
+            s.status === WorkflowStepStatus.CANCELLED,
         );
-      }
-      await this.advanceDependents(wf, client);
-      await this.repo.appendHistory(
-        {
-          resourceType: WorkflowHistoryResourceType.WORKFLOW_STEP,
-          resourceId: completed.id,
-          workflowId: wf.id,
-          fromStatus: step.status,
-          toStatus: WorkflowStepStatus.SUCCEEDED,
-          action: 'COMPLETE',
-          reason: null,
-          actorId: input.actorId,
-          details: { fencingToken: input.fencingToken },
-        },
-        client,
-      );
-      await enqueue(
-        createWorkflowStepSucceededEvent({
-          ...baseEvt(wf, input.actorId),
-          stepId: completed.id,
-        }),
-      );
-      const maybeDone = await this.maybeCompleteWorkflow(wf, input.actorId, client, enqueue);
-      await requireAudit(
-        this.audit,
-        {
-          eventType: 'workflow.step.completed',
-          actorId: input.actorId,
-          subjectType: 'WORKFLOW_STEP',
-          subjectId: completed.id,
-          details: { fencingToken: input.fencingToken },
-        },
-        client,
-      );
-      return { step: completed, workflow: maybeDone ?? wf };
-    });
-  }
+        if (done) assertInstanceTransition(wf.state, WorkflowInstanceState.SUCCEEDED);
 
-  private async advanceDependents(wf: WorkflowInstanceRecord, client: unknown) {
-    // MUST read steps on the same transaction client as completeStep — a pool
-    // read would miss the uncommitted SUCCEEDED status and leave dependents PENDING forever.
-    const steps = await this.repo.listSteps(wf.id, client);
-    const byKey = new Map(steps.map((s) => [s.stepKey, s]));
-    for (const s of steps) {
-      if (s.status !== WorkflowStepStatus.PENDING) continue;
-      const depsOk = s.dependsOn.every((d) => {
-        const dep = byKey.get(d);
-        return dep && (dep.status === WorkflowStepStatus.SUCCEEDED || dep.status === WorkflowStepStatus.SKIPPED);
-      });
-      if (depsOk) {
-        await this.repo.updateStep(s.id, { status: WorkflowStepStatus.READY }, s.version, client);
-      }
-    }
-  }
+        const chained =
+          input.continueWithLeaseMs && wf.state === WorkflowInstanceState.RUNNING
+            ? ready[0]
+            : undefined;
+        const promoted = ready.map((s) =>
+          this.repo.updateStep(s.id, { status: WorkflowStepStatus.READY }, s.version, client),
+        );
+        // Issued after the READY update of the same step: the connection keeps that order.
+        const chainedClaim: Promise<ClaimStepResult> | null = chained
+          ? this.repo.claimLockedStep(
+              { ...chained, status: WorkflowStepStatus.READY, version: chained.version + 1 },
+              wf,
+              {
+                workerId: input.workerId,
+                leaseMs: input.continueWithLeaseMs!,
+                startImmediately: true,
+                client,
+                alongside: (s, w) =>
+                  claimEvidence(this.repo, this.audit, client, enqueue, s, w, input.workerId),
+              },
+            )
+          : null;
 
-  private async maybeCompleteWorkflow(
-    wf: WorkflowInstanceRecord,
-    actorId: string,
-    client: unknown,
-    enqueue: (event: IntegrationEvent<unknown>) => Promise<string>,
-  ) {
-    const steps = await this.repo.listSteps(wf.id, client);
-    const allDone = steps.every(
-      (s) =>
-        s.status === WorkflowStepStatus.SUCCEEDED ||
-        s.status === WorkflowStepStatus.SKIPPED ||
-        s.status === WorkflowStepStatus.CANCELLED,
+        // Instance and steps are locked: nothing can invalidate these writes, so they leave with COMMIT.
+        const writes = Promise.all([
+          done
+            ? this.repo.updateInstanceState(
+                wf.id,
+                {
+                  state: WorkflowInstanceState.SUCCEEDED,
+                  completedAt: new Date(),
+                },
+                wf.version,
+                client,
+              )
+            : null,
+          input.checkpoint
+            ? this.repo.createCheckpoint(
+                {
+                  workflowId: wf.id,
+                  stepId: completed.id,
+                  sequence:
+                    steps.filter((s) => s.status === WorkflowStepStatus.SUCCEEDED).length || 1,
+                  definitionVersion: wf.definitionVersion,
+                  stateSnapshot: input.checkpoint,
+                  outputRef: null,
+                  integrityHash: integrityHash(input.checkpoint),
+                },
+                client,
+              )
+            : null,
+          ...promoted,
+          chainedClaim,
+          this.repo.appendHistory(
+            {
+              resourceType: WorkflowHistoryResourceType.WORKFLOW_STEP,
+              resourceId: completed.id,
+              workflowId: wf.id,
+              fromStatus: step.status,
+              toStatus: WorkflowStepStatus.SUCCEEDED,
+              action: 'COMPLETE',
+              reason: null,
+              actorId: input.actorId,
+              details: { fencingToken: input.fencingToken },
+            },
+            client,
+          ),
+          enqueue(
+            createWorkflowStepSucceededEvent({
+              ...baseEvt(wf, input.actorId),
+              stepId: completed.id,
+            }),
+          ),
+          done ? enqueue(createWorkflowCompletedEvent(baseEvt(wf, input.actorId))) : null,
+          requireAudit(
+            this.audit,
+            {
+              eventType: 'workflow.step.completed',
+              actorId: input.actorId,
+              subjectType: 'WORKFLOW_STEP',
+              subjectId: completed.id,
+              details: { fencingToken: input.fencingToken },
+            },
+            client,
+          ),
+        ]);
+        if (!deferWrite(client, writes)) await writes;
+        const workflow = done
+          ? {
+              ...wf,
+              state: WorkflowInstanceState.SUCCEEDED,
+              completedAt: new Date(),
+              version: wf.version + 1,
+            }
+          : wf;
+        const next = await chainedClaim;
+        return {
+          step: completed,
+          workflow,
+          ready: ready.length - (next ? 1 : 0),
+          done,
+          next,
+        };
+      },
     );
-    if (!allDone) return null;
-    assertInstanceTransition(wf.state, WorkflowInstanceState.SUCCEEDED);
-    const updated = await this.repo.updateInstanceState(
-      wf.id,
-      { state: WorkflowInstanceState.SUCCEEDED, completedAt: new Date() },
-      wf.version,
-      client,
-    );
-    await enqueue(createWorkflowCompletedEvent(baseEvt(updated, actorId)));
-    return updated;
+
+    if (result.done) workSignal.workflowEnded(result.workflow.id);
+    workSignal.stepsReady(result.ready);
+    return { step: result.step, workflow: result.workflow, next: result.next };
   }
+}
+
+function dependentsNowReady(steps: readonly WorkflowStepRecord[]): WorkflowStepRecord[] {
+  const settled = new Set(
+    steps
+      .filter(
+        (s) => s.status === WorkflowStepStatus.SUCCEEDED || s.status === WorkflowStepStatus.SKIPPED,
+      )
+      .map((s) => s.stepKey),
+  );
+  return steps.filter(
+    (s) => s.status === WorkflowStepStatus.PENDING && s.dependsOn.every((d) => settled.has(d)),
+  );
 }
 
 export class FailStepUseCase {
@@ -1086,113 +1212,131 @@ export class FailStepUseCase {
       classifyRetryability(input.errorClass) && step.attemptCount < step.maxAttempts;
     const nextStatus = retryable ? WorkflowStepStatus.RETRY_PENDING : WorkflowStepStatus.FAILED;
     const nextRetryAt = retryable
-      ? scheduleRetryAt(new Date(), step.attemptCount, wf.definitionSnapshot.retryDefaults, step.fencingToken)
+      ? scheduleRetryAt(
+          new Date(),
+          step.attemptCount,
+          wf.definitionSnapshot.retryDefaults,
+          step.fencingToken,
+        )
       : null;
 
-    return this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client, enqueue) => {
-      const failed = await this.repo.failStep({
-        stepId: input.stepId,
-        workerId: input.workerId,
-        fencingToken: input.fencingToken,
-        expectedVersion: input.expectedVersion,
-        errorClass: input.errorClass,
-        diagnostics: input.diagnostics,
-        nextStatus,
-        nextRetryAt,
-        client,
-      });
-      await this.repo.appendHistory(
-        {
-          resourceType: WorkflowHistoryResourceType.WORKFLOW_STEP,
-          resourceId: failed.id,
-          workflowId: wf.id,
-          fromStatus: step.status,
-          toStatus: nextStatus,
-          action: 'FAIL',
-          reason: input.errorClass,
-          actorId: input.actorId,
-          details: input.diagnostics ?? {},
-        },
-        client,
-      );
-      await enqueue(
-        createWorkflowStepFailedEvent({
-          ...baseEvt(wf, input.actorId),
-          stepId: failed.id,
+    const result = await this.outbox.runWithOutbox(
+      EDGE_P7_OUTBOX_TENANT,
+      async (client, enqueue) => {
+        // Parallel steps may fail together: work on the locked, current instance.
+        const instance = (await this.repo.lockInstance(wf.id, client)) ?? wf;
+        const ended = isTerminalInstanceState(instance.state);
+        const failed = await this.repo.failStep({
+          stepId: input.stepId,
+          workerId: input.workerId,
+          fencingToken: input.fencingToken,
+          expectedVersion: input.expectedVersion,
           errorClass: input.errorClass,
-        }),
-      );
-      if (retryable && nextRetryAt) {
-        await enqueue(
-          createWorkflowRetryScheduledEvent({
-            ...baseEvt(wf, input.actorId),
-            stepId: failed.id,
-            nextRetryAt: nextRetryAt.toISOString(),
-          }),
-        );
-        await this.repo.updateInstanceState(
-          wf.id,
-          { state: WorkflowInstanceState.RETRY_PENDING },
-          wf.version,
+          diagnostics: input.diagnostics,
+          nextStatus,
+          nextRetryAt,
           client,
-        );
-      } else if (input.errorClass === WorkflowErrorClass.AUTHORIZATION_REVOKED) {
-        await this.repo.updateInstanceState(
-          wf.id,
+        });
+        await this.repo.appendHistory(
           {
-            state: WorkflowInstanceState.REQUIRES_INTERVENTION,
-            failureDetails: { errorClass: input.errorClass },
-          },
-          wf.version,
-          client,
-        );
-        await enqueue(
-          createWorkflowRequiresInterventionEvent({
-            ...baseEvt(wf, input.actorId),
-            reason: 'AUTHORIZATION_REVOKED',
-          }),
-        );
-      } else if (!retryable) {
-        await this.repo.createDeadLetter(
-          {
+            resourceType: WorkflowHistoryResourceType.WORKFLOW_STEP,
+            resourceId: failed.id,
             workflowId: wf.id,
-            stepId: failed.id,
-            reason: `Exhausted or permanent failure: ${input.errorClass}`,
-            payload: input.diagnostics ?? {},
-            status: DeadLetterStatus.OPEN,
+            fromStatus: step.status,
+            toStatus: nextStatus,
+            action: 'FAIL',
+            reason: input.errorClass,
+            actorId: input.actorId,
+            details: input.diagnostics ?? {},
           },
-          client,
-        );
-        await this.repo.updateInstanceState(
-          wf.id,
-          {
-            state: WorkflowInstanceState.FAILED,
-            completedAt: new Date(),
-            failureDetails: { errorClass: input.errorClass },
-          },
-          wf.version,
           client,
         );
         await enqueue(
-          createWorkflowFailedEvent({
+          createWorkflowStepFailedEvent({
             ...baseEvt(wf, input.actorId),
-            reason: input.errorClass,
+            stepId: failed.id,
+            errorClass: input.errorClass,
           }),
         );
-      }
-      await requireAudit(
-        this.audit,
-        {
-          eventType: 'workflow.step.failed',
-          actorId: input.actorId,
-          subjectType: 'WORKFLOW_STEP',
-          subjectId: failed.id,
-          details: { errorClass: input.errorClass, nextStatus },
-        },
-        client,
-      );
-      return failed;
-    });
+        if (retryable && nextRetryAt) {
+          await enqueue(
+            createWorkflowRetryScheduledEvent({
+              ...baseEvt(wf, input.actorId),
+              stepId: failed.id,
+              nextRetryAt: nextRetryAt.toISOString(),
+            }),
+          );
+          // A sibling that already ended the workflow keeps it ended.
+          if (!ended) {
+            await this.repo.updateInstanceState(
+              wf.id,
+              { state: WorkflowInstanceState.RETRY_PENDING },
+              instance.version,
+              client,
+            );
+          }
+        } else if (input.errorClass === WorkflowErrorClass.AUTHORIZATION_REVOKED) {
+          await this.repo.updateInstanceState(
+            wf.id,
+            {
+              state: WorkflowInstanceState.REQUIRES_INTERVENTION,
+              failureDetails: { errorClass: input.errorClass },
+            },
+            instance.version,
+            client,
+          );
+          await enqueue(
+            createWorkflowRequiresInterventionEvent({
+              ...baseEvt(wf, input.actorId),
+              reason: 'AUTHORIZATION_REVOKED',
+            }),
+          );
+        } else if (!retryable) {
+          await this.repo.createDeadLetter(
+            {
+              workflowId: wf.id,
+              stepId: failed.id,
+              reason: `Exhausted or permanent failure: ${input.errorClass}`,
+              payload: input.diagnostics ?? {},
+              status: DeadLetterStatus.OPEN,
+            },
+            client,
+          );
+          if (!ended) {
+            await this.repo.updateInstanceState(
+              wf.id,
+              {
+                state: WorkflowInstanceState.FAILED,
+                completedAt: new Date(),
+                failureDetails: { errorClass: input.errorClass },
+              },
+              instance.version,
+              client,
+            );
+            await enqueue(
+              createWorkflowFailedEvent({
+                ...baseEvt(wf, input.actorId),
+                reason: input.errorClass,
+              }),
+            );
+          }
+        }
+        await requireAudit(
+          this.audit,
+          {
+            eventType: 'workflow.step.failed',
+            actorId: input.actorId,
+            subjectType: 'WORKFLOW_STEP',
+            subjectId: failed.id,
+            details: { errorClass: input.errorClass, nextStatus },
+          },
+          client,
+        );
+        return failed;
+      },
+    );
+    if (!retryable) workSignal.workflowEnded(wf.id);
+    return result;
   }
 }
 
@@ -1414,7 +1558,11 @@ export class AssignHumanTaskUseCase {
     return this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client) => {
       const updated = await this.repo.updateHumanTask(
         task.id,
-        { status: HumanTaskStatus.ASSIGNED, assignee: input.assignee, actorId: input.actorId },
+        {
+          status: HumanTaskStatus.ASSIGNED,
+          assignee: input.assignee,
+          actorId: input.actorId,
+        },
         task.version,
         client,
       );
@@ -1456,7 +1604,14 @@ export class ApproveHumanTaskUseCase {
   ) {}
 
   async execute(input: { actorId: string; taskId: string; reason?: string }) {
-    return decideHumanTask(this.repo, this.outbox, this.audit, input, HumanTaskStatus.APPROVED, 'APPROVE');
+    return decideHumanTask(
+      this.repo,
+      this.outbox,
+      this.audit,
+      input,
+      HumanTaskStatus.APPROVED,
+      'APPROVE',
+    );
   }
 }
 
@@ -1500,14 +1655,22 @@ async function decideHumanTask(
         wf.version,
         client,
       );
-      await enqueue(createWorkflowApprovedEvent({ ...baseEvt(wf, input.actorId), taskId: task.id }));
+      await enqueue(
+        createWorkflowApprovedEvent({
+          ...baseEvt(wf, input.actorId),
+          taskId: task.id,
+        }),
+      );
     }
     if (task.stepId && status === HumanTaskStatus.REJECTED) {
       const step = await repo.getStep(task.stepId);
       if (step) {
         await repo.updateStep(
           step.id,
-          { status: WorkflowStepStatus.FAILED, errorClass: WorkflowErrorClass.VALIDATION },
+          {
+            status: WorkflowStepStatus.FAILED,
+            errorClass: WorkflowErrorClass.VALIDATION,
+          },
           step.version,
           client,
         );
@@ -1664,7 +1827,11 @@ export class ReconcileWorkflowsUseCase {
     const due = await this.repo.listDueRetries(now, limit);
     for (const step of due) {
       if (input.workflowId && step.workflowId !== input.workflowId) continue;
-      await this.repo.updateStep(step.id, { status: WorkflowStepStatus.READY, nextRetryAt: null }, step.version);
+      await this.repo.updateStep(
+        step.id,
+        { status: WorkflowStepStatus.READY, nextRetryAt: null },
+        step.version,
+      );
       actions.push(`due-retry:${step.id}`);
     }
 
@@ -1809,6 +1976,8 @@ export class ExecuteClaimedStepUseCase {
     step: WorkflowStepRecord;
     workflow: WorkflowInstanceRecord;
     workerId: string;
+    /** The worker goes on with the next step, claimed along with this one's completion. */
+    continueWithLeaseMs?: number;
   }) {
     const handler = this.handlers.get(claimed.step.handlerKey);
     if (!handler) {
@@ -1823,14 +1992,15 @@ export class ExecuteClaimedStepUseCase {
       });
     }
 
-    // Mark RUNNING in a short TX (no handler I/O inside).
-    await this.repo.updateStep(
-      claimed.step.id,
-      { status: WorkflowStepStatus.RUNNING },
-      claimed.step.version,
-    );
-    const fresh = await this.repo.getStep(claimed.step.id);
-    if (!fresh) return null;
+    // Mark RUNNING in a short TX (no handler I/O inside), unless the claim already did.
+    const fresh =
+      claimed.step.status === WorkflowStepStatus.RUNNING
+        ? claimed.step
+        : await this.repo.updateStep(
+            claimed.step.id,
+            { status: WorkflowStepStatus.RUNNING },
+            claimed.step.version,
+          );
 
     const outcome = await handler.execute({
       workflowId: claimed.workflow.id,
@@ -1848,8 +2018,7 @@ export class ExecuteClaimedStepUseCase {
       // and override anything present in workflowInput/inputSnapshot.
       executionContext: {
         provisioningRequestId: claimed.workflow.provisioningRequestId,
-        authorizationRowId:
-          claimed.workflow.authorizationRowId ?? claimed.workflow.authorizationId,
+        authorizationRowId: claimed.workflow.authorizationRowId ?? claimed.workflow.authorizationId,
         authorizationId: claimed.workflow.authorizationId,
         authorizationVersion: claimed.workflow.authorizationVersion,
         productId: claimed.workflow.productId,
@@ -1867,6 +2036,8 @@ export class ExecuteClaimedStepUseCase {
         expectedVersion: fresh.version,
         outputSnapshot: outcome.outputSnapshot,
         checkpoint: outcome.checkpoint,
+        step: fresh,
+        continueWithLeaseMs: claimed.continueWithLeaseMs,
       });
     }
     if (outcome.status === 'WAITING_APPROVAL') {

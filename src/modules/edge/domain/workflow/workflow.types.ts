@@ -2,6 +2,14 @@
 
 import { INFRASTRUCTURE_HANDLER_KEYS as P76_HANDLER_KEYS } from '../infrastructure-provisioning/infrastructure.types.js';
 import { KEYCLOAK_HANDLER_KEYS } from '../keycloak-topology/keycloak.types.js';
+import { CONFIGURATION_HANDLER_KEYS } from '../configuration-entitlement/configuration.types.js';
+import { EXPERIENCE_HANDLER_KEYS } from '../product-experience/experience.types.js';
+import { ACTIVATION_ALL_HANDLER_KEYS } from '../readiness-activation/activation.types.js';
+import { LIFECYCLE_HANDLER_KEYS } from '../tenant-lifecycle/lifecycle.types.js';
+import { ONBOARDING_HANDLER_KEYS } from '../onboarding/onboarding.types.js';
+import { RECONCILIATION_HANDLER_KEYS } from '../reconciliation/reconciliation.types.js';
+import { CONNECTIVITY_AGENT_HANDLER_KEYS } from '../connectivity-agent/connectivity-agent.types.js';
+import { CERTIFICATION_HANDLER_KEYS } from '../production-certification/certification.types.js';
 
 export enum WorkflowDefinitionStatus {
   DRAFT = 'DRAFT',
@@ -395,6 +403,15 @@ export const KNOWN_HANDLER_KEYS = [
   // P7.7 — real Keycloak topology provisioning handlers (registry-backed live
   // executor; validateDefinition must accept them when publishing definitions).
   ...KEYCLOAK_HANDLER_KEYS,
+  // P7.8+ — each domain has a live executor in WorkflowHandlerRegistry.
+  ...CONFIGURATION_HANDLER_KEYS,
+  ...EXPERIENCE_HANDLER_KEYS,
+  ...ACTIVATION_ALL_HANDLER_KEYS,
+  ...LIFECYCLE_HANDLER_KEYS,
+  ...ONBOARDING_HANDLER_KEYS,
+  ...RECONCILIATION_HANDLER_KEYS,
+  ...CONNECTIVITY_AGENT_HANDLER_KEYS,
+  ...CERTIFICATION_HANDLER_KEYS,
 ] as const;
 
 export type KnownHandlerKey = (typeof KNOWN_HANDLER_KEYS)[number];

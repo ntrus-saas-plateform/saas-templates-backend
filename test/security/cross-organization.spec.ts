@@ -11,6 +11,8 @@ import { TenantDatabaseManager } from '../../src/shared/database/tenant-database
 import { TenantStatus } from '../../src/modules/identity/domain/tenant/tenant.entity.js';
 import { OrganizationStatus } from '../../src/modules/identity/domain/organization/organization.entity.js';
 import { ACCESS_DENIED_MESSAGE } from '../../src/core/domain/errors/access-denied.js';
+import { KEYCLOAK_ADMIN_PORT } from '../../src/modules/identity/domain/ports/keycloak-admin.port.js';
+import { EVENT_PUBLISHER_PORT } from '../../src/modules/identity/domain/ports/event-publisher.port.js';
 import { authorizationTestProviders } from '../helpers/authorization-mocks.js';
 
 const TENANT_A_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -147,6 +149,12 @@ describe('Security: Cross-tenant isolation', () => {
             userId === USER_A_SUB && tenantId === TENANT_A_ID,
         },
       },
+      // No real Keycloak or broker here: the spec asserts authorization only.
+      {
+        provide: KEYCLOAK_ADMIN_PORT,
+        useValue: { setUserActiveOrganization: async () => undefined },
+      },
+      { provide: EVENT_PUBLISHER_PORT, useValue: { publish: async () => undefined } },
       {
         provide: TenantDatabaseManager,
         useValue: {

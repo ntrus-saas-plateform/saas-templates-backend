@@ -117,101 +117,6 @@ export type PublicGetStartedActivityCard = {
   applications: PublicGetStartedAppCard[];
 };
 
-/** Curated marketing entry chips — console metadata can override labels/order later. */
-const DEFAULT_GET_STARTED_ACTIVITIES: Array<{
-  id: string;
-  profileSlug: string;
-  labels: Required<PublicLocalizedLabels>;
-  sortOrder: number;
-}> = [
-  {
-    id: 'pharmacy',
-    profileSlug: 'pharmacy',
-    labels: { en: 'Pharmacy', fr: 'Pharmacie', sw: 'Duka la dawa' },
-    sortOrder: 10,
-  },
-  {
-    id: 'restaurant',
-    profileSlug: 'restaurant',
-    labels: {
-      en: 'Restaurant / Restaurant bar',
-      fr: 'Restaurant / Restaurant bar',
-      sw: 'Mgahawa / Mgahawa-baa',
-    },
-    sortOrder: 20,
-  },
-  {
-    id: 'retail',
-    profileSlug: 'retail-store',
-    labels: {
-      en: 'Retail store',
-      fr: 'Commerce de détail',
-      sw: 'Duka la rejareja',
-    },
-    sortOrder: 30,
-  },
-  {
-    id: 'supermarket',
-    profileSlug: 'supermarket',
-    labels: {
-      en: 'Supermarket / Grocery',
-      fr: 'Supermarché / Épicerie',
-      sw: 'Supermarket / Duka la vyakula',
-    },
-    sortOrder: 40,
-  },
-  {
-    id: 'wholesale',
-    profileSlug: 'wholesale',
-    labels: {
-      en: 'Wholesale / Distribution',
-      fr: 'Grossiste / Distribution',
-      sw: 'Jumla / Usambazaji',
-    },
-    sortOrder: 50,
-  },
-  {
-    id: 'hotel',
-    profileSlug: 'hotel-hospitality',
-    labels: {
-      en: 'Hotel / Hospitality',
-      fr: 'Hôtel / Hébergement',
-      sw: 'Hoteli / Ukarimu',
-    },
-    sortOrder: 60,
-  },
-  {
-    id: 'construction',
-    profileSlug: 'construction-projects',
-    labels: {
-      en: 'Construction / Works',
-      fr: 'Construction / Travaux',
-      sw: 'Ujenzi / Kazi',
-    },
-    sortOrder: 70,
-  },
-  {
-    id: 'agriculture',
-    profileSlug: 'agriculture-farming',
-    labels: {
-      en: 'Agriculture',
-      fr: 'Agriculture',
-      sw: 'Kilimo',
-    },
-    sortOrder: 80,
-  },
-  {
-    id: 'professional',
-    profileSlug: 'professional-services',
-    labels: {
-      en: 'Professional services',
-      fr: 'Services professionnels',
-      sw: 'Huduma za kitaalamu',
-    },
-    sortOrder: 90,
-  },
-];
-
 const CONFIGURABLE_PRODUCT_SLUGS = new Set([
   'syntix-pharma',
   'okapi-pos',
@@ -632,24 +537,9 @@ export class GetPublicGetStartedCatalogUseCase {
       })
       .filter((row): row is NonNullable<typeof row> => Boolean(row));
 
-    const byId = new Map<
-      string,
-      {
-        id: string;
-        profileSlug: string;
-        labels: Required<PublicLocalizedLabels>;
-        sortOrder: number;
-      }
-    >();
-    for (const seed of DEFAULT_GET_STARTED_ACTIVITIES) {
-      byId.set(seed.id, { ...seed });
-    }
-    for (const row of fromMeta) {
-      byId.set(row.id, row);
-    }
-    const seeds = [...byId.values()].sort((a, b) => a.sortOrder - b.sortOrder);
+    const entries = [...fromMeta].sort((a, b) => a.sortOrder - b.sortOrder);
 
-    const activities: PublicGetStartedActivityCard[] = seeds.map((seed) => {
+    const activities: PublicGetStartedActivityCard[] = entries.map((seed) => {
       const profile = profileBySlug.get(seed.profileSlug);
       const label = pickLocale(seed.labels, locale, seed.labels.en);
       const headline = profile?.headline

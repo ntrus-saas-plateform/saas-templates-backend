@@ -406,6 +406,21 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
     return rows[0] ? this.mapSubscription(rows[0]) : null;
   }
 
+  async listAwaitingActivation(limit: number) {
+    const rows = await this.q(
+      `SELECT s.* FROM edge_subscriptions s
+        WHERE s.provisioning_confirmed
+          AND s.status IN ('PENDING_ACTIVATION', 'PENDING_PROVISIONING')
+          AND EXISTS (
+            SELECT 1 FROM edge_p7_tenant_provisioning_runs r
+             WHERE r.subscription_id = s.id AND r.status = 'SUCCEEDED'
+          )
+        ORDER BY s.updated_at LIMIT $1`,
+      [limit],
+    );
+    return rows.map((r) => this.mapSubscription(r));
+  }
+
   async listSubscriptions(opts?: Parameters<SubscriptionRepositoryPort['listSubscriptions']>[0]) {
     const clauses: string[] = [];
     const params: unknown[] = [];

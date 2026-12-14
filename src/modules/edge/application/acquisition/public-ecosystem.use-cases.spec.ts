@@ -229,14 +229,14 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
     expect(pharmacyCard?.headline).toBe('Gérez votre pharmacie');
     expect(pharmacyCard?.products.map((p) => p.slug)).toContain('syntix-pharma');
 
-    // Defaults remain for activities without metadata overlays
-    expect(catalog.activities.some((a) => a.id === 'construction')).toBe(true);
+    // Only activities described by published metadata are offered
+    expect(catalog.activities.some((a) => a.id === 'construction')).toBe(false);
     expect(catalog.activities.find((a) => a.id === 'restaurant')?.products[0]?.slug).toBe(
       'restaurant',
     );
   });
 
-  it('keeps default activity chips when no getStarted metadata exists', async () => {
+  it('offers no activity when no getStarted metadata exists', async () => {
     const { getStarted } = buildUseCases({
       profiles: [
         profile({
@@ -249,16 +249,6 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
       products: [],
     });
     const catalog = await getStarted.execute({ locale: 'en' });
-    expect(catalog.activities.map((a) => a.id)).toEqual([
-      'pharmacy',
-      'restaurant',
-      'retail',
-      'supermarket',
-      'wholesale',
-      'hotel',
-      'construction',
-      'agriculture',
-      'professional',
-    ]);
+    expect(catalog.activities).toEqual([]);
   });
 });

@@ -225,6 +225,7 @@ export function harness(options?: {
     ),
     getRealmByTopology: vi.fn(async () => realmRecord()),
     getOrganizationByTopology: vi.fn(async () => null),
+    listOrganizationsByTopology: vi.fn(async () => []),
     getCapabilities: vi.fn(async () => ({
       id: 'cap-1',
       serverId: 'server-1',
@@ -333,6 +334,7 @@ export function harness(options?: {
     updateRealmSettings: vi.fn(async () => undefined),
     organizationExists: vi.fn(async () => ({ exists: false, externalId: null, alias: 'x' })),
     createOrganization: vi.fn(async () => ({ exists: true, externalId: 'ext-org', alias: 'x' })),
+    ensureTenantUserProfile: vi.fn(async () => undefined),
     clientExists: vi.fn(async () => ({
       exists: true,
       clientId: 'c',

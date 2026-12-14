@@ -1,4 +1,4 @@
-import { Injectable, Inject, OnModuleDestroy, Optional } from '@nestjs/common';
+import { Injectable, Inject, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
 import { Pool, type PoolClient } from 'pg';
 import { APP_CONFIG } from '../configuration/configuration.module.js';
 import type { EnvironmentConfig } from '../configuration/environment.schema.js';
@@ -36,6 +36,10 @@ export class TenantDatabaseManager implements OnModuleDestroy {
       connectionTimeoutMillis: this.config.DB_POOL_CONNECTION_TIMEOUT_MS,
       statement_timeout: this.config.DB_STATEMENT_TIMEOUT_MS,
     });
+    // pg drops idle connections (network, server restart): without a listener it kills the process.
+    this.pool.on('error', (error) =>
+      new Logger(TenantDatabaseManager.name).warn(`idle connection lost: ${error.message}`),
+    );
   }
 
   getControlPlanePool(): Pool {

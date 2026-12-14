@@ -938,6 +938,7 @@ export class UpdateDeploymentProfileUseCase {
   }) {
     const current = await this.repo.getProfile(input.id);
     if (!current) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Profile not found');
+    assertProfileCertificationEvidence(input.actorId, input.patch);
     return this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client, enqueue) => {
       const updated = await this.repo.updateProfile(
         input.id,
@@ -962,12 +963,50 @@ export class UpdateDeploymentProfileUseCase {
           actorId: input.actorId,
           subjectType: 'DEPLOYMENT_PROFILE',
           subjectId: updated.id,
-          details: { code: updated.code },
+          details: {
+            code: updated.code,
+            ...(input.patch.certificationStatus
+              ? {
+                  certificationStatus: input.patch.certificationStatus,
+                  certificationBasis: input.patch.metadata?.certificationBasis ?? null,
+                  certificationEvidence: input.patch.metadata?.certificationEvidence ?? null,
+                }
+              : {}),
+          },
         },
         client,
       );
       return updated;
     });
+  }
+}
+
+/** A profile is never CERTIFIED without who, when, on which basis and which evidence. */
+function assertProfileCertificationEvidence(
+  actorId: string,
+  patch: Partial<DeploymentProfile>,
+): void {
+  if (patch.certificationStatus !== CertificationStatus.CERTIFIED) return;
+  const meta = patch.metadata ?? {};
+  const evidence = meta.certificationEvidence;
+  const missing = [
+    typeof meta.certificationBasis === 'string' && meta.certificationBasis.trim()
+      ? null
+      : 'certificationBasis',
+    meta.certifiedBy === actorId ? null : 'certifiedBy',
+    Number.isNaN(Date.parse(String(meta.certifiedAt ?? ''))) ? 'certifiedAt' : null,
+    Array.isArray(evidence) &&
+    evidence.length > 0 &&
+    evidence.every((e) => typeof e === 'string' && e.trim())
+      ? null
+      : 'certificationEvidence',
+  ].filter(Boolean);
+  if (missing.length > 0) {
+    throw new DomainError(
+      ErrorCode.VALIDATION_ERROR,
+      `A deployment profile cannot be certified without evidence: missing ${missing.join(', ')}`,
+      [{ code: 'PROFILE_CERTIFICATION_EVIDENCE_REQUIRED', missing }],
+    );
   }
 }
 

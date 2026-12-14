@@ -18,7 +18,9 @@ import type {
   KeycloakProviderPort,
   KeycloakRealmObservation,
   KeycloakTopologyTarget,
+  KeycloakClientHosts,
 } from '../../domain/keycloak-topology/keycloak-provider.port.js';
+import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
 import type { KeycloakServerCapabilities } from '../../domain/keycloak-topology/keycloak.types.js';
 import type { SecretsProviderPort } from '../../domain/infrastructure-provisioning/secrets-provider.port.js';
 
@@ -27,6 +29,8 @@ const DEFAULT_MAX_RETRIES = 2;
 const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
 
 export type KeycloakAdminAdapterDeps = {
+  /** Realms no tenant may use (the Edge console's own). `master` is always reserved. */
+  reservedRealms?: readonly string[];
   secrets: SecretsProviderPort;
   /** Override fetch in tests (Testcontainers/MSW). Defaults to globalThis.fetch. */
   fetchImpl?: typeof fetch;
@@ -59,6 +63,18 @@ export class HttpKeycloakAdminAdapter implements KeycloakProviderPort {
   ) {
     this.providerCode = providerCode;
     this.fetchImpl = deps.fetchImpl ?? globalThis.fetch.bind(globalThis);
+  }
+
+  /** Tenants never live in the realm of the Edge console, nor in Keycloak's own `master`. */
+  private assertTenantRealm(realmName: string): void {
+    const reserved = ['master', ...(this.deps.reservedRealms ?? [])];
+    if (reserved.some((r) => r.toLowerCase() === realmName.trim().toLowerCase())) {
+      throw new DomainError(
+        ErrorCode.VALIDATION_ERROR,
+        `Realm "${realmName}" is reserved for platform administration: tenants use their own realm`,
+        [{ code: 'REALM_RESERVED' }],
+      );
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -210,6 +226,8 @@ export class HttpKeycloakAdminAdapter implements KeycloakProviderPort {
     },
   ): Promise<{ status: number; body: unknown; headers: Headers }> {
     const realm = init.realm ?? 'master';
+    // Realm CRUD uses the 'root' scope; everything else writes INSIDE a tenant realm.
+    if (init.scope !== 'root' && (init.method ?? 'GET') !== 'GET') this.assertTenantRealm(realm);
     const suffix = path.startsWith('/') ? path : `/${path}`;
     const url = this.assertSameOrigin(
       conn,
@@ -405,6 +423,7 @@ export class HttpKeycloakAdminAdapter implements KeycloakProviderPort {
   }
 
   async createRealm(conn: KeycloakAdminConnection, target: KeycloakTopologyTarget): Promise<KeycloakRealmObservation> {
+    this.assertTenantRealm(target.realmName);
     return this.exclusive(`realm:${target.realmName}`, async () => {
       // RECONCILE before create: a network error after create must not double-create.
       const observed = await this.realmExists(conn, target.realmName);
@@ -465,6 +484,7 @@ export class HttpKeycloakAdminAdapter implements KeycloakProviderPort {
     // allow-listed settings with Keycloak 26 field names. Merging the thin
     // `settingsOf()` projection (or legacy aliases like `ssoSessionIdle`)
     // yields HTTP 400.
+    this.assertTenantRealm(realmName);
     const resGet = await this.adminFetch(
       conn,
       `/realms/${encodeURIComponent(realmName)}`,
@@ -500,18 +520,20 @@ export class HttpKeycloakAdminAdapter implements KeycloakProviderPort {
     realmName: string,
     alias: string,
   ): Promise<KeycloakOrganizationObservation> {
-    const res = await this.adminFetch(conn, `/organizations?bc=${encodeURIComponent(alias)}`, {
-      method: 'GET',
-      realm: realmName,
-    });
+    // `search` matches a name or a domain, never the alias. Each organization owns the
+    // technical domain derived from its alias, so an exact domain search is unambiguous
+    // and does not depend on the page size once the shared realm hosts many tenants.
+    const res = await this.adminFetch(
+      conn,
+      `/organizations?search=${encodeURIComponent(technicalDomain(alias))}&exact=true`,
+      { method: 'GET', realm: realmName },
+    );
     if (res.status === 404 || res.status === 405) {
       return { exists: false, externalId: null, alias };
     }
     if (res.status >= 200 && res.status < 300) {
       const rows = Array.isArray(res.body) ? (res.body as Array<Record<string, unknown>>) : [];
-      const match = rows.find(
-        (o) => String(o.alias ?? '') === alias || String(o.name ?? '') === alias,
-      );
+      const match = rows.find((o) => String(o.alias ?? '') === alias);
       if (match) {
         return { exists: true, externalId: String(match.id ?? ''), alias };
       }
@@ -529,16 +551,19 @@ export class HttpKeycloakAdminAdapter implements KeycloakProviderPort {
     realmName: string,
     alias: string,
     name: string,
+    tenantId: string,
   ): Promise<KeycloakOrganizationObservation> {
     return this.exclusive(`org:${realmName}:${alias}`, async () => {
       // Per-realm switch must be on before any Organizations Admin API call.
       await this.ensureOrganizationsEnabled(conn, realmName);
       const observed = await this.organizationExists(conn, realmName, alias);
-      if (observed.exists) return observed;
+      if (observed.exists) {
+        await this.claimOrganization(conn, realmName, observed.externalId ?? '', tenantId);
+        return observed;
+      }
       // KC 26 Organizations Admin API rejects creates without at least one
       // domain (`You must provide at least one domain`). Use a technical,
       // non-routable domain derived from the alias — never a business identity.
-      const technicalDomain = `${alias.replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'edge'}.edge.internal`;
       const res = await this.adminFetch(conn, '/organizations', {
         method: 'POST',
         realm: realmName,
@@ -546,14 +571,11 @@ export class HttpKeycloakAdminAdapter implements KeycloakProviderPort {
           name,
           alias,
           enabled: true,
-          domains: [{ name: technicalDomain, verified: false }],
+          domains: [{ name: technicalDomain(alias), verified: false }],
+          attributes: { tenant_id: [tenantId] },
         },
       });
-      if (res.status === 409) {
-        const again = await this.organizationExists(conn, realmName, alias);
-        if (again.exists) return again;
-      }
-      if (res.status !== 201 && res.status !== 204 && res.status !== 200) {
+      if (res.status !== 201 && res.status !== 204 && res.status !== 200 && res.status !== 409) {
         const detail =
           res.body && typeof res.body === 'object'
             ? ` — ${redactSensitive(JSON.stringify(res.body).slice(0, 300))}`
@@ -561,8 +583,68 @@ export class HttpKeycloakAdminAdapter implements KeycloakProviderPort {
         throw new Error(`Keycloak organization create failed: ${res.status}${detail}`);
       }
       const after = await this.organizationExists(conn, realmName, alias);
-      if (!after.exists) throw new Error(`Keycloak organization ${alias} not visible after create`);
+      if (!after.exists) throw new Error(`Keycloak organization ${alias} not visible after create (${res.status})`);
+      await this.claimOrganization(conn, realmName, after.externalId ?? '', tenantId);
       return after;
+    });
+  }
+
+  /** An organization belongs to one tenant: stamp it when unowned, refuse it when owned by another. */
+  private async claimOrganization(
+    conn: KeycloakAdminConnection,
+    realmName: string,
+    organizationId: string,
+    tenantId: string,
+  ): Promise<void> {
+    const path = `/organizations/${encodeURIComponent(organizationId)}`;
+    const res = await this.adminFetch(conn, path, { method: 'GET', realm: realmName });
+    if (res.status !== 200) throw new Error(`Keycloak organization read failed: ${res.status}`);
+    const org = (res.body ?? {}) as Record<string, unknown>;
+    const attributes = (org.attributes ?? {}) as Record<string, string[]>;
+    const owner = attributes.tenant_id?.[0];
+    if (owner === tenantId) return;
+    if (owner) throw new Error('Keycloak organization already belongs to another tenant');
+    const put = await this.adminFetch(conn, path, {
+      method: 'PUT',
+      realm: realmName,
+      body: { ...org, attributes: { ...attributes, tenant_id: [tenantId] } },
+    });
+    if (put.status !== 204 && put.status !== 200) {
+      throw new Error(`Keycloak organization ownership update failed: ${put.status}`);
+    }
+  }
+
+  async ensureTenantUserProfile(conn: KeycloakAdminConnection, realmName: string): Promise<void> {
+    await this.exclusive(`profile:${realmName}`, async () => {
+      const res = await this.adminFetch(conn, '/users/profile', { method: 'GET', realm: realmName });
+      if (res.status !== 200) throw new Error(`Keycloak user profile read failed: ${res.status}`);
+      const profile = (res.body ?? {}) as Record<string, unknown>;
+      const current = Array.isArray(profile.attributes) ? (profile.attributes as Array<Record<string, unknown>>) : [];
+      const isAdminOnly = (a: Record<string, unknown> | undefined) => {
+        const edit = (a?.permissions as { edit?: unknown } | undefined)?.edit;
+        return Array.isArray(edit) && edit.length === 1 && edit[0] === 'admin';
+      };
+      const names = ['tenant_id', 'organization_id'];
+      if (names.every((n) => isAdminOnly(current.find((a) => a.name === n)))) return;
+      const put = await this.adminFetch(conn, '/users/profile', {
+        method: 'PUT',
+        realm: realmName,
+        body: {
+          ...profile,
+          attributes: [
+            ...current.filter((a) => !names.includes(String(a.name))),
+            ...names.map((name) => ({
+              name,
+              displayName: name,
+              permissions: { view: ['admin'], edit: ['admin'] },
+              multivalued: false,
+            })),
+          ],
+        },
+      });
+      if (put.status !== 200 && put.status !== 204) {
+        throw new Error(`Keycloak user profile update failed: ${put.status}`);
+      }
     });
   }
 
@@ -629,8 +711,9 @@ export class HttpKeycloakAdminAdapter implements KeycloakProviderPort {
         webOrigins: spec.webOrigins,
         attributes: {
           'pkce.code.challenge.method': 'S256',
-          'post.logout.redirect.uris': spec.redirectUris.join(' '),
+          'post.logout.redirect.uris': spec.redirectUris.join('##'),
         },
+        protocolMappers: tenantProtocolMappers(spec.audience),
       };
       const res = await this.adminFetch(conn, '/clients', {
         method: 'POST',
@@ -667,6 +750,46 @@ export class HttpKeycloakAdminAdapter implements KeycloakProviderPort {
         }
       }
       return { externalId: after.externalId, clientSecret: secret, observation: after };
+    });
+  }
+
+  async updateClientHosts(
+    conn: KeycloakAdminConnection,
+    realmName: string,
+    clientId: string,
+    change: (current: KeycloakClientHosts) => KeycloakClientHosts,
+  ): Promise<KeycloakClientHosts> {
+    return this.exclusive(`client:${realmName}:${clientId}`, async () => {
+      const found = await this.adminFetch(conn, `/clients?clientId=${encodeURIComponent(clientId)}`, {
+        realm: realmName,
+      });
+      const rows = Array.isArray(found.body) ? (found.body as Array<Record<string, unknown>>) : [];
+      const client = rows.find((c) => c.clientId === clientId);
+      if (found.status !== 200 || !client) {
+        throw new Error(`Keycloak client ${clientId} cannot be read (${found.status})`);
+      }
+      const current = {
+        redirectUris: ((client.redirectUris as string[]) ?? []).map(String),
+        webOrigins: ((client.webOrigins as string[]) ?? []).map(String),
+      };
+      const next = change(current);
+      if (JSON.stringify(next) === JSON.stringify(current)) return current;
+      const res = await this.adminFetch(conn, `/clients/${encodeURIComponent(String(client.id))}`, {
+        method: 'PUT',
+        realm: realmName,
+        body: {
+          ...client,
+          ...next,
+          attributes: {
+            ...((client.attributes as Record<string, unknown>) ?? {}),
+            'post.logout.redirect.uris': next.redirectUris.join('##'),
+          },
+        },
+      });
+      if (res.status !== 204 && res.status !== 200) {
+        throw new Error(`Keycloak client ${clientId} cannot be updated (${res.status})`);
+      }
+      return next;
     });
   }
 
@@ -842,4 +965,38 @@ function buildRealmPayload(target: KeycloakTopologyTarget): Record<string, unkno
     // KC 26 Organizations: server feature + per-realm switch (both required).
     ...(organizationsEnabled ? { organizationsEnabled: true } : {}),
   };
+}
+
+function technicalDomain(alias: string): string {
+  return `${alias.replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'edge'}.edge.internal`;
+}
+
+/**
+ * The tenant comes from the user (admin-only attribute), never from the client: in a shared
+ * realm any user can reach any client, so a hard-coded tenant claim would cross tenants.
+ */
+function tenantProtocolMappers(audience?: string | null): Array<Record<string, unknown>> {
+  const fromUser = (claim: string) => ({
+    name: `${claim}-mapper`,
+    protocol: 'openid-connect',
+    protocolMapper: 'oidc-usermodel-attribute-mapper',
+    config: {
+      'user.attribute': claim,
+      'claim.name': claim,
+      'jsonType.label': 'String',
+      'access.token.claim': 'true',
+      'id.token.claim': 'true',
+      'userinfo.token.claim': 'true',
+    },
+  });
+  const mappers: Array<Record<string, unknown>> = [fromUser('tenant_id'), fromUser('organization_id')];
+  if (audience) {
+    mappers.push({
+      name: 'audience-mapper',
+      protocol: 'openid-connect',
+      protocolMapper: 'oidc-audience-mapper',
+      config: { 'included.custom.audience': audience, 'access.token.claim': 'true', 'id.token.claim': 'false' },
+    });
+  }
+  return mappers;
 }

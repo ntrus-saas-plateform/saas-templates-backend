@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import { deferWrite } from '../../../../shared/database/deferred-writes.js';
 import type { Pool, PoolClient } from 'pg';
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
@@ -316,7 +318,9 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
 
   async updateDefinitionDraft(
     id: string,
-    patch: Partial<WorkflowDefinitionRecord> & { draftSnapshot?: WorkflowDefinitionSnapshot },
+    patch: Partial<WorkflowDefinitionRecord> & {
+      draftSnapshot?: WorkflowDefinitionSnapshot;
+    },
     expectedVersion: number,
     client?: unknown,
   ) {
@@ -385,7 +389,10 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
        ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
-    return { items: rows.map((r) => this.mapDefinition(r)), total: num(totalRows[0]?.c) };
+    return {
+      items: rows.map((r) => this.mapDefinition(r)),
+      total: num(totalRows[0]?.c),
+    };
   }
   async getDefinitionVersion(definitionId: string, versionNumber: number) {
     const rows = await this.q(
@@ -445,6 +452,7 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
   async createInstance(
     input: Omit<WorkflowInstanceRecord, 'id' | 'createdAt' | 'updatedAt' | 'version'> & {
       version?: number;
+      id?: string;
     },
     client?: unknown,
   ) {
@@ -454,9 +462,10 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
          provisioning_request_id, placement_decision_id, authorization_row_id, authorization_id,
          authorization_version, account_id, product_id, subscription_id, correlation_id, causation_id,
          idempotency_key, input_snapshot, state, current_step_key, started_at, completed_at,
-         deadline_at, cancellation_reason, failure_details, initiating_actor, execution_context, version
+         deadline_at, cancellation_reason, failure_details, initiating_actor, execution_context, version, id
        ) VALUES (
-         $1,$2,$3::jsonb,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17::jsonb,$18,$19,$20,$21,$22,$23,$24::jsonb,$25,$26::jsonb,$27
+         $1,$2,$3::jsonb,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17::jsonb,$18,$19,$20,$21,$22,$23,$24::jsonb,$25,$26::jsonb,$27,
+         COALESCE($28::uuid, gen_random_uuid())
        ) RETURNING *`,
       [
         input.definitionId,
@@ -486,6 +495,7 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
         input.initiatingActor,
         JSON.stringify(input.executionContext),
         input.version ?? 1,
+        input.id ?? null,
       ],
       client,
     );
@@ -546,7 +556,18 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
        ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
-    return { items: rows.map((r) => this.mapInstance(r)), total: num(totalRows[0]?.c) };
+    return {
+      items: rows.map((r) => this.mapInstance(r)),
+      total: num(totalRows[0]?.c),
+    };
+  }
+  async lockInstance(id: string, client: unknown) {
+    const rows = await this.q(
+      `SELECT * FROM edge_p7_workflow_instances WHERE id = $1 FOR UPDATE`,
+      [id],
+      client,
+    );
+    return rows[0] ? this.mapInstance(rows[0]) : null;
   }
   async updateInstanceState(
     id: string,
@@ -597,14 +618,16 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
 
   async createSteps(
     steps: Array<
-      Omit<WorkflowStepRecord, 'id' | 'createdAt' | 'updatedAt' | 'version'> & { version?: number }
+      Omit<WorkflowStepRecord, 'id' | 'createdAt' | 'updatedAt' | 'version'> & {
+        version?: number;
+      }
     >,
     client?: unknown,
   ) {
-    const out: WorkflowStepRecord[] = [];
-    for (const s of steps) {
-      const rows = await this.q(
-        `INSERT INTO edge_p7_workflow_steps (
+    return Promise.all(
+      steps.map(async (s) => {
+        const rows = await this.q(
+          `INSERT INTO edge_p7_workflow_steps (
            workflow_id, step_key, step_type, handler_key, depends_on, input_snapshot, output_snapshot,
            status, attempt_count, max_attempts, idempotency_key, owner_worker_id, lease_expires_at,
            fencing_token, started_at, finished_at, timeout_at, error_class, next_retry_at,
@@ -612,43 +635,43 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
          ) VALUES (
            $1,$2,$3,$4,$5::jsonb,$6::jsonb,$7::jsonb,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22
          ) RETURNING *`,
-        [
-          s.workflowId,
-          s.stepKey,
-          s.stepType,
-          s.handlerKey,
-          JSON.stringify(s.dependsOn),
-          JSON.stringify(s.inputSnapshot),
-          JSON.stringify(s.outputSnapshot),
-          s.status,
-          s.attemptCount,
-          s.maxAttempts,
-          s.idempotencyKey,
-          s.ownerWorkerId,
-          s.leaseExpiresAt,
-          s.fencingToken,
-          s.startedAt,
-          s.finishedAt,
-          s.timeoutAt,
-          s.errorClass,
-          s.nextRetryAt,
-          s.compensationHandlerKey,
-          s.executionOrder,
-          s.version ?? 1,
-        ],
-        client,
-      );
-      out.push(this.mapStep(rows[0]!));
-    }
-    return out;
+          [
+            s.workflowId,
+            s.stepKey,
+            s.stepType,
+            s.handlerKey,
+            JSON.stringify(s.dependsOn),
+            JSON.stringify(s.inputSnapshot),
+            JSON.stringify(s.outputSnapshot),
+            s.status,
+            s.attemptCount,
+            s.maxAttempts,
+            s.idempotencyKey,
+            s.ownerWorkerId,
+            s.leaseExpiresAt,
+            s.fencingToken,
+            s.startedAt,
+            s.finishedAt,
+            s.timeoutAt,
+            s.errorClass,
+            s.nextRetryAt,
+            s.compensationHandlerKey,
+            s.executionOrder,
+            s.version ?? 1,
+          ],
+          client,
+        );
+        return this.mapStep(rows[0]!);
+      }),
+    );
   }
   async getStep(id: string) {
     const rows = await this.q(`SELECT * FROM edge_p7_workflow_steps WHERE id = $1`, [id]);
     return rows[0] ? this.mapStep(rows[0]) : null;
   }
-  async listSteps(workflowId: string, client?: unknown) {
+  async listSteps(workflowId: string, client?: unknown, options: { lock?: boolean } = {}) {
     const rows = await this.q(
-      `SELECT * FROM edge_p7_workflow_steps WHERE workflow_id = $1 ORDER BY execution_order ASC`,
+      `SELECT * FROM edge_p7_workflow_steps WHERE workflow_id = $1 ORDER BY execution_order ASC${options.lock ? ' FOR UPDATE' : ''}`,
       [workflowId],
       client,
     );
@@ -704,13 +727,15 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
     handlerKeys?: string[];
     /** Optional: restrict the claim to a single workflow instance (tests / targeted workers). */
     workflowId?: string;
+    startImmediately?: boolean;
+    alongside?: (step: WorkflowStepRecord, workflow: WorkflowInstanceRecord) => Promise<unknown>;
     client?: unknown;
   }): Promise<ClaimStepResult | null> {
     const run = async (client: PoolClient, ownTx: boolean) => {
       if (ownTx) await client.query('BEGIN');
       try {
         const eligible = await client.query(
-          `SELECT s.*
+          `SELECT s.*, to_jsonb(w) AS workflow_row
            FROM edge_p7_workflow_steps s
            INNER JOIN edge_p7_workflow_instances w ON w.id = s.workflow_id
            WHERE s.status IN ('READY','RETRY_PENDING')
@@ -728,38 +753,10 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
           return null;
         }
         const current = this.mapStep(eligible.rows[0] as Row);
-        const fencing = nextFencingToken(current.fencingToken);
-        const leaseExpires = new Date(Date.now() + params.leaseMs);
-        assertStepTransition(current.status, WorkflowStepStatus.CLAIMED);
-        const updated = await client.query(
-          `UPDATE edge_p7_workflow_steps SET
-             status = 'CLAIMED', owner_worker_id = $2, lease_expires_at = $3,
-             fencing_token = $4, attempt_count = attempt_count + 1,
-             started_at = COALESCE(started_at, NOW()), next_retry_at = NULL,
-             version = version + 1, updated_at = NOW()
-           WHERE id = $1 AND version = $5 RETURNING *`,
-          [current.id, params.workerId, leaseExpires, fencing, current.version],
-        );
-        if (!updated.rows[0]) {
-          throw new DomainError(ErrorCode.CONFLICT, 'Failed to claim step');
-        }
-        const step = this.mapStep(updated.rows[0] as Row);
-        const attemptRes = await client.query(
-          `INSERT INTO edge_p7_workflow_attempts
-             (step_id, attempt_number, worker_id, fencing_token, started_at, result)
-           VALUES ($1,$2,$3,$4,NOW(),'CLAIMED') RETURNING *`,
-          [step.id, step.attemptCount, params.workerId, fencing],
-        );
-        const wfRes = await client.query(
-          `SELECT * FROM edge_p7_workflow_instances WHERE id = $1`,
-          [step.workflowId],
-        );
+        const workflow = this.mapInstance((eligible.rows[0] as Row).workflow_row as Row);
+        const claimed = await this.claimLockedStep(current, workflow, { ...params, client });
         if (ownTx) await client.query('COMMIT');
-        return {
-          step,
-          workflow: this.mapInstance(wfRes.rows[0] as Row),
-          attempt: this.mapAttempt(attemptRes.rows[0] as Row),
-        };
+        return claimed;
       } catch (e) {
         if (ownTx) await client.query('ROLLBACK');
         throw e;
@@ -772,6 +769,86 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
     } finally {
       client.release();
     }
+  }
+
+  /** Claims a step whose row is locked by the caller's transaction: its writes cannot race. */
+  async claimLockedStep(
+    current: WorkflowStepRecord,
+    workflow: WorkflowInstanceRecord,
+    params: {
+      workerId: string;
+      leaseMs: number;
+      startImmediately?: boolean;
+      alongside?: (step: WorkflowStepRecord, workflow: WorkflowInstanceRecord) => Promise<unknown>;
+      client: unknown;
+    },
+  ): Promise<ClaimStepResult> {
+    const client = params.client as PoolClient;
+    const fencing = nextFencingToken(current.fencingToken);
+    const leaseExpires = new Date(Date.now() + params.leaseMs);
+    assertStepTransition(current.status, WorkflowStepStatus.CLAIMED);
+    const claimed: WorkflowStepRecord = {
+      ...current,
+      status: WorkflowStepStatus.CLAIMED,
+      ownerWorkerId: params.workerId,
+      leaseExpiresAt: leaseExpires,
+      fencingToken: fencing,
+      attemptCount: current.attemptCount + 1,
+      nextRetryAt: null,
+      version: current.version + 1,
+    };
+    // The row is locked since the SELECT: these writes cannot race and are sent together.
+    const attemptId = randomUUID();
+    const writes = Promise.all([
+      client.query(
+        `UPDATE edge_p7_workflow_steps SET
+             status = 'CLAIMED', owner_worker_id = $2, lease_expires_at = $3,
+             fencing_token = $4, attempt_count = attempt_count + 1,
+             started_at = COALESCE(started_at, NOW()), next_retry_at = NULL,
+             version = version + 1, updated_at = NOW()
+           WHERE id = $1 AND version = $5`,
+        [current.id, params.workerId, leaseExpires, fencing, current.version],
+      ),
+      client.query(
+        `INSERT INTO edge_p7_workflow_attempts
+             (id, step_id, attempt_number, worker_id, fencing_token, started_at, result)
+           VALUES ($5,$1,$2,$3,$4,NOW(),'CLAIMED')`,
+        [current.id, claimed.attemptCount, params.workerId, fencing, attemptId],
+      ),
+      params.startImmediately
+        ? this.updateStep(
+            current.id,
+            { status: WorkflowStepStatus.RUNNING },
+            claimed.version,
+            client,
+          )
+        : null,
+      params.alongside?.(claimed, workflow),
+    ]);
+    // In a managed transaction they are awaited with its COMMIT.
+    if (!deferWrite(client, writes)) await writes;
+    return {
+      step: params.startImmediately
+        ? { ...claimed, status: WorkflowStepStatus.RUNNING, version: claimed.version + 1 }
+        : claimed,
+      workflow,
+      attempt: {
+        id: attemptId,
+        stepId: current.id,
+        attemptNumber: claimed.attemptCount,
+        workerId: params.workerId,
+        fencingToken: fencing,
+        startedAt: new Date(),
+        endedAt: null,
+        result: 'CLAIMED',
+        errorClass: null,
+        retryClassification: null,
+        durationMs: null,
+        correlationId: null,
+        diagnostics: {},
+        createdAt: new Date(),
+      },
+    };
   }
 
   async renewLease(params: {
@@ -806,33 +883,36 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
     fencingToken: number;
     expectedVersion: number;
     outputSnapshot: Record<string, unknown>;
+    current?: WorkflowStepRecord;
     client?: unknown;
   }) {
-    const step = await this.getStep(params.stepId);
+    const step = params.current ?? (await this.getStep(params.stepId));
     if (!step) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Step not found');
     assertFencingToken(step.fencingToken, params.fencingToken);
     if (step.ownerWorkerId !== params.workerId) {
       throw new DomainError(ErrorCode.FORBIDDEN, 'Worker does not own lease');
     }
     assertStepTransition(step.status, WorkflowStepStatus.SUCCEEDED);
-    const updated = await this.updateStep(
-      params.stepId,
-      {
-        status: WorkflowStepStatus.SUCCEEDED,
-        outputSnapshot: params.outputSnapshot,
-        finishedAt: new Date(),
-        ownerWorkerId: params.workerId,
-      },
-      params.expectedVersion,
-      params.client,
-    );
-    await this.q(
-      `UPDATE edge_p7_workflow_attempts SET ended_at = NOW(), result = 'SUCCEEDED',
+    const [updated] = await Promise.all([
+      this.updateStep(
+        params.stepId,
+        {
+          status: WorkflowStepStatus.SUCCEEDED,
+          outputSnapshot: params.outputSnapshot,
+          finishedAt: new Date(),
+          ownerWorkerId: params.workerId,
+        },
+        params.expectedVersion,
+        params.client,
+      ),
+      this.q(
+        `UPDATE edge_p7_workflow_attempts SET ended_at = NOW(), result = 'SUCCEEDED',
          duration_ms = GREATEST(0, (EXTRACT(EPOCH FROM (NOW() - started_at))*1000)::int)
        WHERE step_id = $1 AND attempt_number = $2 AND fencing_token = $3`,
-      [params.stepId, step.attemptCount, params.fencingToken],
-      params.client,
-    );
+        [params.stepId, step.attemptCount, params.fencingToken],
+        params.client,
+      ),
+    ]);
     return updated;
   }
 
@@ -902,10 +982,7 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
     return rows.map((r) => this.mapStep(r));
   }
 
-  async appendAttempt(
-    input: Omit<WorkflowAttemptRecord, 'id' | 'createdAt'>,
-    client?: unknown,
-  ) {
+  async appendAttempt(input: Omit<WorkflowAttemptRecord, 'id' | 'createdAt'>, client?: unknown) {
     const rows = await this.q(
       `INSERT INTO edge_p7_workflow_attempts (
          step_id, attempt_number, worker_id, fencing_token, started_at, ended_at, result,
@@ -1113,7 +1190,10 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
        ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
-    return { items: rows.map((r) => this.mapTask(r)), total: num(totalRows[0]?.c) };
+    return {
+      items: rows.map((r) => this.mapTask(r)),
+      total: num(totalRows[0]?.c),
+    };
   }
   async updateHumanTask(
     id: string,
@@ -1206,7 +1286,10 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
        ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
-    return { items: rows.map((r) => this.mapHistory(r)), total: num(totalRows[0]?.c) };
+    return {
+      items: rows.map((r) => this.mapHistory(r)),
+      total: num(totalRows[0]?.c),
+    };
   }
   async createDeadLetter(
     input: Omit<WorkflowDeadLetterRecord, 'id' | 'createdAt' | 'resolvedAt' | 'resolvedBy'>,
@@ -1240,7 +1323,10 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
        ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
-    return { items: rows.map((r) => this.mapDeadLetter(r)), total: num(totalRows[0]?.c) };
+    return {
+      items: rows.map((r) => this.mapDeadLetter(r)),
+      total: num(totalRows[0]?.c),
+    };
   }
 
   async upsertWorker(
@@ -1317,6 +1403,9 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
        ORDER BY last_heartbeat_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
-    return { items: rows.map((r) => this.mapWorker(r)), total: num(totalRows[0]?.c) };
+    return {
+      items: rows.map((r) => this.mapWorker(r)),
+      total: num(totalRows[0]?.c),
+    };
   }
 }

@@ -25,7 +25,6 @@ docker compose up -d
 cp .env.example .env
 docker compose up -d postgres redis rabbitmq
 pnpm migrate:control
-pnpm seed:dev
 pnpm start:dev
 ```
 

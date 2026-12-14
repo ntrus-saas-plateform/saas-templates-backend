@@ -741,6 +741,10 @@ export class HandshakeProductControlEndpointUseCase {
       const res = await this.client.handshake({
         endpointId: prepared.endpoint.id,
         baseUrl: prepared.endpoint.baseUrl,
+        // The Business Backend may serve several products: it must know which
+        // product this endpoint is registered for, and echo it back only if it
+        // actually serves it (assertProductIdMatches fails closed otherwise).
+        payload: { productId: prepared.endpoint.productId },
         apiVersion: prepared.endpoint.apiVersion,
         contractVersion: prepared.endpoint.contractVersion,
         credentialRef: prepared.endpoint.credentialRef,
@@ -851,6 +855,10 @@ export class DiscoverProductControlContractUseCase {
       const res = await this.client.discoverContract({
         endpointId: prepared.endpoint.id,
         baseUrl: prepared.endpoint.baseUrl,
+        // The Business Backend may serve several products: it must know which
+        // product this endpoint is registered for, and echo it back only if it
+        // actually serves it (assertProductIdMatches fails closed otherwise).
+        payload: { productId: prepared.endpoint.productId },
         apiVersion: prepared.endpoint.apiVersion,
         contractVersion: prepared.endpoint.contractVersion,
         credentialRef: prepared.endpoint.credentialRef,
@@ -963,6 +971,10 @@ export class DiscoverProductControlCapabilitiesUseCase {
       const res = await this.client.discoverCapabilities({
         endpointId: prepared.endpoint.id,
         baseUrl: prepared.endpoint.baseUrl,
+        // The Business Backend may serve several products: it must know which
+        // product this endpoint is registered for, and echo it back only if it
+        // actually serves it (assertProductIdMatches fails closed otherwise).
+        payload: { productId: prepared.endpoint.productId },
         apiVersion: prepared.endpoint.apiVersion,
         contractVersion: prepared.endpoint.contractVersion,
         credentialRef: prepared.endpoint.credentialRef,
@@ -1066,6 +1078,10 @@ export class HealthCheckProductControlEndpointUseCase {
       const res = await this.client.verifyHealth({
         endpointId: prepared.endpoint.id,
         baseUrl: prepared.endpoint.baseUrl,
+        // The Business Backend may serve several products: it must know which
+        // product this endpoint is registered for, and echo it back only if it
+        // actually serves it (assertProductIdMatches fails closed otherwise).
+        payload: { productId: prepared.endpoint.productId },
         apiVersion: prepared.endpoint.apiVersion,
         contractVersion: prepared.endpoint.contractVersion,
         credentialRef: prepared.endpoint.credentialRef,

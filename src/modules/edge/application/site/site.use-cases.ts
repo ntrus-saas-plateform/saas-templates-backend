@@ -7,7 +7,6 @@ import {
 import type {
   SiteFilterOptions,
   SiteRepositoryPort,
-  SiteSeedBundle,
 } from '../../domain/ports/site-repository.port.js';
 
 export class GetSiteSettingsUseCase {
@@ -518,13 +517,6 @@ export class PublishSiteEntityUseCase {
       ...input,
       toStatus: SitePublicationStatus.PUBLISHED,
     });
-  }
-}
-
-export class SeedSiteCmsUseCase {
-  constructor(private readonly site: SiteRepositoryPort) {}
-  execute(bundle: SiteSeedBundle) {
-    return this.site.replaceSeedBundle(bundle);
   }
 }
 

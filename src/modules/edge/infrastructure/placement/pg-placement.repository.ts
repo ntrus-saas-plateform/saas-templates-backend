@@ -386,17 +386,16 @@ export class PgPlacementRepository implements PlacementRepositoryPort {
       where.push(`(CAST(id AS text) ILIKE $${params.length} OR CAST(correlation_id AS text) ILIKE $${params.length})`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_placement_requests ${clause}`,
-      params,
-    );
+    const filters = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
+    const [count, rows] = await Promise.all([
+      this.q<{ c: string }>(
+      `SELECT COUNT(*)::text AS c FROM edge_p7_placement_requests ${clause}`, filters),
+      this.q(
       `SELECT * FROM edge_p7_placement_requests ${clause}
        ORDER BY created_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+       LIMIT $${params.length - 1} OFFSET $${params.length}`, params),
+    ]);
     return { items: rows.map((r) => this.mapRequest(r)), total: Number(count[0]?.c ?? 0) };
   }
 
@@ -520,17 +519,16 @@ export class PgPlacementRepository implements PlacementRepositoryPort {
       where.push(`placement_request_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_placement_decisions ${clause}`,
-      params,
-    );
+    const filters = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
+    const [count, rows] = await Promise.all([
+      this.q<{ c: string }>(
+      `SELECT COUNT(*)::text AS c FROM edge_p7_placement_decisions ${clause}`, filters),
+      this.q(
       `SELECT * FROM edge_p7_placement_decisions ${clause}
        ORDER BY created_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+       LIMIT $${params.length - 1} OFFSET $${params.length}`, params),
+    ]);
     return { items: rows.map((r) => this.mapDecision(r)), total: Number(count[0]?.c ?? 0) };
   }
 
@@ -540,8 +538,8 @@ export class PgPlacementRepository implements PlacementRepositoryPort {
     >,
     client?: unknown,
   ): Promise<PlacementCandidateEvaluation[]> {
-    const out: PlacementCandidateEvaluation[] = [];
-    for (const row of rows) {
+    return Promise.all(
+      rows.map(async (row) => {
       const inserted = await this.q(
         `INSERT INTO edge_p7_placement_candidate_evaluations (
            decision_id, placement_request_id, platform_id, environment_id, profile_id,
@@ -568,9 +566,9 @@ export class PgPlacementRepository implements PlacementRepositoryPort {
         ],
         client,
       );
-      out.push(this.mapCandidate(inserted[0]!));
-    }
-    return out;
+      return this.mapCandidate(inserted[0]!);
+      }),
+    );
   }
 
   async listCandidates(decisionId: string): Promise<PlacementCandidateEvaluation[]> {
@@ -700,17 +698,16 @@ export class PgPlacementRepository implements PlacementRepositoryPort {
       where.push(`resource_type = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_capacity_inventory ${clause}`,
-      params,
-    );
+    const filters = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
+    const [count, rows] = await Promise.all([
+      this.q<{ c: string }>(
+      `SELECT COUNT(*)::text AS c FROM edge_p7_capacity_inventory ${clause}`, filters),
+      this.q(
       `SELECT * FROM edge_p7_capacity_inventory ${clause}
        ORDER BY updated_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+       LIMIT $${params.length - 1} OFFSET $${params.length}`, params),
+    ]);
     return { items: rows.map((r) => this.mapInventory(r)), total: Number(count[0]?.c ?? 0) };
   }
 
@@ -1092,17 +1089,16 @@ export class PgPlacementRepository implements PlacementRepositoryPort {
       where.push(`environment_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_capacity_reservations ${clause}`,
-      params,
-    );
+    const filters = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
+    const [count, rows] = await Promise.all([
+      this.q<{ c: string }>(
+      `SELECT COUNT(*)::text AS c FROM edge_p7_capacity_reservations ${clause}`, filters),
+      this.q(
       `SELECT * FROM edge_p7_capacity_reservations ${clause}
        ORDER BY created_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+       LIMIT $${params.length - 1} OFFSET $${params.length}`, params),
+    ]);
     return { items: rows.map((r) => this.mapReservation(r)), total: Number(count[0]?.c ?? 0) };
   }
 
@@ -1219,17 +1215,16 @@ export class PgPlacementRepository implements PlacementRepositoryPort {
       where.push(`(code ILIKE $${params.length} OR name ILIKE $${params.length})`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_placement_policies ${clause}`,
-      params,
-    );
+    const filters = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
+    const [count, rows] = await Promise.all([
+      this.q<{ c: string }>(
+      `SELECT COUNT(*)::text AS c FROM edge_p7_placement_policies ${clause}`, filters),
+      this.q(
       `SELECT * FROM edge_p7_placement_policies ${clause}
        ORDER BY updated_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+       LIMIT $${params.length - 1} OFFSET $${params.length}`, params),
+    ]);
     return { items: rows.map((r) => this.mapPolicy(r)), total: Number(count[0]?.c ?? 0) };
   }
 
@@ -1276,17 +1271,16 @@ export class PgPlacementRepository implements PlacementRepositoryPort {
       where.push(`resource_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_placement_history ${clause}`,
-      params,
-    );
+    const filters = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
+    const [count, rows] = await Promise.all([
+      this.q<{ c: string }>(
+      `SELECT COUNT(*)::text AS c FROM edge_p7_placement_history ${clause}`, filters),
+      this.q(
       `SELECT * FROM edge_p7_placement_history ${clause}
        ORDER BY created_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+       LIMIT $${params.length - 1} OFFSET $${params.length}`, params),
+    ]);
     return { items: rows.map((r) => this.mapHistory(r)), total: Number(count[0]?.c ?? 0) };
   }
 }

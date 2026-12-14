@@ -1,3 +1,4 @@
+import { SERVICE_ACTORS } from '../../domain/service-actors.js';
 import { Injectable } from '@nestjs/common';
 import type {
   ProvisioningCompleteInput,
@@ -35,7 +36,7 @@ export class DurableSubscriptionProvisioningAdapter
 
     const authorization = raw as CanonicalProvisioningAuthorization;
     const result = await this.accept.execute({
-      actorId: 'p5-coordination',
+      actorId: SERVICE_ACTORS.P5_COORDINATION,
       authorization,
       source: 'P5_COORDINATION',
       expectedAccountId: input.accountId,

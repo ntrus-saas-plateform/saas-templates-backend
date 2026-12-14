@@ -11,6 +11,9 @@ import { LoggerService } from '../logging/logger.service.js';
 import { APP_CONFIG } from '../configuration/configuration.module.js';
 import type { EnvironmentConfig } from '../configuration/environment.schema.js';
 
+/** Opaque outbox scope used by every Edge control-plane domain (see migration 177). */
+const EDGE_CONTROL_PLANE_OUTBOX_SCOPE = 'edge-control-plane';
+
 const LEADER_LOCK_KEY = 'platform:lock:outbox-publisher';
 const LEADER_LOCK_TTL_SECONDS = 15;
 
@@ -65,6 +68,8 @@ export class OutboxPublisher implements OnModuleInit, OnModuleDestroy {
         await this.publishForTenant(row.id);
         await this.publishControlPlaneForTenant(row.id);
       }
+      // Edge control-plane scope (P5/P6/P7/sales/marketing) is not a platform tenant.
+      await this.publishControlPlaneForTenant(EDGE_CONTROL_PLANE_OUTBOX_SCOPE);
     } finally {
       if (this.leaderToken) {
         await this.cache.releaseLock(LEADER_LOCK_KEY, this.leaderToken);

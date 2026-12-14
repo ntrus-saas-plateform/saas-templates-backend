@@ -142,7 +142,10 @@ export interface KeycloakRepositoryPort {
     input: Omit<KeycloakOrganizationRecord, 'createdAt' | 'updatedAt' | 'version'>,
     client?: unknown,
   ): Promise<KeycloakOrganizationRecord>;
+  /** Primary organization of the topology. */
   getOrganizationByTopology(topologyId: string, client?: unknown): Promise<KeycloakOrganizationRecord | null>;
+  /** Every organization of the topology, primary first. */
+  listOrganizationsByTopology(topologyId: string, client?: unknown): Promise<KeycloakOrganizationRecord[]>;
   updateOrganization(
     id: string,
     patch: Partial<Pick<KeycloakOrganizationRecord, 'status' | 'externalOrganizationId' | 'workflowId' | 'evidence'>>,

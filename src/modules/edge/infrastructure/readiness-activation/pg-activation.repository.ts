@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { deferWrite } from '../../../../shared/database/deferred-writes.js';
 import type { Pool, PoolClient } from 'pg';
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
@@ -728,7 +729,7 @@ export class PgActivationRepository implements ActivationRepositoryPort {
     },
     client?: unknown,
   ): Promise<void> {
-    await this.q(
+    const write = this.q(
       `INSERT INTO edge_p7_activation_history (
          resource_type, resource_id, tenant_id, from_status, to_status,
          action, reason, actor_id, details
@@ -746,5 +747,6 @@ export class PgActivationRepository implements ActivationRepositoryPort {
       ],
       client,
     );
+    if (!deferWrite(client, write)) await write;
   }
 }

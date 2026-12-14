@@ -1,4 +1,5 @@
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
+import type { WorkflowInstanceRecord } from '../../domain/workflow/workflow.types.js';
 import type { ControlPlaneOutboxTransactionService } from '../../../../shared/messaging/control-plane-outbox-transaction.service.js';
 import type { AuditEventRepositoryPort } from '../../domain/ports/audit-event-repository.port.js';
 import { EDGE_P7_OUTBOX_TENANT } from '../../domain/provisioning/provisioning.events.js';
@@ -1069,11 +1070,15 @@ type WorkflowCreateStart = {
     inputSnapshot?: Record<string, unknown>;
     provisioningRequestId?: string | null;
     businessReference?: string | null;
-  }): Promise<{ id: string; state: string }>;
+  }): Promise<WorkflowInstanceRecord>;
 };
 
 type WorkflowStart = {
-  execute(input: { actorId: string; workflowId: string }): Promise<{ id: string; state: string }>;
+  execute(input: {
+    actorId: string;
+    workflowId: string;
+    instance?: WorkflowInstanceRecord;
+  }): Promise<{ id: string; state: string }>;
 };
 
 export class RequestExperienceProvisionUseCase {
@@ -1094,12 +1099,20 @@ export class RequestExperienceProvisionUseCase {
     assignmentId: string;
     provisioningRequestId?: string | null;
   }) {
-    const wfExisting = await this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey);
+    const [wfExisting, assignment, definition] = await Promise.all([
+      this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey),
+      this.repo.getAssignment(input.assignmentId),
+      ensureExperienceDefinition(
+      this.wfRepo,
+      this.outbox,
+      this.audit,
+      input.actorId,
+      'provision',
+    ),
+    ]);
     if (wfExisting) {
-      return { workflow: wfExisting, assignment: await this.repo.getAssignment(input.assignmentId) };
+      return { workflow: wfExisting, assignment: assignment };
     }
-
-    const assignment = await this.repo.getAssignment(input.assignmentId);
     if (!assignment) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Experience assignment not found');
     }
@@ -1125,14 +1138,6 @@ export class RequestExperienceProvisionUseCase {
         [{ code: ExperienceErrorCode.AUTHORIZATION_FAILED }],
       );
     }
-
-    const definition = await ensureExperienceDefinition(
-      this.wfRepo,
-      this.outbox,
-      this.audit,
-      input.actorId,
-      'provision',
-    );
 
     const instance = await this.createInstance.execute({
       actorId: input.actorId,
@@ -1191,14 +1196,11 @@ export class RequestExperienceProvisionUseCase {
       );
     });
 
-    const started = await this.startWorkflow.execute({
-      actorId: input.actorId,
-      workflowId: instance.id,
-    });
-    return {
-      workflow: started,
-      assignment: await this.repo.getAssignment(assignment.id),
-    };
+    const [started, current] = await Promise.all([
+      this.startWorkflow.execute({ actorId: input.actorId, workflowId: instance.id, instance }),
+      this.repo.getAssignment(assignment.id),
+    ]);
+    return { workflow: started, assignment: current };
   }
 }
 
@@ -1220,12 +1222,20 @@ export class RequestExperienceDeactivateUseCase {
     assignmentId: string;
     provisioningRequestId?: string | null;
   }) {
-    const wfExisting = await this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey);
+    const [wfExisting, assignment, definition] = await Promise.all([
+      this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey),
+      this.repo.getAssignment(input.assignmentId),
+      ensureExperienceDefinition(
+      this.wfRepo,
+      this.outbox,
+      this.audit,
+      input.actorId,
+      'deactivate',
+    ),
+    ]);
     if (wfExisting) {
-      return { workflow: wfExisting, assignment: await this.repo.getAssignment(input.assignmentId) };
+      return { workflow: wfExisting, assignment: assignment };
     }
-
-    const assignment = await this.repo.getAssignment(input.assignmentId);
     if (!assignment) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Experience assignment not found');
     }
@@ -1251,14 +1261,6 @@ export class RequestExperienceDeactivateUseCase {
         [{ code: ExperienceErrorCode.AUTHORIZATION_FAILED }],
       );
     }
-
-    const definition = await ensureExperienceDefinition(
-      this.wfRepo,
-      this.outbox,
-      this.audit,
-      input.actorId,
-      'deactivate',
-    );
 
     const instance = await this.createInstance.execute({
       actorId: input.actorId,
@@ -1317,13 +1319,10 @@ export class RequestExperienceDeactivateUseCase {
       );
     });
 
-    const started = await this.startWorkflow.execute({
-      actorId: input.actorId,
-      workflowId: instance.id,
-    });
-    return {
-      workflow: started,
-      assignment: await this.repo.getAssignment(assignment.id),
-    };
+    const [started, current] = await Promise.all([
+      this.startWorkflow.execute({ actorId: input.actorId, workflowId: instance.id, instance }),
+      this.repo.getAssignment(assignment.id),
+    ]);
+    return { workflow: started, assignment: current };
   }
 }

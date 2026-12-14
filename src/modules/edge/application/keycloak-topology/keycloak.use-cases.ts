@@ -532,13 +532,28 @@ export class CreateKeycloakTopologyUseCase {
       validationContext: KeycloakPlanValidationContext;
     },
   ) {
-    const provider = await this.repo.getProviderById(input.providerId);
+    const [provider, server, view, place, existing] = await Promise.all([
+      this.repo.getProviderById(input.providerId),
+      this.repo.getServerById(input.serverId),
+      input.authorizationId && input.authorizationVersion != null
+        ? this.auth.revalidateBoundAuthorization({
+            authorizationRowId: input.authorizationId,
+            authorizationVersion: input.authorizationVersion,
+            provisioningRequestId: input.provisioningRequestId ?? null,
+          })
+        : input.provisioningRequestId
+          ? this.auth.getWorkflowReadyRequest(input.provisioningRequestId)
+          : null,
+      input.placementDecisionId
+        ? this.placement.getWorkflowReadyPlacement(input.placementDecisionId)
+        : null,
+      this.repo.getActiveTopologyByKey(input.tenantId, input.productId, input.serverId),
+    ]);
     if (!provider) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Keycloak provider not found', [
         { code: KeycloakErrorCode.PROVIDER_UNAVAILABLE },
       ]);
     }
-    const server = await this.repo.getServerById(input.serverId);
     if (!server) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Keycloak server not found', [
         { code: KeycloakErrorCode.SERVER_UNAVAILABLE },
@@ -549,16 +564,6 @@ export class CreateKeycloakTopologyUseCase {
     // persisted on the topology and re-checked before every later mutation.
     let boundAuthorization: { authorizationId: string; authorizationVersion: number } | null = null;
     if (input.provisioningRequestId || (input.authorizationId && input.authorizationVersion)) {
-      const view =
-        input.authorizationId && input.authorizationVersion != null
-          ? await this.auth.revalidateBoundAuthorization({
-              authorizationRowId: input.authorizationId,
-              authorizationVersion: input.authorizationVersion,
-              provisioningRequestId: input.provisioningRequestId ?? null,
-            })
-          : input.provisioningRequestId
-            ? await this.auth.getWorkflowReadyRequest(input.provisioningRequestId)
-            : null;
       if (!view) {
         throw new DomainError(
           ErrorCode.FORBIDDEN,
@@ -584,7 +589,6 @@ export class CreateKeycloakTopologyUseCase {
     }
     // P7.3 placement (fail-closed) when a decision was provided.
     if (input.placementDecisionId) {
-      const place = await this.placement.getWorkflowReadyPlacement(input.placementDecisionId);
       if (!place) {
         throw new DomainError(ErrorCode.FORBIDDEN, 'Placement decision not workflow-ready', [
           { code: KeycloakErrorCode.PLACEMENT_INVALID },
@@ -614,11 +618,6 @@ export class CreateKeycloakTopologyUseCase {
     const fingerprint = computePlanFingerprint(input);
 
     // Collision check: one active topology per tenant+product+server.
-    const existing = await this.repo.getActiveTopologyByKey(
-      input.tenantId,
-      input.productId,
-      input.serverId,
-    );
     if (existing) {
       throw new DomainError(
         ErrorCode.CONFLICT,
@@ -913,7 +912,16 @@ export class RequestKeycloakProvisioningUseCase {
     provisioningRequestId?: string | null;
     start?: boolean;
   }) {
-    const wfExisting = await this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey);
+    const [wfExisting, revalidated, resumable] = await Promise.all([
+      this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey),
+      input.provisioningRequestId
+        ? revalidateAuthorization(this.auth, {
+            workflowId: '',
+            provisioningRequestId: input.provisioningRequestId,
+          })
+        : null,
+      this.findResumableTopology(input.plan),
+    ]);
     if (wfExisting) {
       const topologyId = String(wfExisting.inputSnapshot.topologyId ?? '');
       const topology = topologyId ? await this.repo.getTopology(topologyId) : null;
@@ -921,32 +929,26 @@ export class RequestKeycloakProvisioningUseCase {
     }
 
     // P7.1 fail-closed: a provisioning request is MANDATORY for provisioning.
-    if (!input.provisioningRequestId) {
+    if (!input.provisioningRequestId || !revalidated) {
       throw new DomainError(
         ErrorCode.FORBIDDEN,
         'P7.1 provisioning authorization request required (fail-closed)',
         [{ code: KeycloakErrorCode.AUTHORIZATION_FAILED }],
       );
     }
-    const revalidated = await revalidateAuthorization(this.auth, {
-      workflowId: '',
-      provisioningRequestId: input.provisioningRequestId,
-    });
     if (!revalidated.ok) {
       throw new DomainError(ErrorCode.FORBIDDEN, `P7.1 authorization not valid: ${revalidated.reason}`, [
         { code: KeycloakErrorCode.AUTHORIZATION_FAILED, reason: revalidated.reason },
       ]);
     }
 
-    const definition = await ensureKeycloakDefinition(
-      this.wfRepo,
-      this.outbox,
-      this.audit,
-      input.actorId,
-    );
-
     // 1) Create topology (atomic: row + version + history + audit + outbox event).
-    const topology = await new CreateKeycloakTopologyUseCase(
+    //    A topology left behind by a failed workflow is resumed: its steps are
+    //    observe-then-apply, so resources already created are kept.
+    const [definition, topology] = await Promise.all([
+      ensureKeycloakDefinition(this.wfRepo, this.outbox, this.audit, input.actorId),
+      resumable ??
+        new CreateKeycloakTopologyUseCase(
       this.repo,
       this.auth,
       this.placement,
@@ -958,7 +960,8 @@ export class RequestKeycloakProvisioningUseCase {
       correlationId: input.correlationId,
       provisioningRequestId: input.provisioningRequestId,
       validationContext: input.validationContext,
-    });
+    }),
+    ]);
 
     // 2) Create workflow instance (P7.4 revalidates authorization again).
     const instance = await this.createInstance.execute({
@@ -982,8 +985,8 @@ export class RequestKeycloakProvisioningUseCase {
     });
 
     // 3) Bind workflow to topology (own tx — idempotent).
-    const bound = await this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client) =>
-      this.repo.updateTopology(
+    const bound = await this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client) => {
+      const updated = await this.repo.updateTopology(
         topology.id,
         {
           workflowId: instance.id,
@@ -993,9 +996,10 @@ export class RequestKeycloakProvisioningUseCase {
         topology.version,
         input.actorId,
         client,
-      ),
-    );
-    await this.bindWorkflowHistory(topology.id, instance.id, input.actorId);
+      );
+      await this.bindWorkflowHistory(topology.id, instance.id, input.actorId, client);
+      return updated;
+    });
 
     let started = null;
     if (input.start !== false) {
@@ -1007,9 +1011,20 @@ export class RequestKeycloakProvisioningUseCase {
     return { workflow: started ?? instance, topology: bound };
   }
 
-  private async bindWorkflowHistory(topologyId: string, workflowId: string, actorId: string) {
-    await this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client) =>
-      this.repo.appendHistory(
+  /** Same tenant/product/server/type, not READY, and no live workflow — anything else stays a collision. */
+  private async findResumableTopology(plan: KeycloakPlanInput) {
+    const existing = await this.repo.getActiveTopologyByKey(plan.tenantId, plan.productId, plan.serverId);
+    if (!existing || existing.topologyType !== plan.topologyType) return null;
+    if (existing.status === KeycloakTopologyStatus.READY) return null;
+    if (existing.workflowId) {
+      const previous = await this.wfRepo.getInstance(existing.workflowId);
+      if (previous && !['FAILED', 'CANCELLED', 'TIMED_OUT'].includes(String(previous.state))) return null;
+    }
+    return existing;
+  }
+
+  private bindWorkflowHistory(topologyId: string, workflowId: string, actorId: string, client: unknown) {
+    return this.repo.appendHistory(
         {
           resourceType: 'KEYCLOAK_TOPOLOGY',
           resourceId: topologyId,
@@ -1023,8 +1038,7 @@ export class RequestKeycloakProvisioningUseCase {
           details: { workflowId },
         },
         client,
-      ),
-    );
+      );
   }
 }
 

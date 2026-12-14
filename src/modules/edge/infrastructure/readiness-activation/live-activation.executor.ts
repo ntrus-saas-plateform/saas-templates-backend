@@ -125,6 +125,11 @@ function authorizationEvidence(
   };
 }
 
+export interface SharedRuntimeEvidencePort {
+  /** Null unless the placement reservation is COMMITTED and the last runtime health check succeeded. */
+  find(provisioningRequestId: string): Promise<{ reservationId: string; endpointId: string; healthCheckedAt: string } | null>;
+}
+
 type CheckWrite = {
   checkCode: string;
   status: ReadinessCheckStatus;
@@ -154,6 +159,8 @@ export function createLiveActivationExecutor(deps: {
   subscriptions?: SubscriptionRepositoryPort | null;
   outbox?: ControlPlaneOutboxTransactionService | null;
   tenantRuntimeStatus?: TenantRuntimeStatusPort | null;
+  /** SHARED_SAAS: no dedicated resource exists; the proof is the committed slot on a healthy shared runtime. */
+  sharedRuntime?: SharedRuntimeEvidencePort | null;
 }): ActivationLiveExecutor {
   const validateLease = async (
     input: WorkflowHandlerInput,
@@ -262,6 +269,30 @@ export function createLiveActivationExecutor(deps: {
     }
   };
 
+  /**
+   * Gate reads sent together with the first read of a step. Only when the workflow input carries
+   * the whole authorization binding: the record read in parallel is then not needed to decide.
+   */
+  const gateReads = new WeakMap<
+    WorkflowHandlerInput,
+    { lease: Promise<LeaseValidationResult | null>; decision: Promise<AuthorizationDecision> }
+  >();
+  const readGateAhead = (input: WorkflowHandlerInput, s: Record<string, unknown>): void => {
+    if (!str(s.authorizationRowId) || intOf(s.authorizationVersion) == null) return;
+    if (!str(s.provisioningRequestId)) return;
+    const reads = {
+      lease: validateLease(input),
+      decision: revalidateAuthorization(s, {
+        authorizationRowId: null,
+        authorizationVersion: null,
+        provisioningRequestId: null,
+      }),
+    };
+    reads.lease.catch(() => undefined);
+    reads.decision.catch(() => undefined);
+    gateReads.set(input, reads);
+  };
+
   const gateMutation = async (
     input: WorkflowHandlerInput,
     bound: {
@@ -278,8 +309,12 @@ export function createLiveActivationExecutor(deps: {
     const startedAt = Date.now();
     const s = snap(input);
 
+    // Independent reads sent together; the lease verdict still comes first.
+    const ahead = gateReads.get(input);
+    const deciding = ahead?.decision ?? revalidateAuthorization(s, bound);
+    deciding.catch(() => undefined);
     {
-      const leaseCheck = await validateLease(input);
+      const leaseCheck = await (ahead?.lease ?? validateLease(input));
       if (leaseCheck && !leaseCheck.valid) {
         await recordEvidence(
           {
@@ -304,7 +339,7 @@ export function createLiveActivationExecutor(deps: {
       }
     }
 
-    const decision = await revalidateAuthorization(s, bound);
+    const decision = await deciding;
     const evidence = authorizationEvidence(decision, {
       tenantId: bound.tenantId,
       productId: bound.productId,
@@ -394,6 +429,7 @@ export function createLiveActivationExecutor(deps: {
     const s = snap(input);
     const startedAt = Date.now();
     const actorId = str(s.actorId) ?? input.workerId ?? 'workflow-worker';
+    readGateAhead(input, s);
 
     try {
       switch (key) {
@@ -487,16 +523,23 @@ export function createLiveActivationExecutor(deps: {
               p.status === ResourcePlanStatus.VALIDATED ||
               String(p.status) === 'READY',
           );
-          const passed = readyResources.length > 0 || readyPlans.length > 0;
+          const shared =
+            readyResources.length === 0 && readyPlans.length === 0 && evaluation.provisioningRequestId
+              ? ((await deps.sharedRuntime?.find(evaluation.provisioningRequestId)) ?? null)
+              : null;
+          const passed = readyResources.length > 0 || readyPlans.length > 0 || shared !== null;
           await writeCheck(evaluation, {
             checkCode: 'infra.resources_ready',
             status: passed ? ReadinessCheckStatus.PASSED : ReadinessCheckStatus.FAILED,
             message: passed
-              ? 'Infrastructure READY evidence found'
+              ? shared
+                ? 'Committed slot on a healthy shared runtime'
+                : 'Infrastructure READY evidence found'
               : 'No READY/DEPLOYED infrastructure resource or plan',
             details: {
               readyResourceCount: readyResources.length,
               readyPlanCount: readyPlans.length,
+              ...(shared ? { sharedRuntime: shared } : {}),
             },
           });
           return ok({ check: passed ? 'PASSED' : 'FAILED' });
@@ -867,6 +910,30 @@ export function createLiveActivationExecutor(deps: {
                 },
           );
 
+          // AUD-P2-05: individual check steps record their verdict and let the
+          // saga run every check (complete readiness report), but the aggregate
+          // step is the gate — a NOT_READY evaluation must never surface as a
+          // SUCCEEDED workflow. Not retryable: re-running this step alone does
+          // not re-run the checks; operators start a new evaluation instead.
+          if (!agg.ready) {
+            const notReady = fail(
+              ActivationErrorCode.READINESS_NOT_READY,
+              `Readiness NOT_READY — blocking checks: ${agg.blockingCodes.join(', ') || 'none'}`,
+              false,
+            );
+            return notReady.status === 'FAILED'
+              ? {
+                  ...notReady,
+                  diagnostics: {
+                    ...notReady.diagnostics,
+                    evaluationStatus: agg.evaluationStatus,
+                    ready: false,
+                    blockingCodes: agg.blockingCodes,
+                    overallScore: agg.overallScore,
+                  },
+                }
+              : notReady;
+          }
           return ok({
             evaluationStatus: agg.evaluationStatus,
             ready: agg.ready,
@@ -991,7 +1058,10 @@ export function createLiveActivationExecutor(deps: {
           if (!evaluationId) {
             return fail(ActivationErrorCode.READINESS_NOT_READY, 'Evaluation binding missing');
           }
-          const evaluation = await deps.repo.getEvaluation(evaluationId);
+          const [evaluation, fresh] = await Promise.all([
+            deps.repo.getEvaluation(evaluationId),
+            deps.repo.getActivationRecord(record.id),
+          ]);
           if (!evaluation || evaluation.evaluationStatus !== ReadinessEvaluationStatus.READY) {
             return fail(
               ActivationErrorCode.READINESS_NOT_READY,
@@ -999,7 +1069,6 @@ export function createLiveActivationExecutor(deps: {
             );
           }
 
-          const fresh = await deps.repo.getActivationRecord(record.id);
           if (!fresh) return fail(ActivationErrorCode.VALIDATION, 'Activation record missing');
           const activatedAt = new Date();
           await deps.repo.updateActivationRecord(
@@ -1013,7 +1082,8 @@ export function createLiveActivationExecutor(deps: {
             fresh.version,
             actorId,
           );
-          await deps.repo.appendHistory({
+          await Promise.all([
+            deps.repo.appendHistory({
             resourceType: 'ACTIVATION_RECORD',
             resourceId: fresh.id,
             tenantId: fresh.tenantId,
@@ -1022,8 +1092,8 @@ export function createLiveActivationExecutor(deps: {
             action: 'MARK_ACTIVE',
             actorId,
             details: { evaluationId },
-          });
-          await recordEvidence(
+          }),
+            recordEvidence(
             {
               activationRecordId: fresh.id,
               evaluationId,
@@ -1034,7 +1104,8 @@ export function createLiveActivationExecutor(deps: {
             'SUCCEEDED',
             { activatedAt: activatedAt.toISOString() },
             startedAt,
-          );
+          ),
+          ]);
           return ok({ activationStatus: ActivationRecordStatus.ACTIVE, activatedAt });
         }
 

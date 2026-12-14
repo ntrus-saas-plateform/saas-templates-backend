@@ -43,6 +43,29 @@ describe('P7.7 security — SSRF origin guard (registered server origin only)', 
   const okFetch = (async () =>
     new Response('{}', { status: 200 })) as unknown as typeof fetch;
 
+  it.each(['edge-admin', 'EDGE-ADMIN', 'master'])(
+    'never places a tenant in the administration realm (%s)',
+    async (realm) => {
+      let calls = 0;
+      const adapter = new HttpKeycloakAdminAdapter({
+        secrets,
+        reservedRealms: ['edge-admin'],
+        fetchImpl: (async () => {
+          calls += 1;
+          return new Response('{}', { status: 200 });
+        }) as unknown as typeof fetch,
+      });
+      const refused = { details: [{ code: 'REALM_RESERVED' }] };
+      await expect(
+        adapter.createRealm(conn, { realmName: realm } as never),
+      ).rejects.toMatchObject(refused);
+      await expect(
+        adapter.updateRealmSettings(conn, realm, {}),
+      ).rejects.toMatchObject(refused);
+      expect(calls).toBe(0);
+    },
+  );
+
   it('OIDC discovery is ALWAYS built from the registered origin (no caller URL)', async () => {
     const seen: string[] = [];
     const spy = (async (url: string | URL | Request) => {

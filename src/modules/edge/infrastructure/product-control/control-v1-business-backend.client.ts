@@ -83,6 +83,36 @@ export class ControlV1BusinessBackendClient {
     });
   }
 
+  async putTenantConfig(
+    tenantId: string,
+    key: string,
+    value: Record<string, unknown>,
+    idempotencyKey: string,
+  ): Promise<ControlV1BbHttpResult> {
+    return this.request(
+      'PUT',
+      `/control/v1/tenants/${encodeURIComponent(tenantId)}/configs/${encodeURIComponent(key)}`,
+      { body: value, idempotencyKey },
+    );
+  }
+
+  async listTenantConfigs(tenantId: string): Promise<ControlV1BbHttpResult> {
+    return this.request('GET', `/control/v1/tenants/${encodeURIComponent(tenantId)}/configs`);
+  }
+
+  /** Applies a decision on one domain of the tenant. */
+  async putTenantDomain(
+    tenantId: string,
+    body: Record<string, unknown>,
+  ): Promise<ControlV1BbHttpResult> {
+    return this.request('PUT', `/control/v1/tenants/${encodeURIComponent(tenantId)}/domains`, { body });
+  }
+
+  /** Custom domains asked for by the tenants, waiting for an answer. */
+  async listDomainRequests(): Promise<ControlV1BbHttpResult> {
+    return this.request('GET', '/control/v1/domains/requests');
+  }
+
   /** RGOM-E7.6 — suspend BB tenant (payment delinquency / ops). */
   async suspendTenant(
     body: { tenant_id: string; reason: string; effective_at?: string },

@@ -21,7 +21,6 @@ import type {
   SiteRepositoryPort,
   SiteResource,
   SiteResourceCategory,
-  SiteSeedBundle,
   SiteSegment,
   SiteSettings,
   SiteSolution,
@@ -1131,49 +1130,6 @@ export class PgSiteRepository implements SiteRepositoryPort {
     );
     if (!rows[0]) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Lead not found');
     return this.mapLead(rows[0]);
-  }
-
-  async replaceSeedBundle(bundle: SiteSeedBundle): Promise<SitePublicBundle> {
-    for (const item of bundle.settings ?? []) {
-      await this.upsertSettings(item);
-    }
-    for (const item of bundle.navItems ?? []) {
-      await this.upsertNavItem(item);
-    }
-    for (const item of bundle.pages ?? []) {
-      await this.upsertPage(item);
-    }
-    for (const item of bundle.products ?? []) {
-      await this.upsertProduct(item);
-    }
-    for (const item of bundle.industries ?? []) {
-      await this.upsertIndustry(item);
-    }
-    for (const item of bundle.segments ?? []) {
-      await this.upsertSegment(item);
-    }
-    for (const item of bundle.solutions ?? []) {
-      await this.upsertSolution(item);
-    }
-    for (const item of bundle.capabilities ?? []) {
-      await this.upsertCapability(item);
-    }
-    for (const item of bundle.resourceCategories ?? []) {
-      await this.upsertResourceCategory(item);
-    }
-    for (const item of bundle.resources ?? []) {
-      await this.upsertResource(item);
-    }
-    for (const item of bundle.planPresentations ?? []) {
-      await this.upsertPlanPresentation(item);
-    }
-    for (const item of bundle.pricingCopy ?? []) {
-      await this.upsertPricingCopy(item);
-    }
-    for (const item of bundle.media ?? []) {
-      await this.upsertMedia(item);
-    }
-    return this.getPublicBundle(false);
   }
 
   private mapSubscriber(r: Record<string, unknown>): SiteNewsletterSubscriber {

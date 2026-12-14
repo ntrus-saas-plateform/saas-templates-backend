@@ -2,8 +2,10 @@ import { Module } from '@nestjs/common';
 import { MessagingModule } from '../../shared/messaging/messaging.module.js';
 import { EXTRA_INTEGRATION_EVENT_HANDLERS } from '../../core/domain/ports/integration-event-handler.port.js';
 import { EdgePersistenceModule } from './infrastructure/persistence/edge-persistence.module.js';
+import { tenantDomainProviders } from './infrastructure/tenant-domain/tenant-domain.providers.js';
 import { edgeApplicationProviders } from './infrastructure/edge-application.providers.js';
 import { MarketingLeadQualifiedSalesHandler } from './infrastructure/sales/marketing-lead-qualified.handler.js';
+import { SubscriptionActivationWorkerBootstrap } from './infrastructure/subscription/subscription-activation-worker.bootstrap.js';
 import { SalesHandoffRequestedHandler } from './infrastructure/subscription/sales-handoff-requested.handler.js';
 import { P10SubscriptionHandoffHandler } from './infrastructure/acquisition/p10-subscription-handoff.handler.js';
 import { BillingCoordinationRequestedHandler } from './infrastructure/billing/billing-coordination-requested.handler.js';
@@ -40,6 +42,9 @@ import { EdgeSalesPlatformController } from './presentation/controllers/sales-pl
 import { EdgeSubscriptionController } from './presentation/controllers/subscription.controller.js';
 import { EdgeBillingController } from './presentation/controllers/billing.controller.js';
 import { EdgeProvisioningController } from './presentation/controllers/provisioning.controller.js';
+import { EdgeProvisioningOverviewController } from './presentation/controllers/provisioning-overview.controller.js';
+import { EdgeTenantDomainController } from './presentation/controllers/tenant-domain.controller.js';
+import { EdgeTenantProvisioningController } from './presentation/controllers/tenant-provisioning.controller.js';
 import { EdgeProvisioningJobsController } from './presentation/controllers/provisioning-jobs.controller.js';
 import { EdgeP5ProvisioningIntegrationController } from './presentation/controllers/p5-provisioning-integration.controller.js';
 import { EdgeRegistryController } from './presentation/controllers/registry.controller.js';
@@ -122,6 +127,9 @@ import { EdgeIndustryClassificationController } from './presentation/controllers
     EdgeSubscriptionController,
     EdgeBillingController,
     EdgeProvisioningController,
+    EdgeProvisioningOverviewController,
+    EdgeTenantProvisioningController,
+    EdgeTenantDomainController,
     EdgeProvisioningJobsController,
     EdgeP5ProvisioningIntegrationController,
     EdgeRegistryController,
@@ -159,6 +167,7 @@ import { EdgeIndustryClassificationController } from './presentation/controllers
   ],
   providers: [
     ...edgeApplicationProviders,
+    ...tenantDomainProviders,
     {
       provide: IndustryClassificationUseCases,
       useFactory: (repository: IndustryClassificationRepositoryPort) =>
@@ -169,6 +178,7 @@ import { EdgeIndustryClassificationController } from './presentation/controllers
     SalesHandoffRequestedHandler,
     P10SubscriptionHandoffHandler,
     BillingCoordinationRequestedHandler,
+    SubscriptionActivationWorkerBootstrap,
     BillingJobsBootstrap,
     ProvisioningJobsBootstrap,
     WorkflowWorkerBootstrap,

@@ -12,18 +12,9 @@ The marketing site (`adge-site`) PreferApi layer reads public acquisition endpoi
 | Acquisition → Forms | `/edge/acquisition` (Forms) | **Public form publications** — activate / suspend slugs |
 | Experience → Applications | `/edge/provisioning/experience` | **Get-started meta** — `slug`, `family` |
 
-## Seeds
+## Data management
 
-| Migration | What it seeds |
-|-----------|----------------|
-| `156_edge_get_started_catalog_seed.sql` | Profile/product marketing metadata, package `profileSlugs` |
-| `157_edge_p10_get_started_form_publications.sql` | Public form schemas + ACTIVE publications (slugs) |
-| `158_edge_get_started_experience_apps_seed.sql` | PUBLISHED P7 experience applications |
-
-```bash
-pnpm migrate:control-plane   # applies 156–158 when pending
-pnpm seed:get-started        # smoke verify / re-apply idempotent SQL
-```
+Demo seed datasets and re-apply commands were removed. Publish only real forms and catalog records through the authenticated console APIs.
 
 ## Public reads (site)
 

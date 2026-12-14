@@ -1,4 +1,10 @@
-import { Injectable, Inject, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  Logger,
+  OnApplicationBootstrap,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { Pool } from 'pg';
 import { APP_CONFIG } from '../configuration/configuration.module.js';
 import type { EnvironmentConfig } from '../configuration/environment.schema.js';
@@ -10,7 +16,7 @@ import { getDatabaseUrl } from './database-url.js';
  * a circular dependency with PgTenantRegistry (registry reads control plane only).
  */
 @Injectable()
-export class ControlPlaneDatabaseService implements OnModuleDestroy {
+export class ControlPlaneDatabaseService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly pool: Pool;
   private readonly breaker: CircuitBreaker;
 
@@ -20,6 +26,21 @@ export class ControlPlaneDatabaseService implements OnModuleDestroy {
       this.config.CIRCUIT_BREAKER_RESET_MS,
     );
     this.pool = new Pool(this.buildConfig());
+    // pg drops idle connections (network, server restart): without a listener it kills the process.
+    this.pool.on('error', (error) =>
+      new Logger(ControlPlaneDatabaseService.name).warn(`idle connection lost: ${error.message}`),
+    );
+  }
+
+  /** Opens the minimum connections now: the first burst of work does not wait for TLS handshakes. */
+  onApplicationBootstrap(): void {
+    if (this.config.NODE_ENV === 'test') return;
+    const { min = 0 } = this.pool.options;
+    void Promise.allSettled(Array.from({ length: min }, () => this.pool.connect())).then(
+      (opened) => {
+        for (const c of opened) if (c.status === 'fulfilled') c.value.release();
+      },
+    );
   }
 
   getPool(): Pool {
@@ -41,7 +62,11 @@ export class ControlPlaneDatabaseService implements OnModuleDestroy {
     const connectionString = getDatabaseUrl(this.config);
     return {
       connectionString,
+      // Statements issued together on one connection share a single network round trip.
+      pipeline: true,
       max: this.config.DB_POOL_MAX,
+      // Opening a connection costs several round trips (TCP, TLS, auth): keep some ready.
+      min: Math.min(this.config.DB_POOL_MIN, this.config.DB_POOL_MAX),
       idleTimeoutMillis: this.config.DB_POOL_IDLE_TIMEOUT_MS,
       connectionTimeoutMillis: this.config.DB_POOL_CONNECTION_TIMEOUT_MS,
       statement_timeout: this.config.DB_STATEMENT_TIMEOUT_MS,

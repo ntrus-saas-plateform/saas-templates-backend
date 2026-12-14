@@ -41,7 +41,6 @@ import {
   ListSiteSegmentsUseCase,
   ListSiteSolutionsUseCase,
   PublishSiteEntityUseCase,
-  SeedSiteCmsUseCase,
   TransitionSiteEntityUseCase,
   UpdateSiteLeadStatusUseCase,
   UpsertSiteCapabilityUseCase,
@@ -123,7 +122,6 @@ export class EdgeSiteController {
     private readonly updateLeadStatus: UpdateSiteLeadStatusUseCase,
     private readonly transition: TransitionSiteEntityUseCase,
     private readonly publish: PublishSiteEntityUseCase,
-    private readonly seed: SeedSiteCmsUseCase,
     private readonly listSubscribers: ListSiteNewsletterSubscribersUseCase,
     private readonly updateSubscriberStatus: UpdateSiteNewsletterSubscriberStatusUseCase,
     private readonly listCampaigns: ListSiteNewsletterCampaignsUseCase,
@@ -580,14 +578,6 @@ export class EdgeSiteController {
         buffer,
         updatedBy: this.actorId(),
       }),
-    };
-  }
-
-  @Post('seed')
-  @RequireEdgePermissions('platform:site:manage')
-  async seedCms(@Body() body: Record<string, unknown>) {
-    return {
-      data: await this.seed.execute(body as Parameters<SeedSiteCmsUseCase['execute']>[0]),
     };
   }
 

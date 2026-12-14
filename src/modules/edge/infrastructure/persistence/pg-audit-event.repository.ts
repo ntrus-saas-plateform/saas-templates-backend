@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
+import { deferWrite } from '../../../../shared/database/deferred-writes.js';
 import type {
   AuditEventRepositoryPort,
   CreateAuditEventParams,
@@ -35,7 +36,7 @@ export class PgAuditEventRepository implements AuditEventRepositoryPort {
   ): Promise<EdgeAuditEvent> {
     const id = randomUUID();
     const executor = client ? (client as PoolClient) : this.pool;
-    const result = await executor.query<Row>(
+    const write = executor.query<Row>(
       `INSERT INTO edge_audit_events (
          id, event_type, actor_id, subject_type, subject_id, vertical_id, details
        ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb)
@@ -50,7 +51,19 @@ export class PgAuditEventRepository implements AuditEventRepositoryPort {
         JSON.stringify(params.details ?? {}),
       ],
     );
-    return this.map(result.rows[0]);
+    if (deferWrite(client, write)) {
+      return {
+        id,
+        eventType: params.eventType,
+        actorId: params.actorId ?? null,
+        subjectType: params.subjectType ?? null,
+        subjectId: params.subjectId ?? null,
+        verticalId: params.verticalId ?? null,
+        details: params.details ?? {},
+        createdAt: new Date(),
+      };
+    }
+    return this.map((await write).rows[0]);
   }
 
   async list(params: {

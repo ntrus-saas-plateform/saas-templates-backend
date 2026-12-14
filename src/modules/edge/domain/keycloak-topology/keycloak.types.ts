@@ -247,6 +247,8 @@ export type KeycloakOrganizationRecord = {
   tenantId: string;
   orgAlias: string;
   orgName: string;
+  /** Exactly one primary organization per topology; a tenant may own several. */
+  isPrimary: boolean;
   externalOrganizationId: string | null;
   technicalPurpose: string;
   status: string;

@@ -1,4 +1,5 @@
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
+import type { WorkflowInstanceRecord } from '../../domain/workflow/workflow.types.js';
 import type { ControlPlaneOutboxTransactionService } from '../../../../shared/messaging/control-plane-outbox-transaction.service.js';
 import type { AuditEventRepositoryPort } from '../../domain/ports/audit-event-repository.port.js';
 import { EDGE_P7_OUTBOX_TENANT } from '../../domain/provisioning/provisioning.events.js';
@@ -425,8 +426,9 @@ export class CreateReadinessEvaluationUseCase {
         client,
       );
 
-      for (const code of READINESS_CHECK_CODES) {
-        await this.repo.upsertCheck(
+      await Promise.all(
+        READINESS_CHECK_CODES.map((code) =>
+          this.repo.upsertCheck(
           {
             evaluationId: created.id,
             tenantId: created.tenantId,
@@ -440,8 +442,9 @@ export class CreateReadinessEvaluationUseCase {
             checkedAt: null,
           },
           client,
-        );
-      }
+        ),
+        ),
+      );
 
       await this.repo.appendHistory(
         {
@@ -591,11 +594,15 @@ type WorkflowCreateStart = {
     inputSnapshot?: Record<string, unknown>;
     provisioningRequestId?: string | null;
     businessReference?: string | null;
-  }): Promise<{ id: string; state: string }>;
+  }): Promise<WorkflowInstanceRecord>;
 };
 
 type WorkflowStart = {
-  execute(input: { actorId: string; workflowId: string }): Promise<{ id: string; state: string }>;
+  execute(input: {
+    actorId: string;
+    workflowId: string;
+    instance?: WorkflowInstanceRecord;
+  }): Promise<{ id: string; state: string }>;
 };
 
 export class RequestReadinessEvaluateUseCase {
@@ -617,15 +624,23 @@ export class RequestReadinessEvaluateUseCase {
     activationRecordId?: string | null;
     provisioningRequestId?: string | null;
   }) {
-    const wfExisting = await this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey);
+    const [wfExisting, evaluation, definition] = await Promise.all([
+      this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey),
+      this.repo.getEvaluation(input.evaluationId),
+      ensureActivationDefinition(
+      this.wfRepo,
+      this.outbox,
+      this.audit,
+      input.actorId,
+      'evaluate',
+    ),
+    ]);
     if (wfExisting) {
       return {
         workflow: wfExisting,
-        evaluation: await this.repo.getEvaluation(input.evaluationId),
+        evaluation: evaluation,
       };
     }
-
-    const evaluation = await this.repo.getEvaluation(input.evaluationId);
     if (!evaluation) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Readiness evaluation not found');
     }
@@ -651,14 +666,6 @@ export class RequestReadinessEvaluateUseCase {
         [{ code: ActivationErrorCode.AUTHORIZATION_FAILED }],
       );
     }
-
-    const definition = await ensureActivationDefinition(
-      this.wfRepo,
-      this.outbox,
-      this.audit,
-      input.actorId,
-      'evaluate',
-    );
 
     const instance = await this.createInstance.execute({
       actorId: input.actorId,
@@ -734,14 +741,11 @@ export class RequestReadinessEvaluateUseCase {
       );
     });
 
-    const started = await this.startWorkflow.execute({
-      actorId: input.actorId,
-      workflowId: instance.id,
-    });
-    return {
-      workflow: started,
-      evaluation: await this.repo.getEvaluation(evaluation.id),
-    };
+    const [started, current] = await Promise.all([
+      this.startWorkflow.execute({ actorId: input.actorId, workflowId: instance.id, instance }),
+      this.repo.getEvaluation(evaluation.id),
+    ]);
+    return { workflow: started, evaluation: current };
   }
 }
 
@@ -764,15 +768,23 @@ export class RequestTechnicalActivationUseCase {
     activationRecordId: string;
     provisioningRequestId?: string | null;
   }) {
-    const wfExisting = await this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey);
+    const [wfExisting, record, definition] = await Promise.all([
+      this.wfRepo.getInstanceByIdempotencyKey(input.idempotencyKey),
+      this.repo.getActivationRecord(input.activationRecordId),
+      ensureActivationDefinition(
+      this.wfRepo,
+      this.outbox,
+      this.audit,
+      input.actorId,
+      'activate',
+    ),
+    ]);
     if (wfExisting) {
       return {
         workflow: wfExisting,
-        record: await this.repo.getActivationRecord(input.activationRecordId),
+        record: record,
       };
     }
-
-    const record = await this.repo.getActivationRecord(input.activationRecordId);
     if (!record) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Activation record not found');
     }
@@ -786,11 +798,14 @@ export class RequestTechnicalActivationUseCase {
         [{ code: ActivationErrorCode.AUTHORIZATION_FAILED }],
       );
     }
-    const revalidated = await this.auth.revalidateBoundAuthorization({
+    const [revalidated, boundEvaluation] = await Promise.all([
+      this.auth.revalidateBoundAuthorization({
       authorizationRowId: record.authorizationRowId,
       authorizationVersion: record.authorizationVersion,
       provisioningRequestId,
-    });
+      }),
+      record.readinessEvaluationId ? this.repo.getEvaluation(record.readinessEvaluationId) : null,
+    ]);
     if (!revalidated) {
       throw new DomainError(
         ErrorCode.FORBIDDEN,
@@ -800,8 +815,10 @@ export class RequestTechnicalActivationUseCase {
     }
 
     if (record.readinessEvaluationId) {
-      const evaluation = await this.repo.getEvaluation(record.readinessEvaluationId);
-      if (!evaluation || evaluation.evaluationStatus !== ReadinessEvaluationStatus.READY) {
+      if (
+        !boundEvaluation ||
+        boundEvaluation.evaluationStatus !== ReadinessEvaluationStatus.READY
+      ) {
         throw new DomainError(
           ErrorCode.VALIDATION_ERROR,
           'Bound readiness evaluation must be READY before activation',
@@ -809,14 +826,6 @@ export class RequestTechnicalActivationUseCase {
         );
       }
     }
-
-    const definition = await ensureActivationDefinition(
-      this.wfRepo,
-      this.outbox,
-      this.audit,
-      input.actorId,
-      'activate',
-    );
 
     const instance = await this.createInstance.execute({
       actorId: input.actorId,
@@ -876,13 +885,10 @@ export class RequestTechnicalActivationUseCase {
       );
     });
 
-    const started = await this.startWorkflow.execute({
-      actorId: input.actorId,
-      workflowId: instance.id,
-    });
-    return {
-      workflow: started,
-      record: await this.repo.getActivationRecord(record.id),
-    };
+    const [started, current] = await Promise.all([
+      this.startWorkflow.execute({ actorId: input.actorId, workflowId: instance.id, instance }),
+      this.repo.getActivationRecord(record.id),
+    ]);
+    return { workflow: started, record: current };
   }
 }

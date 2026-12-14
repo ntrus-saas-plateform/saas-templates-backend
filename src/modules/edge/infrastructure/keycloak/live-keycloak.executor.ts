@@ -17,6 +17,7 @@ import {
   KeycloakTopologyStatus,
   KeycloakTopologyType,
   type KeycloakHandlerKey,
+  type KeycloakServerRecord,
   type KeycloakTopologyRecord,
 } from '../../domain/keycloak-topology/keycloak.types.js';
 import type {
@@ -166,8 +167,11 @@ export function createLiveKeycloakExecutor(deps: {
   /** Authoritative P7.4 lease/fencing state (fail-closed when absent). */
   lease: WorkflowLeasePort;
 }): KeycloakLiveExecutor {
-  const connectionFor = async (serverId: string): Promise<KeycloakAdminConnection> => {
-    const server = await deps.repo.getServerById(serverId);
+  const connectionFor = async (
+    serverId: string,
+    known?: KeycloakServerRecord | null,
+  ): Promise<KeycloakAdminConnection> => {
+    const server = known ?? (await deps.repo.getServerById(serverId));
     if (!server) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Keycloak server not found');
     if (!server.adminCredentialRef) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Server credential reference missing');
@@ -217,16 +221,52 @@ export function createLiveKeycloakExecutor(deps: {
     }
   };
 
+  /**
+   * SHARED_REALM_ORGANIZATIONS: the realm already serves other tenants, each isolated in its
+   * own organization. Reusable only if Edge manages it, on the same server, as a shared realm;
+   * otherwise createRealm reports the name collision.
+   */
+  const findSharedRealm = async (topology: KeycloakTopologyRecord, realmName: string) => {
+    if (topology.topologyType !== KeycloakTopologyType.SHARED_REALM_ORGANIZATIONS) return null;
+    const realm = await deps.repo.getRealmByRealmName(realmName);
+    if (!realm?.managedByEdge) return null;
+    const owner = await deps.repo.getTopology(realm.topologyId);
+    const sameSharedRealm =
+      owner?.serverId === topology.serverId &&
+      owner.topologyType === KeycloakTopologyType.SHARED_REALM_ORGANIZATIONS;
+    return sameSharedRealm ? realm : null;
+  };
+
+  const missingOrganizationAliases = async (
+    conn: Awaited<ReturnType<typeof connectionFor>>,
+    topology: KeycloakTopologyRecord,
+    realmName: string,
+  ): Promise<string[]> => {
+    if (topology.topologyType !== KeycloakTopologyType.SHARED_REALM_ORGANIZATIONS) return [];
+    const aliases = (await deps.repo.listOrganizationsByTopology(topology.id)).map((o) => o.orgAlias);
+    const observed = await Promise.all(
+      aliases.map((alias) => deps.provider.organizationExists(conn, realmName, alias)),
+    );
+    return aliases.filter((_, i) => !observed[i]!.exists);
+  };
+
   const loadTopologyContext = async (s: Record<string, unknown>) => {
     const topologyId = str(s.topologyId);
     if (!topologyId) return null;
-    const topology = await deps.repo.getTopology(topologyId);
+    // The workflow input names the server: everything is read at once, then checked.
+    const serverId = str(s.serverId);
+    const readServer = (id: string) =>
+      Promise.all([deps.repo.getCapabilities(id), deps.repo.getServerById(id)]);
+    const [topology, realm, organizations, named] = await Promise.all([
+      deps.repo.getTopology(topologyId),
+      deps.repo.getRealmByTopology(topologyId),
+      deps.repo.listOrganizationsByTopology(topologyId),
+      serverId ? readServer(serverId) : null,
+    ]);
     if (!topology) return null;
-    const realm = await deps.repo.getRealmByTopology(topology.id);
-    const org = await deps.repo.getOrganizationByTopology(topology.id);
-    const caps = await deps.repo.getCapabilities(topology.serverId);
-    const server = await deps.repo.getServerById(topology.serverId);
-    return { topology, realm, org, caps, server };
+    const [caps, server] =
+      named && serverId === topology.serverId ? named : await readServer(topology.serverId);
+    return { topology, realm, organizations, caps, server };
   };
 
   // -------------------------------------------------------------------------
@@ -368,11 +408,14 @@ export function createLiveKeycloakExecutor(deps: {
     topologyId: string;
     operation: string;
     startedAt: number;
+    /** Decision already being computed by the caller for this very operation. */
+    decision?: Promise<AuthorizationDecision>;
   }): Promise<WorkflowHandlerOutcome | null> => {
-    const decision = await decideAuthorization(params.s, params.topology, {
-      tenantId: params.tenantId,
-      productId: params.productId,
-    });
+    const decision = await (params.decision ??
+      decideAuthorization(params.s, params.topology, {
+        tenantId: params.tenantId,
+        productId: params.productId,
+      }));
     const evidence = authorizationEvidence(decision, {
       tenantId: params.tenantId,
       productId: params.productId,
@@ -474,6 +517,12 @@ export function createLiveKeycloakExecutor(deps: {
     operation: string;
     startedAt: number;
   }): Promise<WorkflowHandlerOutcome | null> => {
+    // Both reads are independent; the lease verdict still comes first.
+    const decision = decideAuthorization(params.s, params.topology, {
+      tenantId: params.tenantId,
+      productId: params.topology?.productId ?? '',
+    });
+    decision.catch(() => undefined);
     const denied = await leaseGuard(
       params.input,
       params.topologyId,
@@ -491,6 +540,7 @@ export function createLiveKeycloakExecutor(deps: {
       topologyId: params.topologyId,
       operation: params.operation,
       startedAt: params.startedAt,
+      decision,
     });
   };
 
@@ -501,6 +551,9 @@ export function createLiveKeycloakExecutor(deps: {
     const topologyId = str(s.topologyId) ?? '';
     const startedAt = Date.now();
 
+    // Read ahead while the lease is being checked; used only if the lease holds.
+    const contextRead = loadTopologyContext(s);
+    contextRead.catch(() => undefined);
     // P7.4 — authoritative lease check BEFORE any work (execute AND compensate).
     const leaseDenied = await leaseGuard(input, topologyId, tenantId, key, startedAt);
     if (leaseDenied) return leaseDenied;
@@ -515,7 +568,7 @@ export function createLiveKeycloakExecutor(deps: {
         // 1) Re-validate all P7.x gates on the persisted desired state.
         // -----------------------------------------------------------------
         case 'keycloak.validate_plan': {
-          const ctx = await loadTopologyContext(s);
+          const ctx = await contextRead;
           if (!ctx) return fail(KeycloakErrorCode.VALIDATION, 'Topology not found (fail-closed)');
           const { topology, server, caps } = ctx;
 
@@ -590,33 +643,39 @@ export function createLiveKeycloakExecutor(deps: {
         // -----------------------------------------------------------------
         case 'keycloak.provision_realm':
         case 'keycloak.provision_organization': {
-          const ctx = await loadTopologyContext(s);
+          const ctx = await contextRead;
           if (!ctx?.topology) return fail(KeycloakErrorCode.VALIDATION, 'Topology not found');
           const { topology } = ctx;
           if (!ctx.server) return fail(KeycloakErrorCode.SERVER_UNAVAILABLE, 'Server not registered');
-          const conn = await connectionFor(topology.serverId);
+          const conn = await connectionFor(topology.serverId, ctx.server);
           const realmName = str((topology.metadata as Record<string, unknown>).resolvedRealmName) ?? '';
           if (!realmName) return fail(KeycloakErrorCode.VALIDATION, 'Resolved realm name missing');
 
           // P7.1 + P7.4 before touching ANY state (write or provider call).
-          const entryDenied = await beforeMutation({
-            input,
-            s,
-            topology,
-            tenantId,
-            topologyId,
-            operation: `${key}:precheck`,
-            startedAt,
-          });
+          const [entryDenied, knownRealm] = await Promise.all([
+            beforeMutation({
+              input,
+              s,
+              topology,
+              tenantId,
+              topologyId,
+              operation: `${key}:precheck`,
+              startedAt,
+            }),
+            ctx.realm ??
+              (key === 'keycloak.provision_realm' ? findSharedRealm(topology, realmName) : null),
+          ]);
           if (entryDenied) return entryDenied;
 
           // Status: PROVISIONING (idempotent transition guard applied by repo version).
-          await deps.repo.updateTopology(
+          const provisioning = await deps.repo.updateTopology(
             topology.id,
             { status: KeycloakTopologyStatus.PROVISIONING, statusReason: null },
             topology.version,
             actorId,
-          ).catch(() => undefined); // concurrent worker may already have advanced
+          ).catch(() => null); // concurrent worker may already have advanced
+          const currentVersion = async () =>
+            provisioning?.version ?? (await deps.repo.getTopology(topology.id))?.version ?? 0;
 
           if (key === 'keycloak.provision_realm') {
             if (topology.topologyType === KeycloakTopologyType.EXTERNAL_SPECIFIC) {
@@ -631,7 +690,7 @@ export function createLiveKeycloakExecutor(deps: {
               );
               return ok({ skipped: true, topologyType: topology.topologyType });
             }
-            const existingRealm = await deps.repo.getRealmByTopology(topology.id);
+            const existingRealm = knownRealm;
             const settings = {
               ...(existingRealm
                 ? {
@@ -716,7 +775,10 @@ export function createLiveKeycloakExecutor(deps: {
               await deps.provider.updateRealmSettings(conn, realmName, settings);
             }
 
-            await deps.repo.createResourceReference({
+            const version = await currentVersion();
+            await Promise.all([
+              // Unique constraint → already bound.
+              deps.repo.createResourceReference({
               topologyId: topology.id,
               tenantId: topology.tenantId,
               resourceKind: 'REALM',
@@ -725,20 +787,18 @@ export function createLiveKeycloakExecutor(deps: {
               externalKind: 'KEYCLOAK',
               verified: observation.exists,
               verifiedAt: observation.exists ? new Date() : null,
-            }).catch(() => undefined); // unique constraint → already bound
-
-            await deps.repo.updateTopology(
+            }).catch(() => undefined),
+              deps.repo.updateTopology(
               topology.id,
               {
                 realmRef: realmRow.id,
                 externalRealmId: observation.externalId,
                 status: KeycloakTopologyStatus.CONFIGURING,
               },
-              (await deps.repo.getTopology(topology.id))?.version ?? topology.version + 1,
+              version,
               actorId,
-            ).catch(() => undefined);
-
-            await recordEvidence(
+            ).catch(() => undefined),
+              recordEvidence(
               topologyId,
               tenantId,
               input,
@@ -750,7 +810,8 @@ export function createLiveKeycloakExecutor(deps: {
                 preexisting: observation.exists,
               },
               startedAt,
-            );
+            ),
+            ]);
             return ok({ realmId: realmRow.id, realmName, externalRealmId: observation.externalId });
           }
 
@@ -783,77 +844,109 @@ export function createLiveKeycloakExecutor(deps: {
               'Keycloak Organizations not verified on this server (no silent compatibility)',
             );
           }
-          const existingOrg = await deps.repo.getOrganizationByTopology(topology.id);
-          const alias =
-            str((topology.metadata as Record<string, unknown>).resolvedOrgAlias) ??
-            deriveOrgAlias(topology.tenantId);
-          // Fresh P7.1 + P7.4 validation IMMEDIATELY before the external call.
-          const orgDenied = await beforeMutation({
-            input,
-            s,
-            topology,
-            tenantId,
-            topologyId,
-            operation: 'provision_organization',
-            startedAt,
-          });
-          if (orgDenied) return orgDenied;
-          const observation = await deps.provider.createOrganization(
-            conn,
-            realmName,
-            alias,
-            `tenant ${topology.tenantId} (technical)`,
-          );
-          const orgRow =
-            existingOrg ??
-            (await deps.repo.createOrganization({
-              id: randomUUID(),
+          const desired = desiredOrganizations(topology);
+          const provisionOne = async (org: (typeof desired)[number], first: boolean) => {
+            // Fresh P7.1 + P7.4 validation IMMEDIATELY before each external call.
+            const orgDenied = await beforeMutation({
+              input,
+              s,
+              topology,
+              tenantId,
+              topologyId,
+              operation: 'provision_organization',
+              startedAt,
+            });
+            if (orgDenied) return { denied: orgDenied };
+            if (first) await deps.provider.ensureTenantUserProfile(conn, realmName);
+            const observation = await deps.provider.createOrganization(
+              conn,
+              realmName,
+              org.alias,
+              org.keycloakName,
+              topology.tenantId,
+            );
+            const existingOrg = ctx.organizations.find((o) => o.orgAlias === org.alias);
+            const organizationId = existingOrg?.id ?? randomUUID();
+            if (!existingOrg) {
+              await deps.repo.createOrganization({
+                id: organizationId,
+                topologyId: topology.id,
+                realmId: ctx.realm?.id ?? '',
+                tenantId: topology.tenantId,
+                orgAlias: org.alias,
+                orgName: org.name,
+                isPrimary: org.isPrimary,
+                externalOrganizationId: observation.externalId,
+                technicalPurpose: 'tenant-identity-infrastructure',
+                status: 'READY',
+                workflowId: input.workflowId ?? null,
+                evidence: { preexisting: observation.exists },
+              });
+            }
+            await deps.repo.createResourceReference({
               topologyId: topology.id,
-              realmId: ctx.realm?.id ?? '',
               tenantId: topology.tenantId,
-              orgAlias: alias,
-              orgName: `tenant ${topology.tenantId} (technical)`,
+              resourceKind: 'ORGANIZATION',
+              internalRef: organizationId,
+              externalId: observation.externalId ?? org.alias,
+              externalKind: 'KEYCLOAK',
+              verified: observation.exists,
+              verifiedAt: observation.exists ? new Date() : null,
+            }).catch(() => undefined);
+            return {
+              denied: null,
+              organization: {
+                organizationId,
+              alias: org.alias,
               externalOrganizationId: observation.externalId,
-              technicalPurpose: 'tenant-identity-infrastructure',
-              status: 'READY',
-              workflowId: input.workflowId ?? null,
-              evidence: { preexisting: observation.exists },
-            }));
-          await deps.repo.createResourceReference({
-            topologyId: topology.id,
-            tenantId: topology.tenantId,
-            resourceKind: 'ORGANIZATION',
-            internalRef: orgRow.id,
-            externalId: observation.externalId ?? alias,
-            externalKind: 'KEYCLOAK',
-            verified: observation.exists,
-            verifiedAt: observation.exists ? new Date() : null,
-          }).catch(() => undefined);
-          await deps.repo
+              isPrimary: org.isPrimary,
+              },
+            };
+          };
+          // The first one prepares the realm's user profile; the others only depend on that.
+          const [head, ...rest] = desired;
+          const outcomes = head ? [await provisionOne(head, true)] : [];
+          if (!outcomes[0]?.denied) {
+            const settled = await Promise.allSettled(rest.map((org) => provisionOne(org, false)));
+            for (const result of settled) {
+              if (result.status === 'rejected') throw result.reason;
+              outcomes.push(result.value);
+            }
+          }
+          const provisioned = [];
+          for (const outcome of outcomes) {
+            if (outcome.denied) return outcome.denied;
+            if (outcome.organization) provisioned.push(outcome.organization);
+          }
+          const primary = provisioned.find((o) => o.isPrimary) ?? provisioned[0]!;
+          const version = await currentVersion();
+          await Promise.all([
+            deps.repo
             .updateTopology(
               topology.id,
-              { organizationRef: orgRow.id, externalOrganizationId: observation.externalId },
-              (await deps.repo.getTopology(topology.id))?.version ?? 0,
+              { organizationRef: primary.organizationId, externalOrganizationId: primary.externalOrganizationId },
+              version,
               actorId,
             )
-            .catch(() => undefined);
-          await recordEvidence(
+            .catch(() => undefined),
+            recordEvidence(
             topologyId,
             tenantId,
             input,
             'provision_organization',
             'SUCCEEDED',
-            { alias, externalOrganizationId: observation.externalId, preexisting: observation.exists },
+            { count: provisioned.length, organizations: provisioned },
             startedAt,
-          );
-          return ok({ organizationId: orgRow.id, alias, externalOrganizationId: observation.externalId });
+          ),
+          ]);
+          return ok({ ...primary, organizations: provisioned });
         }
 
         // -----------------------------------------------------------------
         // 4) OIDC discovery + validation (SSRF-guarded against registered origin)
         // -----------------------------------------------------------------
         case 'keycloak.configure_oidc': {
-          const ctx = await loadTopologyContext(s);
+          const ctx = await contextRead;
           if (!ctx?.topology || !ctx.realm) return fail(KeycloakErrorCode.VALIDATION, 'Realm not provisioned');
           const oidcDenied = await beforeMutation({
             input,
@@ -865,8 +958,12 @@ export function createLiveKeycloakExecutor(deps: {
             startedAt,
           });
           if (oidcDenied) return oidcDenied;
-          const conn = await connectionFor(ctx.topology.serverId);
-          const doc = await deps.provider.getOpenidConfiguration(conn, ctx.realm.realmName);
+          const conn = await connectionFor(ctx.topology.serverId, ctx.server);
+          const [doc, existing, latest] = await Promise.all([
+            deps.provider.getOpenidConfiguration(conn, ctx.realm.realmName),
+            deps.repo.getOidcConfiguration(ctx.topology.id),
+            deps.repo.getTopology(ctx.topology.id),
+          ]);
           const issuer = str(doc.issuer);
           const tokenEndpoint = str(doc.token_endpoint);
           const jwksUri = str(doc.jwks_uri);
@@ -900,7 +997,6 @@ export function createLiveKeycloakExecutor(deps: {
             return fail(KeycloakErrorCode.DISCOVERY_INVALID, 'OIDC discovery URLs malformed');
           }
 
-          const existing = await deps.repo.getOidcConfiguration(ctx.topology.id);
           const oidc =
             existing ??
             (await deps.repo.createOidcConfiguration({
@@ -928,7 +1024,7 @@ export function createLiveKeycloakExecutor(deps: {
               status: 'VERIFYING',
             }));
           if (existing) {
-            const updated = await deps.repo.updateOidcConfiguration(existing.id, {
+            await deps.repo.updateOidcConfiguration(existing.id, {
               discoveryDocument: redactSecrets(doc),
               discoveryValidated: true,
               validatedAt: new Date(),
@@ -937,27 +1033,22 @@ export function createLiveKeycloakExecutor(deps: {
               tokenEndpoint,
               jwksUri,
             });
-            await deps.repo.updateTopology(
-              ctx.topology.id,
-              { oidcConfigurationRef: updated.id },
-              (await deps.repo.getTopology(ctx.topology.id))?.version ?? 0,
-              actorId,
-            ).catch(() => undefined);
-          } else {
-            await deps.repo
+          }
+          await Promise.all([
+            deps.repo
               .updateTopology(
                 ctx.topology.id,
                 { oidcConfigurationRef: oidc.id },
-                (await deps.repo.getTopology(ctx.topology.id))?.version ?? 0,
+                latest?.version ?? ctx.topology.version,
                 actorId,
               )
-              .catch(() => undefined);
-          }
-          await recordEvidence(
+              .catch(() => undefined),
+            recordEvidence(
             topologyId, tenantId, input, 'configure_oidc', 'SUCCEEDED',
             { issuer, discoveryValidated: true, scopes: doc.scopes_supported },
             startedAt,
-          );
+          ),
+          ]);
           return ok({ issuer, oidcConfigurationId: oidc.id, discoveryValidated: true });
         }
 
@@ -965,7 +1056,7 @@ export function createLiveKeycloakExecutor(deps: {
         // 5) Technical client (contract-driven, strict redirect/origin policy)
         // -----------------------------------------------------------------
         case 'keycloak.create_technical_client': {
-          const ctx = await loadTopologyContext(s);
+          const ctx = await contextRead;
           if (!ctx?.topology || !ctx.realm) return fail(KeycloakErrorCode.VALIDATION, 'Realm not provisioned');
           if (ctx.topology.topologyType === KeycloakTopologyType.EXTERNAL_SPECIFIC) {
             await recordEvidence(
@@ -990,7 +1081,7 @@ export function createLiveKeycloakExecutor(deps: {
             return ok({ skipped: true, reason: 'no-declared-client' });
           }
 
-          const conn = await connectionFor(ctx.topology.serverId);
+          const conn = await connectionFor(ctx.topology.serverId, ctx.server);
           // P7.1 + P7.4 before any client work (state writes + provider calls).
           const clientEntryDenied = await beforeMutation({
             input,
@@ -1058,6 +1149,7 @@ export function createLiveKeycloakExecutor(deps: {
               redirectUris,
               webOrigins,
               scopes: Array.isArray(spec.scopes) ? spec.scopes.map(String) : [],
+              audience: str(spec.audience) ?? null,
             });
 
             // Secret → external vault ONLY (never PostgreSQL plaintext).
@@ -1118,7 +1210,7 @@ export function createLiveKeycloakExecutor(deps: {
         // 6) Verification of what REALLY exists
         // -----------------------------------------------------------------
         case 'keycloak.verify_topology': {
-          const ctx = await loadTopologyContext(s);
+          const ctx = await contextRead;
           if (!ctx?.topology || !ctx.realm) return fail(KeycloakErrorCode.VALIDATION, 'Realm not provisioned');
           const verifyDenied = await beforeMutation({
             input,
@@ -1130,8 +1222,14 @@ export function createLiveKeycloakExecutor(deps: {
             startedAt,
           });
           if (verifyDenied) return verifyDenied;
-          const conn = await connectionFor(ctx.topology.serverId);
-          const observedRealm = await deps.provider.realmExists(conn, ctx.realm.realmName);
+          const conn = await connectionFor(ctx.topology.serverId, ctx.server);
+          const [observedRealm, missingOrganizations, clients, oidc, latest] = await Promise.all([
+            deps.provider.realmExists(conn, ctx.realm.realmName),
+            missingOrganizationAliases(conn, ctx.topology, ctx.realm.realmName),
+            deps.repo.listClients(ctx.topology.id),
+            deps.repo.getOidcConfiguration(ctx.topology.id),
+            deps.repo.getTopology(ctx.topology.id),
+          ]);
 
           if (!observedRealm.exists) {
             await recordEvidence(
@@ -1149,8 +1247,6 @@ export function createLiveKeycloakExecutor(deps: {
             return fail(KeycloakErrorCode.RESOURCE_MISSING, 'Realm does not exist on the server');
           }
 
-          const clients = await deps.repo.listClients(ctx.topology.id);
-          const oidc = await deps.repo.getOidcConfiguration(ctx.topology.id);
           let jwksValidated = false;
           if (oidc && oidc.jwksUri) {
             try {
@@ -1170,18 +1266,19 @@ export function createLiveKeycloakExecutor(deps: {
               jwksValidated = false;
             }
           }
-          if (oidc) {
-            await deps.repo.updateOidcConfiguration(oidc.id, {
+          // Success = realm + every tenant organization + verified discovery/JWKS.
+          const ready = Boolean(observedRealm.exists && jwksValidated && missingOrganizations.length === 0);
+          const notReadyReason = missingOrganizations.length ? 'organizations-missing' : 'jwks-unverified';
+          const current = latest ?? ctx.topology;
+          await Promise.all([
+            oidc
+              ? deps.repo.updateOidcConfiguration(oidc.id, {
               jwksValidated,
               status: jwksValidated && oracleValid(oidc) ? 'READY' : 'DEGRADED',
               validatedAt: new Date(),
-            });
-          }
-
-          // Success = realm + verified discovery/JWKS (declared clients remain unchanged).
-          const ready = Boolean(observedRealm.exists && jwksValidated);
-          const current = (await deps.repo.getTopology(ctx.topology.id)) ?? ctx.topology;
-          await deps.repo.updateTopology(
+            })
+              : null,
+            deps.repo.updateTopology(
             ctx.topology.id,
             ready
               ? {
@@ -1191,12 +1288,11 @@ export function createLiveKeycloakExecutor(deps: {
                   resourceFingerprint: observedRealm.fingerprint ?? current.resourceFingerprint,
                   lastHealthCheckAt: new Date(),
                 }
-              : { status: KeycloakTopologyStatus.DEGRADED, statusReason: 'jwks-unverified' },
+              : { status: KeycloakTopologyStatus.DEGRADED, statusReason: notReadyReason },
             current.version,
             actorId,
-          );
-
-          await recordEvidence(
+          ),
+            recordEvidence(
             topologyId, tenantId, input, 'verify_topology',
             ready ? 'SUCCEEDED' : 'FAILED',
             {
@@ -1204,11 +1300,13 @@ export function createLiveKeycloakExecutor(deps: {
               jwksValidated,
               discoveryValidated: oidc?.discoveryValidated ?? false,
               declaredClients: clients.length,
+              missingOrganizations,
             },
             startedAt,
-            ready ? undefined : { code: KeycloakErrorCode.RESOURCE_MISSING, message: 'JWKS unverified' },
-          );
-          if (!ready) return fail(KeycloakErrorCode.RESOURCE_MISSING, 'Topology verification failed (JWKS)');
+            ready ? undefined : { code: KeycloakErrorCode.RESOURCE_MISSING, message: notReadyReason },
+          ),
+          ]);
+          if (!ready) return fail(KeycloakErrorCode.RESOURCE_MISSING, `Topology verification failed (${notReadyReason})`);
           return ok({ realmExists: true, jwksValidated, clients: clients.length });
         }
 
@@ -1216,7 +1314,7 @@ export function createLiveKeycloakExecutor(deps: {
         // 7) Reconciliation (drift detection, never blind deletion)
         // -----------------------------------------------------------------
         case 'keycloak.reconcile_topology': {
-          const ctx = await loadTopologyContext(s);
+          const ctx = await contextRead;
           if (!ctx?.topology || !ctx.realm) return fail(KeycloakErrorCode.VALIDATION, 'Realm not provisioned');
 
           // Reconciliation is a protected boundary: fresh lease + P7.1 first.
@@ -1231,7 +1329,7 @@ export function createLiveKeycloakExecutor(deps: {
           });
           if (reconcileEntryDenied) return reconcileEntryDenied;
 
-          const conn = await connectionFor(ctx.topology.serverId);
+          const conn = await connectionFor(ctx.topology.serverId, ctx.server);
           const observedRealm = await deps.provider.realmExists(conn, ctx.realm.realmName);
           const clients = await deps.repo.listClients(ctx.topology.id);
           const observedClients: Array<{ clientId: string; exists: boolean }> = [];
@@ -1240,11 +1338,8 @@ export function createLiveKeycloakExecutor(deps: {
             observedClients.push({ clientId: c.clientId, exists: o.exists });
           }
           const allClientsExist = observedClients.every((c) => c.exists);
-          const orgNeeded = ctx.topology.topologyType === KeycloakTopologyType.SHARED_REALM_ORGANIZATIONS;
-          const observedOrg =
-            orgNeeded && ctx.org
-              ? existsOrg(await deps.provider.organizationExists(conn, ctx.realm.realmName, ctx.org.orgAlias))
-              : true;
+          const missingOrganizations = await missingOrganizationAliases(conn, ctx.topology, ctx.realm.realmName);
+          const observedOrg = missingOrganizations.length === 0;
 
           // ALLOWED-settings drift (external modification of a managed setting).
           const desiredSettings = desiredRealmSettings(ctx.realm, ctx.topology.metadata);
@@ -1259,7 +1354,7 @@ export function createLiveKeycloakExecutor(deps: {
           if (!allClientsExist) {
             driftDetails.push({ kind: 'CLIENTS_MISSING', missing: observedClients.filter((c) => !c.exists) });
           }
-          if (!observedOrg) driftDetails.push({ kind: 'ORGANIZATION_MISSING' });
+          if (!observedOrg) driftDetails.push({ kind: 'ORGANIZATION_MISSING', missing: missingOrganizations });
           if (settingsDrift.length) {
             driftDetails.push({ kind: 'REALM_SETTINGS_DRIFT', fields: settingsDrift });
           }
@@ -1446,7 +1541,7 @@ export function createLiveKeycloakExecutor(deps: {
         // 8) Deprovision (destructive, approval-gated via WAITING_APPROVAL)
         // -----------------------------------------------------------------
         case 'keycloak.deprovision_topology': {
-          const ctx = await loadTopologyContext(s);
+          const ctx = await contextRead;
           if (!ctx?.topology) return fail(KeycloakErrorCode.VALIDATION, 'Topology not found');
           const authorized = s.deprovisionAuthorized === true && s.deprovisionConfirmed === true;
           if (!authorized) {
@@ -1527,8 +1622,26 @@ export function createLiveKeycloakExecutor(deps: {
 function oracleValid(oidc: { discoveryValidated: boolean; jwksValidated: boolean }): boolean {
   return oidc.discoveryValidated;
 }
-function existsOrg(o: { exists: boolean }): boolean {
-  return o.exists;
+
+/** Organizations declared by the plan; topologies planned before multi-organization keep their single one. */
+function desiredOrganizations(
+  topology: KeycloakTopologyRecord,
+): Array<{ alias: string; name: string; keycloakName: string; isPrimary: boolean }> {
+  const meta = (topology.metadata ?? {}) as Record<string, unknown>;
+  const options = (meta.profileOptions ?? {}) as Record<string, unknown>;
+  const declared = Array.isArray(options.organizations) ? (options.organizations as Record<string, unknown>[]) : [];
+  if (declared.length === 0) {
+    const alias = typeof meta.resolvedOrgAlias === 'string' && meta.resolvedOrgAlias ? meta.resolvedOrgAlias : deriveOrgAlias(topology.tenantId);
+    const name = `tenant ${topology.tenantId} (technical)`;
+    return [{ alias, name, keycloakName: name, isPrimary: true }];
+  }
+  return declared.map((o) => ({
+    alias: String(o.alias),
+    name: String(o.name),
+    // Organization names are unique per realm, and two tenants may both own a "Siège".
+    keycloakName: `${String(o.name)} (${topology.tenantId.slice(0, 8)})`,
+    isPrimary: o.isPrimary === true,
+  }));
 }
 
 /**

@@ -11,6 +11,8 @@ import {
   ReconcileWorkflowsUseCase,
 } from '../../application/workflow/workflow.use-cases.js';
 import { randomUUID } from 'node:crypto';
+import type { ClaimStepResult } from '../../domain/workflow/workflow-repository.port.js';
+import { workSignal } from '../../application/workflow/work-signal.js';
 
 const LEADER_LOCK_KEY = 'platform:lock:edge-workflow-worker';
 const LEADER_LOCK_TTL_SECONDS = 20;
@@ -22,6 +24,9 @@ const LEADER_LOCK_TTL_SECONDS = 20;
 @Injectable()
 export class WorkflowWorkerBootstrap implements OnModuleInit {
   private readonly instanceId = randomUUID();
+
+  private activeLanes = 0;
+  private wakeUps = 0;
 
   constructor(
     @Inject(JOB_SCHEDULER_PORT) private readonly scheduler: JobSchedulerPort,
@@ -41,8 +46,8 @@ export class WorkflowWorkerBootstrap implements OnModuleInit {
     }
 
     const intervalSeconds =
-      (this.config as { WORKFLOW_WORKER_INTERVAL_SECONDS?: number }).WORKFLOW_WORKER_INTERVAL_SECONDS ??
-      5;
+      (this.config as { WORKFLOW_WORKER_INTERVAL_SECONDS?: number })
+        .WORKFLOW_WORKER_INTERVAL_SECONDS ?? 5;
     const reconcileSeconds =
       (this.config as { WORKFLOW_RECONCILE_INTERVAL_SECONDS?: number })
         .WORKFLOW_RECONCILE_INTERVAL_SECONDS ?? 30;
@@ -51,7 +56,7 @@ export class WorkflowWorkerBootstrap implements OnModuleInit {
       name: 'edge-workflow-worker-poll',
       cronExpression: `every:${intervalSeconds}s`,
       handler: async () => {
-        await this.pollOnce();
+        await this.drain(1);
       },
     });
 
@@ -82,32 +87,75 @@ export class WorkflowWorkerBootstrap implements OnModuleInit {
       },
     });
 
-    this.logger.info('Workflow worker jobs registered', { intervalSeconds, reconcileSeconds });
+    // Work created in this process starts at once; the poll above is the safety net.
+    workSignal.onStepsReady((count) => void this.drain(count));
+
+    this.logger.info('Workflow worker jobs registered', {
+      intervalSeconds,
+      reconcileSeconds,
+    });
   }
 
-  /** Claim inside repo TX; execute handler outside; persist outcome with fencing. */
-  async pollOnce(): Promise<void> {
+  /** Runs steps back to back, on at most WORKFLOW_WORKER_CONCURRENCY lanes, until none is ready. */
+  private async drain(wanted: number): Promise<void> {
+    this.wakeUps += 1;
+    const max = this.config.WORKFLOW_WORKER_CONCURRENCY ?? 4;
+    const lanes = Math.min(wanted, max - this.activeLanes);
+    await Promise.all(Array.from({ length: Math.max(0, lanes) }, () => this.lane()));
+  }
+
+  private async lane(): Promise<void> {
+    this.activeLanes += 1;
+    try {
+      for (;;) {
+        const seen = this.wakeUps;
+        // Work announced while an empty claim was in flight must not wait for the next poll.
+        if (!(await this.pollOnce()) && seen === this.wakeUps) return;
+      }
+    } catch (error) {
+      this.logger.warn('Workflow worker lane stopped', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    } finally {
+      this.activeLanes -= 1;
+    }
+  }
+
+  /** Claim in its own TX; execute handler outside; persist outcome with fencing. False = nothing to do. */
+  async pollOnce(): Promise<boolean> {
     const workerId =
       (this.config as { WORKFLOW_WORKER_ID?: string }).WORKFLOW_WORKER_ID ??
       `workflow-worker:${this.instanceId}`;
     const leaseMs =
       (this.config as { WORKFLOW_STEP_LEASE_MS?: number }).WORKFLOW_STEP_LEASE_MS ?? 30_000;
 
-    const claimed = await this.claim.execute({ workerId, leaseMs });
-    if (!claimed) return;
+    const claimed = await this.claim.execute({
+      workerId,
+      leaseMs,
+      startImmediately: true,
+    });
+    if (!claimed) return false;
 
-    // Handler execution MUST stay outside any open DB transaction.
-    try {
-      await this.execute.execute({
-        step: claimed.step,
-        workflow: claimed.workflow,
-        workerId,
-      });
-    } catch (error) {
-      this.logger.warn('Workflow step handler failed after claim', {
-        stepId: claimed.step.id,
-        error: error instanceof Error ? error.message : String(error),
-      });
+    let current: Pick<ClaimStepResult, 'step' | 'workflow'> | null = claimed;
+    while (current) {
+      const { step, workflow }: Pick<ClaimStepResult, 'step' | 'workflow'> = current;
+      current = null;
+      // Handler execution MUST stay outside any open DB transaction.
+      try {
+        const outcome = await this.execute.execute({
+          step,
+          workflow,
+          workerId,
+          continueWithLeaseMs: leaseMs,
+        });
+        if (outcome && 'next' in outcome) current = outcome.next;
+      } catch (error) {
+        this.logger.warn('Workflow step handler failed after claim', {
+          stepId: step.id,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
     }
+    return true;
   }
 }

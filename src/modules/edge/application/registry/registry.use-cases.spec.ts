@@ -5,6 +5,7 @@ import {
   RegisterProductUseCase,
   TransitionDeploymentProfileUseCase,
   TransitionProductRegistryUseCase,
+  UpdateDeploymentProfileUseCase,
 } from './registry.use-cases.js';
 import {
   CertificationStatus,
@@ -35,6 +36,43 @@ function outboxOk() {
 function auditOk() {
   return { create: vi.fn(async () => undefined) };
 }
+
+describe('deployment profile certification', () => {
+  const certify = (metadata: Record<string, unknown>) => {
+    const repo = {
+      getProfile: vi.fn(async () => ({ id: 'p', code: 'SHARED_SAAS' })),
+      updateProfile: vi.fn(async () => ({ id: 'p', code: 'SHARED_SAAS' })),
+    };
+    const run = new UpdateDeploymentProfileUseCase(
+      repo as never,
+      outboxOk() as never,
+      auditOk() as never,
+    ).execute({
+      actorId: 'ops',
+      id: 'p',
+      patch: { certificationStatus: CertificationStatus.CERTIFIED, metadata },
+    });
+    return { repo, run };
+  };
+  const proof = {
+    certificationBasis: 'READINESS_REPORT',
+    certifiedBy: 'ops',
+    certifiedAt: '2026-12-14T00:00:00Z',
+    certificationEvidence: ['report-42'],
+  };
+
+  it('refuses to certify without evidence', async () => {
+    const { repo, run } = certify({ ...proof, certificationEvidence: [] });
+    await expect(run).rejects.toMatchObject({
+      details: [{ missing: ['certificationEvidence'] }],
+    });
+    expect(repo.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('certifies with a complete proof', async () => {
+    await expect(certify(proof).run).resolves.toMatchObject({ id: 'p' });
+  });
+});
 
 describe('P7.2 registry use-cases', () => {
   it('refuses register when canonical P1 product is missing', async () => {

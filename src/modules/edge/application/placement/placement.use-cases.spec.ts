@@ -55,7 +55,12 @@ describe('P7.3 placement use-cases', () => {
   it('refuses create when auth view is not placement-ready', async () => {
     const repo = { getRequestByIdempotencyKey: vi.fn(async () => null), createRequest: vi.fn() };
     const authView = { getPlacementReadyRequest: vi.fn(async () => null) };
-    const registry = {};
+    const registry = {
+      getProductRegistry: vi.fn(),
+      getTechnicalVersion: vi.fn(),
+      getContract: vi.fn(),
+      getProfile: vi.fn(),
+    };
     const uc = new CreatePlacementRequestUseCase(
       repo as never,
       authView as never,
@@ -147,7 +152,12 @@ describe('P7.3 placement use-cases', () => {
     const uc = new CreatePlacementRequestUseCase(
       repo as never,
       { getPlacementReadyRequest: vi.fn() } as never,
-      {} as never,
+      {
+        getProductRegistry: vi.fn(),
+        getTechnicalVersion: vi.fn(),
+        getContract: vi.fn(),
+        getProfile: vi.fn(),
+      } as never,
       outbox as never,
       auditOk() as never,
     );
