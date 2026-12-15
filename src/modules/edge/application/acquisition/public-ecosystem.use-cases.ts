@@ -117,11 +117,8 @@ export type PublicGetStartedActivityCard = {
   applications: PublicGetStartedAppCard[];
 };
 
-const CONFIGURABLE_PRODUCT_SLUGS = new Set([
-  'syntix-pharma',
-  'okapi-pos',
-  'restaurant',
-]);
+/** Products whose configurator page exists on the site; a price is never assumed from it. */
+const CONFIGURABLE_PRODUCT_SLUGS = new Set(['syntix-pharma', 'restaurant']);
 
 const COMPATIBLE_STATUSES = new Set<string>([
   CompatibilityStatus.COMPATIBLE,
@@ -309,9 +306,7 @@ export class GetPublicEcosystemBundleUseCase {
         CONFIGURABLE_PRODUCT_SLUGS.has(p.slug);
       const hasPricing =
         meta.hasPricing === true ||
-        Boolean(meta.pricing) ||
-        CONFIGURABLE_PRODUCT_SLUGS.has(slug) ||
-        CONFIGURABLE_PRODUCT_SLUGS.has(p.slug);
+        Boolean(meta.pricing);
       return {
         id: p.id,
         code: p.code,

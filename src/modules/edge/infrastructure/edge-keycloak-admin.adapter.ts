@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { APP_CONFIG } from '../../../shared/configuration/configuration.module.js';
 import type { EnvironmentConfig } from '../../../shared/configuration/environment.schema.js';
 import { CircuitBreaker } from '../../../shared/security/resilience.js';
+import { DomainError, ErrorCode } from '../../../core/domain/errors/domain-error.js';
 import type {
   EdgeIdentityAdminPort,
   ProvisionEdgeIdentityInput,
@@ -523,7 +524,11 @@ export class EdgeKeycloakAdminAdapter implements EdgeIdentityAdminPort {
 
   private async getAccessToken(): Promise<string> {
     if (!this.config.EDGE_KEYCLOAK_ADMIN_ENABLED) {
-      throw new Error('Edge Keycloak administrator provisioning is disabled');
+      // An integration that is not switched on is unavailable (503), not a server fault (500).
+      throw new DomainError(
+        ErrorCode.DEPENDENCY_UNAVAILABLE,
+        'Edge Keycloak administrator provisioning is disabled',
+      );
     }
     if (!this.config.EDGE_KEYCLOAK_ADMIN_CLIENT_SECRET.trim()) {
       throw new Error('EDGE_KEYCLOAK_ADMIN_CLIENT_SECRET must be configured');

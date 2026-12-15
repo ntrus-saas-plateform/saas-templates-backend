@@ -69,10 +69,18 @@ export class EdgeAuthGuard implements CanActivate {
       throw new UnauthorizedException('Invalid or expired Edge token');
     }
 
-    const serviceIdentity = user.clientId
-      ? await this.iam.serviceIdentityFindActiveByClientId(user.clientId)
-      : null;
-    await this.enforceActiveSecurityBaseline(user, Boolean(serviceIdentity));
+    // Independent reads run together: this guard precedes every request of the console.
+    const [serviceIdentity, activePolicies] = await Promise.all([
+      user.clientId
+        ? this.iam.serviceIdentityFindActiveByClientId(user.clientId)
+        : null,
+      this.iam.iamPolicyActiveList(),
+    ]);
+    this.enforceActiveSecurityBaseline(
+      user,
+      Boolean(serviceIdentity),
+      activePolicies,
+    );
     if (serviceIdentity) {
       this.assertServiceRouteAuthorized(context);
       if (
@@ -126,27 +134,22 @@ export class EdgeAuthGuard implements CanActivate {
     ) {
       throw new ForbiddenException('Edge administrator account is expired');
     }
-    await this.recordSuccessfulAccess(administrator.id);
 
     // Global roles only — vertical permissions resolve in EdgeWorkspaceGuard (ADR-005/006).
-    const assignments = await this.roles.listActiveAssignmentsForAdministrator(
-      administrator.id,
-      null,
-    );
-    const groupRoleIds =
-      (await this.roles.listActiveGroupRoleIdsForAdministrator?.(
-        administrator.id,
-      )) ?? [];
+    const [assignments, groupRoles, privileged] = await Promise.all([
+      this.roles.listActiveAssignmentsForAdministrator(administrator.id, null),
+      this.roles.listActiveGroupRoleIdsForAdministrator?.(administrator.id),
+      this.administrators.listActivePrivilegedPermissions?.(administrator.id),
+      this.recordSuccessfulAccess(administrator.id),
+    ]);
+    const groupRoleIds = groupRoles ?? [];
     const roleIds = [
       ...new Set([...assignments.map((a) => a.roleId), ...groupRoleIds]),
     ];
     const permissions = roleIds.length
       ? await this.roles.findPermissionCodesByRoleIds(roleIds)
       : [];
-    const privilegedPermissions =
-      (await this.administrators.listActivePrivilegedPermissions?.(
-        administrator.id,
-      )) ?? [];
+    const privilegedPermissions = privileged ?? [];
     const effectivePermissions = [
       ...new Set([...permissions, ...privilegedPermissions]),
     ];
@@ -171,11 +174,13 @@ export class EdgeAuthGuard implements CanActivate {
     return true;
   }
 
-  private async enforceActiveSecurityBaseline(
+  private enforceActiveSecurityBaseline(
     user: Awaited<ReturnType<EdgeJwtValidationService['validateToken']>>,
     serviceIdentity: boolean,
-  ): Promise<void> {
-    const activePolicies = await this.iam.iamPolicyActiveList();
+    activePolicies: Awaited<
+      ReturnType<IamAdvancedRepositoryPort['iamPolicyActiveList']>
+    >,
+  ): void {
     const baseline = activePolicies.find(
       (policy) => policy.code === EDGE_SECURITY_BASELINE_POLICY_CODE,
     );

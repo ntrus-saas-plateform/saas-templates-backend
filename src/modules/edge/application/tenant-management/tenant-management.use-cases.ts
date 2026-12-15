@@ -581,8 +581,14 @@ export class RegisterTenantUseCase {
 export class SyncTenantsFromP7UseCase {
   constructor(private readonly repo: TenantManagementRepositoryPort) {}
 
-  async execute(input: { actorId: string }) {
-    const projections = await this.repo.listDistinctProductTenantIdsFromP7();
+  /**
+   * `productTenantId`: register only this tenant (a provisioning run just succeeded).
+   * `hostname`: its address, which gives the registry a readable code instead of a derived id.
+   */
+  async execute(input: { actorId: string; productTenantId?: string; hostname?: string }) {
+    const projections = (await this.repo.listDistinctProductTenantIdsFromP7()).filter(
+      (row) => !input.productTenantId || row.productTenantId === input.productTenantId,
+    );
     let created = 0;
     let updated = 0;
     const now = new Date();
@@ -590,8 +596,16 @@ export class SyncTenantsFromP7UseCase {
     for (const row of projections) {
       if (!row.productId || !isUuid(row.productId)) continue;
       const existing = await this.repo.getByProductTenantId(row.productTenantId);
-      const code = existing?.tenantCode ?? deriveTenantCode(row.productTenantId);
-      const slug = existing?.tenantSlug ?? slugifyTenantCode(code);
+      // A code derived from the id is only a placeholder: replace it once a real address is known.
+      const derived = deriveTenantCode(row.productTenantId);
+      const hostLabel = (row.hostname ?? input.hostname)?.split('.')[0] || undefined;
+      const code =
+        existing && existing.tenantCode !== derived ? existing.tenantCode : (hostLabel ?? derived);
+      const slug =
+        existing && existing.tenantSlug !== slugifyTenantCode(derived)
+          ? existing.tenantSlug
+          : slugifyTenantCode(code);
+      const placeholderName = !existing || existing.displayName === existing.tenantCode;
       const technicalStatus = mapP7LifecycleToTechnical(row.lifecycleStatus);
 
       const record = await this.repo.upsertByProductTenantId({
@@ -600,7 +614,7 @@ export class SyncTenantsFromP7UseCase {
         productTenantId: row.productTenantId,
         tenantCode: code,
         tenantSlug: slug,
-        displayName: existing?.displayName ?? code,
+        displayName: placeholderName ? (row.accountName ?? code) : existing.displayName,
         legalNameRef: existing?.legalNameRef ?? null,
         productId: row.productId,
         productCode: existing?.productCode ?? null,

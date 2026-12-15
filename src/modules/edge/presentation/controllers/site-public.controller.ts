@@ -203,9 +203,10 @@ export class EdgeSitePublicController {
   @Public()
   @Throttle({ default: { limit: 120, ttl: 60_000 } })
   @Get('assets/*path')
-  async assets(@Param('path') path: string) {
-    const key = path;
-    const file = await this.streamAsset.execute(String(key));
+  async assets(@Param('path') path: string | string[]) {
+    // Express 5 gives the segments of a wildcard as a list.
+    const key = Array.isArray(path) ? path.join('/') : path;
+    const file = await this.streamAsset.execute(key);
     return new StreamableFile(file.body, {
       type: file.contentType,
       disposition: 'inline',

@@ -20,6 +20,9 @@ interface Row {
   revoked_at: Date | null;
   justification: string | null;
   created_at: Date;
+  status?: string | null;
+  approver_id?: string | null;
+  approved_at?: Date | null;
 }
 
 @Injectable()
@@ -94,6 +97,9 @@ export class PgDelegationRepository implements DelegationRepositoryPort {
       revokedAt: row.revoked_at,
       justification: row.justification,
       createdAt: row.created_at,
+      status: row.status ?? 'ACTIVE',
+      approverId: row.approver_id ?? null,
+      approvedAt: row.approved_at ?? null,
     };
   }
 }

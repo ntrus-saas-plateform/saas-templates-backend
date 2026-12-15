@@ -5,10 +5,10 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
+import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
 import { APP_CONFIG } from '../../../../shared/configuration/configuration.module.js';
 import type { EnvironmentConfig } from '../../../../shared/configuration/environment.schema.js';
 
@@ -106,17 +106,8 @@ export class SiteAssetStorage implements SiteAssetStoragePort {
         }),
       );
 
-      const base = this.config.SITE_ASSET_PUBLIC_BASE_URL?.replace(/\/+$/, '');
-      if (base) {
-        return { storageKey, url: `${base}/${storageKey}` };
-      }
-
-      const url = await getSignedUrl(
-        this.client,
-        new GetObjectCommand({ Bucket: this.bucket, Key: storageKey }),
-        { expiresIn: 3600 * 24 * 7 },
-      );
-      return { storageKey, url };
+      // Never a signed address: it would expire while the page still shows the media.
+      return { storageKey, url: this.publicUrlForKey(storageKey) };
     }
 
     const filePath = this.localPath(storageKey);
@@ -141,6 +132,10 @@ export class SiteAssetStorage implements SiteAssetStoragePort {
   }
 
   async read(storageKey: string): Promise<{ body: Buffer; contentType: string }> {
+    // The key comes from a public address: it may only designate a file of the site.
+    if (!/^site\/[\w./-]+$/.test(storageKey) || storageKey.includes('..')) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Asset not found');
+    }
     if (this.client) {
       const res = await this.client.send(
         new GetObjectCommand({ Bucket: this.bucket, Key: storageKey }),
@@ -152,7 +147,9 @@ export class SiteAssetStorage implements SiteAssetStoragePort {
         contentType: res.ContentType ?? contentTypeFromKey(storageKey),
       };
     }
-    const body = await readFile(this.localPath(storageKey));
+    const body = await readFile(this.localPath(storageKey)).catch(() => {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Asset not found');
+    });
     return { body, contentType: contentTypeFromKey(storageKey) };
   }
 }

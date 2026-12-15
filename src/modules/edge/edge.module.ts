@@ -2,6 +2,11 @@ import { Module } from '@nestjs/common';
 import { MessagingModule } from '../../shared/messaging/messaging.module.js';
 import { EXTRA_INTEGRATION_EVENT_HANDLERS } from '../../core/domain/ports/integration-event-handler.port.js';
 import { EdgePersistenceModule } from './infrastructure/persistence/edge-persistence.module.js';
+import { productWorkspaceProviders } from './infrastructure/product-workspace/product-workspace.providers.js';
+import {
+  EdgeProductWorkspaceController,
+  EdgeProductWorkspacePublicController,
+} from './presentation/controllers/product-workspace.controller.js';
 import { tenantDomainProviders } from './infrastructure/tenant-domain/tenant-domain.providers.js';
 import { edgeApplicationProviders } from './infrastructure/edge-application.providers.js';
 import { MarketingLeadQualifiedSalesHandler } from './infrastructure/sales/marketing-lead-qualified.handler.js';
@@ -130,6 +135,8 @@ import { EdgeIndustryClassificationController } from './presentation/controllers
     EdgeProvisioningOverviewController,
     EdgeTenantProvisioningController,
     EdgeTenantDomainController,
+    EdgeProductWorkspaceController,
+    EdgeProductWorkspacePublicController,
     EdgeProvisioningJobsController,
     EdgeP5ProvisioningIntegrationController,
     EdgeRegistryController,
@@ -168,6 +175,7 @@ import { EdgeIndustryClassificationController } from './presentation/controllers
   providers: [
     ...edgeApplicationProviders,
     ...tenantDomainProviders,
+    ...productWorkspaceProviders,
     {
       provide: IndustryClassificationUseCases,
       useFactory: (repository: IndustryClassificationRepositoryPort) =>

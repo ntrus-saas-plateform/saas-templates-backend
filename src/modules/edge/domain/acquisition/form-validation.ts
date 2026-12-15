@@ -35,11 +35,18 @@ function coerceAnswersMap(
   return answers ?? {};
 }
 
-function fieldVisible(field: FormFieldDefinition, answers: Record<string, unknown>): boolean {
+export function isFieldVisible(field: FormFieldDefinition, answers: Record<string, unknown>): boolean {
   if (field.condition == null) return true;
   const parsed = parseCondition(field.condition);
   if (!parsed) return false;
   return evaluateCondition(parsed, answers).ok;
+}
+
+/** An option is a plain value or `{ value, label }`. */
+function optionValue(option: unknown): string {
+  return option && typeof option === 'object' && 'value' in option
+    ? String((option as { value: unknown }).value)
+    : String(option);
 }
 
 function validateFieldType(field: FormFieldDefinition, value: unknown): FormValidationIssue | null {
@@ -52,11 +59,29 @@ function validateFieldType(field: FormFieldDefinition, value: unknown): FormVali
     case 'email':
     case 'phone':
     case 'country':
+    case 'date':
       if (typeof value !== 'string') {
         return {
           code: 'FIELD_TYPE_MISMATCH',
           fieldKey: field.key,
           message: `Field ${field.key} expects string`,
+        };
+      }
+      if (typeof field.maxLength === 'number' && value.length > field.maxLength) {
+        return {
+          code: 'FIELD_TOO_LONG',
+          fieldKey: field.key,
+          message: `Field ${field.key} is too long`,
+        };
+      }
+      if (
+        field.type === 'date' &&
+        (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)))
+      ) {
+        return {
+          code: 'FIELD_DATE',
+          fieldKey: field.key,
+          message: `Field ${field.key} is not a valid date`,
         };
       }
       if (field.pattern) {
@@ -128,7 +153,7 @@ function validateFieldType(field: FormFieldDefinition, value: unknown): FormVali
     case 'select':
     case 'enum':
       if (field.options && field.options.length > 0) {
-        const allowed = new Set(field.options.map((o) => String(o)));
+        const allowed = new Set(field.options.map(optionValue));
         if (!allowed.has(String(value))) {
           return {
             code: 'FIELD_OPTION',
@@ -147,7 +172,7 @@ function validateFieldType(field: FormFieldDefinition, value: unknown): FormVali
         };
       }
       if (field.options && field.options.length > 0) {
-        const allowed = new Set(field.options.map((o) => String(o)));
+        const allowed = new Set(field.options.map(optionValue));
         for (const item of value) {
           if (!allowed.has(String(item))) {
             return {
@@ -267,7 +292,7 @@ export function validateFormAnswers(
       issues.push({ code: 'INVALID_FIELD_DEF', message: 'Field definition missing key' });
       continue;
     }
-    if (!fieldVisible(field, answers)) {
+    if (!isFieldVisible(field, answers)) {
       continue;
     }
     const value = answers[field.key];

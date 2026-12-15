@@ -1910,6 +1910,8 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       activationRecordId: string | null;
       lifecycleRecordId: string | null;
       provisioningRequestId: string | null;
+      accountName?: string | null;
+      hostname?: string | null;
     }>
   > {
     const rows = await this.q(
@@ -1921,7 +1923,11 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
          lifecycle_status,
          activation_record_id,
          lifecycle_record_id,
-         provisioning_request_id
+         provisioning_request_id,
+         (SELECT COALESCE(NULLIF(a.trade_name, ''), a.legal_name)
+            FROM edge_sales_commercial_accounts a WHERE a.id = projected.account_id) AS account_name,
+         (SELECT r.context->>'tenantHostname'
+            FROM edge_p7_tenant_provisioning_runs r WHERE r.product_tenant_id = projected.product_tenant_id) AS hostname
        FROM (
          SELECT
            lr.tenant_id AS product_tenant_id,
@@ -1963,6 +1969,8 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       activationRecordId: strOrNull(row.activation_record_id),
       lifecycleRecordId: strOrNull(row.lifecycle_record_id),
       provisioningRequestId: strOrNull(row.provisioning_request_id),
+      accountName: strOrNull(row.account_name),
+      hostname: strOrNull(row.hostname),
     }));
   }
 

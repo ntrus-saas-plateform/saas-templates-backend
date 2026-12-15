@@ -91,7 +91,14 @@ export class AdvanceTenantProvisioningRunsUseCase {
     private readonly stages: Record<TenantProvisioningStage, StageExecutor>,
     private readonly auditRepo: AuditEventRepositoryPort,
     private readonly start: StartTenantProvisioningRunUseCase,
-    private readonly options: { workerId: string; autoStart: boolean; leaseMs?: number; batch?: number },
+    private readonly options: {
+      workerId: string;
+      autoStart: boolean;
+      leaseMs?: number;
+      batch?: number;
+      /** Runs once a tenant is live, e.g. to list it in the tenant registry. Its failure never undoes the run. */
+      onSucceeded?: (run: TenantProvisioningRun) => Promise<unknown>;
+    },
   ) {}
 
   /** `workflowId`: a child workflow just ended, resume the run that waits for it. */
@@ -170,6 +177,11 @@ export class AdvanceTenantProvisioningRunsUseCase {
     }, { keepLeaseMs: leaseMs && canContinueNow(next) ? leaseMs : undefined });
     if (saved.status === TenantProvisioningRunStatus.SUCCEEDED) {
       await audit(this.auditRepo, 'p7.tenant_provisioning.run.succeeded', actorId, saved.id, { productTenantId: saved.productTenantId });
+      await this.options.onSucceeded?.(saved).catch((err: unknown) =>
+        audit(this.auditRepo, 'p7.tenant_provisioning.run.registry_sync_failed', actorId, saved.id, {
+          errorMessage: err instanceof Error ? err.message : String(err),
+        }),
+      );
     } else if (saved.status === TenantProvisioningRunStatus.FAILED) {
       await audit(this.auditRepo, 'p7.tenant_provisioning.run.failed', actorId, saved.id, {
         stage, errorCode: saved.lastErrorCode, errorMessage: saved.lastErrorMessage,

@@ -167,6 +167,9 @@ export function assertProspectTransition(from: string, to: string): void {
   assertTransition(PROSPECT_TRANSITIONS, from, to, 'PROSPECT_TRANSITION_FORBIDDEN', 'Prospect');
 }
 
+export const canTransitionApplication = (from: string, to: string): boolean =>
+  APPLICATION_TRANSITIONS[from]?.includes(to) ?? false;
+
 export function assertApplicationTransition(from: string, to: string): void {
   assertTransition(
     APPLICATION_TRANSITIONS,
@@ -298,6 +301,15 @@ export function assertHandoffCompletable(
   }
 }
 
+/** `pan` as a word of its own (customerPan, pan_number), never inside `companyName`. */
+export function isPanKey(key: string): boolean {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .includes('pan');
+}
+
 export function assertNoPaymentCredentials(metadata: Record<string, unknown> | null | undefined): void {
   if (!metadata) return;
   const forbidden = [
@@ -305,7 +317,6 @@ export function assertNoPaymentCredentials(metadata: Record<string, unknown> | n
     'card_number',
     'cvv',
     'cvc',
-    'pan',
     'paymentToken',
     'payment_token',
     'password',
@@ -315,7 +326,7 @@ export function assertNoPaymentCredentials(metadata: Record<string, unknown> | n
   ];
   const keys = Object.keys(metadata);
   for (const key of keys) {
-    if (forbidden.some((f) => key.toLowerCase().includes(f.toLowerCase()))) {
+    if (isPanKey(key) || forbidden.some((f) => key.toLowerCase().includes(f.toLowerCase()))) {
       throw new DomainError(
         ErrorCode.VALIDATION_ERROR,
         'Payment credentials must not be stored in P10 acquisition metadata',

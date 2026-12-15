@@ -9,6 +9,8 @@ export interface EdgeContextData {
   subjectId: string | null;
   email: string | null;
   permissions: readonly string[];
+  /** Subset of `permissions` held outside any vertical; absent when no workspace is active. */
+  globalPermissions?: readonly string[];
   workspaceSessionId: string | null;
   verticalId: string | null;
   membershipId: string | null;

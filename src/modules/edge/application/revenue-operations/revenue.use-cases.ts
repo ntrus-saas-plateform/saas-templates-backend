@@ -2443,6 +2443,17 @@ export class CreateRevenueTargetUseCase {
     if (!input.currency?.trim() || input.targetValue == null || !Number.isFinite(Number(input.targetValue))) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'currency and targetValue required');
     }
+    if (!/^[A-Z]{3}$/.test(input.currency.trim().toUpperCase())) {
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'currency must be a three-letter ISO 4217 code');
+    }
+    const periodStart = new Date(input.periodStart);
+    const periodEnd = new Date(input.periodEnd);
+    if (Number.isNaN(periodStart.getTime()) || Number.isNaN(periodEnd.getTime())) {
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'periodStart and periodEnd must be valid dates');
+    }
+    if (periodEnd.getTime() <= periodStart.getTime()) {
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'periodEnd must be after periodStart');
+    }
     const correlationId = input.correlationId?.trim() || randomUUID();
     return withOutbox(this.outbox, async (client, enqueue) => {
       const target = await this.repo.createRevenueTarget(

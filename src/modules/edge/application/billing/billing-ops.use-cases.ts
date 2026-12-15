@@ -427,9 +427,25 @@ export class IngestProviderTransactionUseCase {
   }
 }
 
+
+const CURRENCY = /^[A-Z]{3}$/;
+const DECIMAL = /^-?\d{1,15}(\.\d{1,8})?$/;
+
+function assertCurrency(value: string, field: string): void {
+  if (!CURRENCY.test(value ?? ''))
+    throw new DomainError(ErrorCode.VALIDATION_ERROR, `${field} must be an ISO 4217 code (e.g. EUR)`);
+}
+
+function decimal(value: string | undefined, field: string, fallback = '0'): number {
+  const raw = (value ?? fallback).trim();
+  if (!DECIMAL.test(raw))
+    throw new DomainError(ErrorCode.VALIDATION_ERROR, `${field} must be a decimal amount`);
+  return Number(raw);
+}
+
 export class CreateSettlementBatchUseCase {
   constructor(private readonly billing: BillingRepositoryPort) {}
-  execute(input: {
+  async execute(input: {
     provider: string;
     merchantAccount?: string | null;
     settlementDate: string;
@@ -441,7 +457,22 @@ export class CreateSettlementBatchUseCase {
     currency: string;
     bankReference?: string | null;
   }) {
-    return this.billing.createSettlementBatch(input);
+    if (!input.provider?.trim())
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'provider is required');
+    if (!/^\d{4}-\d{2}-\d{2}/.test(input.settlementDate ?? '') || Number.isNaN(Date.parse(input.settlementDate)))
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'settlementDate must be a date (YYYY-MM-DD)');
+    assertCurrency(input.currency, 'currency');
+    const gross = decimal(input.grossAmount, 'grossAmount');
+    const deductions =
+      decimal(input.fees, 'fees') + decimal(input.refunds, 'refunds') + decimal(input.chargebacks, 'chargebacks');
+    const net = decimal(input.netAmount, 'netAmount');
+    // The provider statement must balance: net = gross − fees − refunds − chargebacks (to the cent).
+    if (Math.abs(gross - deductions - net) > 0.005)
+      throw new DomainError(
+        ErrorCode.VALIDATION_ERROR,
+        'netAmount must equal grossAmount minus fees, refunds and chargebacks',
+      );
+    return this.billing.createSettlementBatch({ ...input, provider: input.provider.trim() });
   }
 }
 
@@ -535,12 +566,18 @@ export class ConvertAmountUseCase {
 
 export class CreateFxRateUseCase {
   constructor(private readonly billing: BillingRepositoryPort) {}
-  execute(input: {
+  async execute(input: {
     baseCurrency: string;
     quoteCurrency: string;
     rate: string;
     source?: string;
   }) {
+    assertCurrency(input.baseCurrency, 'baseCurrency');
+    assertCurrency(input.quoteCurrency, 'quoteCurrency');
+    if (input.baseCurrency === input.quoteCurrency)
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'baseCurrency and quoteCurrency must differ');
+    if (!(decimal(input.rate, 'rate') > 0))
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'rate must be greater than zero');
     return this.billing.createFxRate(input);
   }
 }

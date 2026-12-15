@@ -367,6 +367,10 @@ export interface TenantManagementRepositoryPort {
       activationRecordId: string | null;
       lifecycleRecordId: string | null;
       provisioningRequestId: string | null;
+      /** Name of the customer account (trade name, else legal name). */
+      accountName?: string | null;
+      /** Address given by the provisioning run, e.g. pharmacie-du-port.okapi.app. */
+      hostname?: string | null;
     }>
   >;
   listRegistryProductTenantIds(): Promise<string[]>;

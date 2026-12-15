@@ -300,6 +300,7 @@ export type FormFieldDefinition = {
   min?: number;
   max?: number;
   pattern?: string;
+  maxLength?: number;
   condition?: unknown;
 };
 

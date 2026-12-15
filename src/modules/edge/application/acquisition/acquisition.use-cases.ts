@@ -12,6 +12,7 @@ import {
   assertFormVersionPublishable,
   assertHandoffCompletable,
   assertNoPaymentCredentials,
+  isPanKey,
   assertPriceDisplayRef,
   assertProspectTransition,
   assertQualificationTransition,
@@ -75,7 +76,6 @@ const SENSITIVE_ANALYTICS_KEYS = [
   'card_number',
   'cvv',
   'cvc',
-  'pan',
   'document',
   'documentcontent',
   'document_content',
@@ -267,7 +267,7 @@ function stripSensitiveProperties(properties: Record<string, unknown>): Record<s
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(properties ?? {})) {
     const lower = key.toLowerCase().replace(/[^a-z0-9_]/g, '');
-    if (SENSITIVE_ANALYTICS_KEYS.some((s) => lower.includes(s))) {
+    if (isPanKey(key) || SENSITIVE_ANALYTICS_KEYS.some((s) => lower.includes(s))) {
       continue;
     }
     if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -1319,6 +1319,12 @@ export class CaptureAcquisitionLeadUseCase {
   }
 }
 
+/** Name given with the lead; without it the prospect is only an email address. */
+function leadText(metadata: Record<string, unknown> | null, key: string): string | null {
+  const value = metadata?.[key];
+  return typeof value === 'string' && value.trim() ? value.trim().slice(0, 255) : null;
+}
+
 export class PromoteLeadUseCase {
   constructor(
     private readonly repo: AcquisitionRepositoryPort,
@@ -1344,8 +1350,8 @@ export class PromoteLeadUseCase {
         const created = await this.repo.createProspect(
           {
             emailNormalized: lead.emailNormalized,
-            displayName: null,
-            companyName: null,
+            displayName: leadText(lead.metadata, 'displayName'),
+            companyName: leadText(lead.metadata, 'companyName'),
             status: 'NEW',
             commercialAccountId: null,
             productId: null,
@@ -2806,7 +2812,7 @@ export class TransitionApplicationReviewUseCase {
     const correlationId = input.correlationId?.trim() || randomUUID();
     const decided =
       input.toStatus === 'APPROVED' || input.toStatus === 'REJECTED'
-        ? { decidedAt: new Date(), decidedBy: input.actorId, decisionReason: input.decisionReason ?? null }
+        ? { decidedAt: new Date(), decidedBy: input.actorId }
         : {};
     return withOutbox(this.outbox, async (client, enqueue) => {
       const updated = await this.repo.transitionApplication(
@@ -2814,6 +2820,8 @@ export class TransitionApplicationReviewUseCase {
         input.toStatus,
         {
           ...decided,
+          // Kept for every step: it is what the customer reads when information is missing.
+          decisionReason: input.decisionReason ?? null,
           expectedVersion: input.expectedVersion,
           updatedBy: input.actorId,
         },

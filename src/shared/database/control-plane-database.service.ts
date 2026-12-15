@@ -30,6 +30,13 @@ export class ControlPlaneDatabaseService implements OnApplicationBootstrap, OnMo
     this.pool.on('error', (error) =>
       new Logger(ControlPlaneDatabaseService.name).warn(`idle connection lost: ${error.message}`),
     );
+    // The pool only listens while a connection is idle. A connection lost while lent out
+    // (Neon closing it mid-transaction) must fail its query, not the process.
+    this.pool.on('connect', (client) =>
+      client.on('error', (error) =>
+        new Logger(ControlPlaneDatabaseService.name).warn(`connection lost while in use: ${error.message}`),
+      ),
+    );
   }
 
   /** Opens the minimum connections now: the first burst of work does not wait for TLS handshakes. */

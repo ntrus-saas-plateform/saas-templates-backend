@@ -85,7 +85,8 @@ export class PublicSubmitApplicationUseCase {
       formSchemaId: form.publication.formSchemaId,
       formPublicationId: form.publication.id,
       leadId: lead.id,
-      productId: input.productId ?? null,
+      // The form decides which product is requested, not the browser.
+      productId: form.schema?.productId ?? input.productId ?? null,
       commercialPlanId: input.commercialPlanId ?? null,
       planPresentationId: input.planPresentationId ?? null,
       consents: input.consents,

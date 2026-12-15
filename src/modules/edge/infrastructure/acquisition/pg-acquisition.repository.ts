@@ -408,7 +408,8 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       id: str(row.id),
       applicationId: str(row.application_id),
       fieldKey: str(row.field_key),
-      value: asJson(row.value, null),
+      // pg has already parsed the jsonb column: parsing again loses every plain text.
+      value: row.value ?? null,
       metadata: asJson(row.metadata, {}),
       createdAt: asDate(row.created_at),
       updatedAt: asDate(row.updated_at),
@@ -1828,19 +1829,19 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     }
     const rows = await this.q(
       `UPDATE edge_p10_applications SET
-         status = $2,
+         status = $2::text,
          updated_by = COALESCE($3, updated_by),
          decision_reason = COALESCE($4, decision_reason),
          decided_by = CASE
-           WHEN $2 IN ('APPROVED','REJECTED') THEN COALESCE($5, $3, decided_by)
+           WHEN $2::text IN ('APPROVED','REJECTED') THEN COALESCE($5, $3, decided_by)
            ELSE COALESCE($5, decided_by)
          END,
          decided_at = CASE
-           WHEN $2 IN ('APPROVED','REJECTED') THEN COALESCE($6, decided_at, NOW())
+           WHEN $2::text IN ('APPROVED','REJECTED') THEN COALESCE($6, decided_at, NOW())
            ELSE COALESCE($6, decided_at)
          END,
          submitted_at = CASE
-           WHEN $2 = 'SUBMITTED' THEN COALESCE($7, submitted_at, NOW())
+           WHEN $2::text = 'SUBMITTED' THEN COALESCE($7, submitted_at, NOW())
            ELSE COALESCE($7, submitted_at)
          END,
          metadata = COALESCE($8::jsonb, metadata),
@@ -2173,15 +2174,15 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     }
     const rows = await this.q(
       `UPDATE edge_p10_qualification_records SET
-         status = $2,
+         status = $2::text,
          outcome_summary = COALESCE($3, outcome_summary),
          reviewer_id = COALESCE($4, reviewer_id),
          approved_by = CASE
-           WHEN $2 IN ('APPROVED','CONDITIONAL') THEN COALESCE($5, approved_by)
+           WHEN $2::text IN ('APPROVED','CONDITIONAL') THEN COALESCE($5, approved_by)
            ELSE COALESCE($5, approved_by)
          END,
          decided_at = CASE
-           WHEN $2 IN ('APPROVED','REJECTED','CONDITIONAL') THEN COALESCE($6, decided_at, NOW())
+           WHEN $2::text IN ('APPROVED','REJECTED','CONDITIONAL') THEN COALESCE($6, decided_at, NOW())
            ELSE COALESCE($6, decided_at)
          END,
          criteria = COALESCE($7::jsonb, criteria),

@@ -9,6 +9,10 @@ export interface EdgeDelegation {
   readonly revokedAt: Date | null;
   readonly justification: string | null;
   readonly createdAt: Date;
+  /** ACTIVE until a second administrator approves it (APPROVED). Optional for rows written before IAM governance. */
+  readonly status?: string;
+  readonly approverId?: string | null;
+  readonly approvedAt?: Date | null;
 }
 
 export function isDelegationActive(delegation: EdgeDelegation, now = new Date()): boolean {

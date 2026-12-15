@@ -89,7 +89,10 @@ export class PgIamAdvancedRepository implements IamAdvancedRepositoryPort {
       [id, approverId],
     );
     if (!result.rows[0])
-      throw new Error('Delegation not found or already approved/revoked');
+      throw new DomainError(
+        ErrorCode.CONFLICT,
+        'Delegation not found, already approved or revoked, or granted by you (a delegation needs a second administrator)',
+      );
     return result.rows[0];
   }
 
@@ -102,21 +105,21 @@ export class PgIamAdvancedRepository implements IamAdvancedRepositoryPort {
     transaction?: unknown,
   ) {
     if (!input.justification.trim())
-      throw new Error('Justification is required');
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Justification is required');
     const permissionCode = input.permissionCode.trim();
     if (
       !/^[a-z][a-z0-9:_-]{1,127}$/.test(permissionCode) ||
       /^(emergency-access|iam|authorization):/.test(permissionCode) ||
       permissionCode.startsWith('platform:administrators:')
     )
-      throw new Error('Permission cannot be requested for temporary elevation');
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Permission cannot be requested for temporary elevation');
     const executor = this.executor(transaction);
     const permission = await executor.query(
       `SELECT code FROM edge_permissions WHERE code=$1`,
       [permissionCode],
     );
     if (!permission.rows[0])
-      throw new Error('Permission code is not registered');
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Permission code is not registered');
     const result = await executor.query(
       `INSERT INTO edge_privileged_access_requests (id,requester_id,permission_code,justification,status)
        VALUES ($1,$2,$3,$4,'REQUESTED') RETURNING *`,
@@ -146,7 +149,7 @@ export class PgIamAdvancedRepository implements IamAdvancedRepositoryPort {
     transaction?: unknown,
   ) {
     if (!Number.isInteger(ttlMinutes) || ttlMinutes < 5 || ttlMinutes > 480)
-      throw new Error('TTL must be between 5 and 480 minutes');
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'TTL must be between 5 and 480 minutes');
     const result = await this.executor(transaction).query(
       `UPDATE edge_privileged_access_requests
        SET approver_id=$2,status='ACTIVE',starts_at=NOW(),expires_at=NOW()+($3::int * INTERVAL '1 minute'),updated_at=NOW()
@@ -154,7 +157,7 @@ export class PgIamAdvancedRepository implements IamAdvancedRepositoryPort {
       [id, approverId, ttlMinutes],
     );
     if (!result.rows[0])
-      throw new Error('Privileged access request not found or not pending');
+      throw new DomainError(ErrorCode.CONFLICT, 'Privileged access request not found or not pending');
     return result.rows[0];
   }
   async privilegedRequestDeny(
@@ -163,14 +166,14 @@ export class PgIamAdvancedRepository implements IamAdvancedRepositoryPort {
     reason: string,
     transaction?: unknown,
   ) {
-    if (!reason.trim()) throw new Error('Decision reason is required');
+    if (!reason.trim()) throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Decision reason is required');
     const result = await this.executor(transaction).query(
       `UPDATE edge_privileged_access_requests SET approver_id=$2,status='DENIED',decision_reason=$3,updated_at=NOW()
        WHERE id=$1 AND status='REQUESTED' AND requester_id <> $2 RETURNING *`,
       [id, approverId, reason.trim()],
     );
     if (!result.rows[0])
-      throw new Error('Privileged access request not found or not pending');
+      throw new DomainError(ErrorCode.CONFLICT, 'Privileged access request not found or not pending');
     return result.rows[0];
   }
   async privilegedRequestRevoke(
@@ -186,7 +189,7 @@ export class PgIamAdvancedRepository implements IamAdvancedRepositoryPort {
       [id, actorId, reason.trim() || 'Revoked by administrator'],
     );
     if (!result.rows[0])
-      throw new Error(
+      throw new DomainError(ErrorCode.CONFLICT, 
         'Privileged access request not found or already inactive',
       );
     return result.rows[0];
@@ -400,7 +403,7 @@ export class PgIamAdvancedRepository implements IamAdvancedRepositoryPort {
         'Unsupported access review decision',
       );
     if (!justification?.trim() && decision !== 'KEEP')
-      throw new Error(
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 
         'Justification is required for reduce or remove decisions',
       );
     const executor = this.executor(transaction);
@@ -419,9 +422,9 @@ export class PgIamAdvancedRepository implements IamAdvancedRepositoryPort {
       [itemId, reviewerId],
     );
     if (!item.rows[0])
-      throw new Error('Access review item not found or already decided');
+      throw new DomainError(ErrorCode.CONFLICT, 'Access review item not found or already decided');
     if (item.rows[0].created_by === reviewerId)
-      throw new Error('Campaign creators cannot approve their own access review');
+      throw new DomainError(ErrorCode.FORBIDDEN, 'Campaign creators cannot approve their own access review');
     const assignmentIds = item.rows[0].assignment_ids ?? [];
     if (retainedAssignmentIds.some((id) => !UUID_PATTERN.test(id)))
       throw new DomainError(
@@ -660,7 +663,7 @@ export class PgIamAdvancedRepository implements IamAdvancedRepositoryPort {
        RETURNING id`,
       [id, usedAt],
     );
-    if (!result.rowCount) throw new Error('Service identity is no longer active');
+    if (!result.rowCount) throw new DomainError(ErrorCode.CONFLICT, 'Service identity is no longer active');
   }
   async serviceIdentitySetStatus(
     id: string,
@@ -673,7 +676,7 @@ export class PgIamAdvancedRepository implements IamAdvancedRepositoryPort {
        WHERE id=$1 AND status <> 'REVOKED' RETURNING *`,
       [id, status],
     );
-    if (!result.rows[0]) throw new Error('Service identity not found or revoked');
+    if (!result.rows[0]) throw new DomainError(ErrorCode.CONFLICT, 'Service identity not found or revoked');
     if (status === 'REVOKED') {
       await executor.query(
         `UPDATE edge_service_identity_credentials
@@ -695,12 +698,12 @@ export class PgIamAdvancedRepository implements IamAdvancedRepositoryPort {
     transaction?: unknown,
   ) {
     if (!input.secretRef.trim())
-      throw new Error('Secret manager reference is required');
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Secret manager reference is required');
     if (
       input.secretRef.includes('secret=') ||
       !/^(secret:|vault:)/.test(input.secretRef)
     )
-      throw new Error('Only secret: or vault: references are accepted');
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Only secret: or vault: references are accepted');
     const result = await this.executor(transaction).query(
       `INSERT INTO edge_service_identity_credentials (id,service_identity_id,name,secret_ref,status,expires_at)
        VALUES ($1,$2,$3,$4,'ACTIVE',$5) RETURNING id,name,status,expires_at,created_at`,
@@ -725,12 +728,12 @@ export class PgIamAdvancedRepository implements IamAdvancedRepositoryPort {
     transaction?: unknown,
   ) {
     if (!input.secretRef.trim())
-      throw new Error('Secret manager reference is required');
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Secret manager reference is required');
     if (
       input.secretRef.includes('secret=') ||
       !/^(secret:|vault:)/.test(input.secretRef)
     )
-      throw new Error('Only secret: or vault: references are accepted');
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Only secret: or vault: references are accepted');
     const executor = this.executor(transaction);
     await executor.query(
       `UPDATE edge_service_identity_credentials

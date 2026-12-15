@@ -322,7 +322,7 @@ export class ListRevenuePoliciesUseCase {
 
 export class UpsertRevenuePolicyUseCase {
   constructor(private readonly billing: BillingRepositoryPort) {}
-  execute(input: {
+  async execute(input: {
     code: string;
     method: string;
     rules?: Record<string, unknown>;
@@ -331,6 +331,10 @@ export class UpsertRevenuePolicyUseCase {
     if (!['CASH_BASED_NET', 'BILLING_BASED', 'DEFERRED_MANUAL'].includes(input.method)) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Invalid revenue recognition method');
     }
+    if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(input.code ?? ''))
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'code must be uppercase letters, digits or underscores');
+    if (input.status !== undefined && !['ACTIVE', 'INACTIVE'].includes(input.status))
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'status must be ACTIVE or INACTIVE');
     return this.billing.upsertRevenuePolicy(input);
   }
 }

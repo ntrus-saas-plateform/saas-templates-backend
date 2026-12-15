@@ -234,6 +234,39 @@ export class GetOpportunityUseCase {
   }
 }
 
+const FORECAST_CATEGORIES = new Set(['PIPELINE', 'BEST_CASE', 'COMMIT', 'MOST_LIKELY', 'OMITTED']);
+
+function assertOpportunityUpdate(input: {
+  name?: string;
+  estimatedValue?: number | null;
+  currency?: string;
+  probability?: number | null;
+  expectedCloseDate?: string | null;
+  forecastCategory?: string;
+}) {
+  const invalid = (message: string) => new DomainError(ErrorCode.VALIDATION_ERROR, message);
+  if (input.name !== undefined && !input.name.trim()) throw invalid('Opportunity name is required');
+  if (input.currency !== undefined && !/^[A-Z]{3}$/.test(input.currency)) {
+    throw invalid('Currency must be a three-letter ISO 4217 code');
+  }
+  if (input.estimatedValue !== undefined && input.estimatedValue !== null) {
+    if (!Number.isFinite(input.estimatedValue) || input.estimatedValue < 0) {
+      throw invalid('Estimated value must be zero or more');
+    }
+  }
+  if (input.probability !== undefined && input.probability !== null) {
+    if (!Number.isFinite(input.probability) || input.probability < 0 || input.probability > 1) {
+      throw invalid('Probability must be a fraction between 0 and 1');
+    }
+  }
+  if (input.expectedCloseDate && Number.isNaN(Date.parse(input.expectedCloseDate))) {
+    throw invalid('Expected close date is not a valid date');
+  }
+  if (input.forecastCategory !== undefined && !FORECAST_CATEGORIES.has(input.forecastCategory)) {
+    throw invalid('Unknown forecast category');
+  }
+}
+
 export class UpdateOpportunityUseCase {
   constructor(private readonly sales: SalesRepositoryPort) {}
   async execute(input: {
@@ -257,6 +290,7 @@ export class UpdateOpportunityUseCase {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Opportunity not found');
     }
     assertOpportunityMutable(current.status);
+    assertOpportunityUpdate(input);
     return this.sales.updateOpportunity(input.id, input);
   }
 }

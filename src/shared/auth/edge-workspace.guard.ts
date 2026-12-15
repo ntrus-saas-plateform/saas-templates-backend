@@ -79,11 +79,21 @@ export class EdgeWorkspaceGuard implements CanActivate {
       throw new UnauthorizedException('Edge administrator context required');
     }
 
-    const [administrator, membership, vertical] = await Promise.all([
-      this.administrators.findById(edgeCtx.administratorId),
-      this.memberships.findById(session.membershipId),
-      this.verticals.findById(session.verticalId),
-    ]);
+    // Read together, used only once the session is proven valid below.
+    // Roles: GLOBAL (scope_vertical_id NULL) + this vertical only — never other verticals.
+    const [administrator, membership, vertical, assignments, groupRoles] =
+      await Promise.all([
+        this.administrators.findById(edgeCtx.administratorId),
+        this.memberships.findById(session.membershipId),
+        this.verticals.findById(session.verticalId),
+        this.roles.listActiveAssignmentsForAdministrator(
+          edgeCtx.administratorId,
+          session.verticalId,
+        ),
+        this.roles.listActiveGroupRoleIdsForAdministrator?.(
+          edgeCtx.administratorId,
+        ),
+      ]);
 
     if (!administrator || !membership || !vertical) {
       throw new UnauthorizedException(
@@ -105,39 +115,29 @@ export class EdgeWorkspaceGuard implements CanActivate {
       );
     }
 
-    const userAgent = request.headers['user-agent'];
-    await this.sessions.recordActivity(session.id, {
-      ipAddress: request.ip?.slice(0, 64) ?? null,
-      userAgent:
-        typeof userAgent === 'string'
-          ? userAgent
-              .replace(/[\u0000-\u001f\u007f]/g, ' ')
-              .trim()
-              .slice(0, 1024)
-          : null,
-    });
-
     if (session.administratorId !== edgeCtx.administratorId) {
       throw new ForbiddenException(
         'Workspace session does not belong to the authenticated admin',
       );
     }
 
-    // Includes GLOBAL (scope_vertical_id NULL) + this vertical only — never other verticals.
-    const assignments = await this.roles.listActiveAssignmentsForAdministrator(
-      administrator.id,
-      vertical.id,
-    );
-    const groupRoleIds =
-      (await this.roles.listActiveGroupRoleIdsForAdministrator?.(
-        administrator.id,
-      )) ?? [];
+    const userAgent = request.headers['user-agent'];
     const roleIds = [
-      ...new Set([...assignments.map((a) => a.roleId), ...groupRoleIds]),
+      ...new Set([...assignments.map((a) => a.roleId), ...(groupRoles ?? [])]),
     ];
-    const permissions = roleIds.length
-      ? await this.roles.findPermissionCodesByRoleIds(roleIds)
-      : [];
+    const [permissions] = await Promise.all([
+      roleIds.length ? this.roles.findPermissionCodesByRoleIds(roleIds) : [],
+      this.sessions.recordActivity(session.id, {
+        ipAddress: request.ip?.slice(0, 64) ?? null,
+        userAgent:
+          typeof userAgent === 'string'
+            ? userAgent
+                .replace(/[\u0000-\u001f\u007f]/g, ' ')
+                .trim()
+                .slice(0, 1024)
+            : null,
+      }),
+    ]);
     const effectivePermissions = [
       ...new Set([...edgeCtx.permissions, ...permissions]),
     ];

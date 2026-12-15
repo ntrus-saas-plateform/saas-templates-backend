@@ -208,6 +208,14 @@ export const environmentSchema = z.object({
       if (!trimmed) return undefined;
       return trimmed.replace(/\/+$/, '');
     }),
+  /** Public website origin: used for the links sent by mail. Without it, those mails carry no link. */
+  PUBLIC_SITE_URL: z
+    .string()
+    .optional()
+    .transform((v) => {
+      const trimmed = v?.trim();
+      return trimmed ? trimmed.replace(/\/+$/, '') : undefined;
+    }),
   SMTP_HOST: z
     .string()
     .optional()

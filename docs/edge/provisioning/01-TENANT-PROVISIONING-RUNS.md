@@ -76,6 +76,16 @@ Permissions : `platform:tenant_provisioning:read` et `:operate`. Écran : `/edge
 | `EDGE_P7_SECRET_PROVIDER=vault` | Secrets P7 et identifiants Product Control dans Vault |
 | `EDGE_P7_TENANT_PROVISIONING_WORKER_ENABLED` | `true` par défaut |
 
+## Durée
+
+Objectif : 90 s. Mesuré dans le lab avec 2 organisations le 14/12/2026 : 83 s puis 81 s. L'essentiel
+vient des allers-retours vers la base du plan de contrôle (200 à 240 ms chacun depuis le lab) : la
+placer dans la même région que le backend.
+
+Le Business Backend garde `TENANT_DB_SPARES` bases prêtes, copiées d'un modèle. Un changement de
+migrations crée un nouveau modèle ; les anciens `tenant_template_*` et `tenant_spare_*` non attribués
+sont à supprimer à la main.
+
 ## Lab local
 
 Le Vault du lab est en mode dev, donc **en mémoire** : tout arrêt efface ses secrets. `up.sh` les
@@ -106,8 +116,7 @@ Valeurs déclarées, non mesurées : 50 emplacements de tenant (`DECLARED`). La 
 - Keycloak 26.0 exige `manage-realm` pour l'API des organisations : le compte de service du Business
   Backend a donc des droits larges sur le realm partagé.
 - L'étape IDENTITY exige un serveur Keycloak `ACTIVE` enregistré avec un compte de service.
-- Aucun fournisseur de certificats n'est intégré : tout nom de domaine à sécuriser fait échouer
-  EXPERIENCE. Sans domaine, le client OIDC existe mais n'a pas d'URL de retour : la connexion par
-  navigateur attend la liaison d'un domaine.
+- Domaines : voir [02-TENANT-DOMAINS.md](02-TENANT-DOMAINS.md). Le client OIDC n'a d'URL de retour que si
+  le manifeste de l'application déclare `oidcClient.redirectPaths`.
 - Le contrat du Business Backend ne permet pas de supprimer une clé de configuration : un retour
   arrière qui l'exigerait est refusé.

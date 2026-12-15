@@ -1,3 +1,4 @@
+import { SERVICE_ACTORS } from '../domain/service-actors.js';
 import { ActivateAfterProvisioningUseCase } from '../application/subscription/activate-after-provisioning.use-case.js';
 import type { Provider } from '@nestjs/common';
 import { APP_CONFIG } from '../../../shared/configuration/configuration.module.js';
@@ -9154,10 +9155,16 @@ export const edgeApplicationProviders: Provider[] = [
   },
   {
     provide: AdvanceTenantProvisioningRunsUseCase,
-    useFactory: (runs, stages, audit, start, config: EnvironmentConfig) =>
+    useFactory: (runs, stages, audit, start, config: EnvironmentConfig, registry: SyncTenantsFromP7UseCase) =>
       new AdvanceTenantProvisioningRunsUseCase(runs, stages, audit, start, {
         workerId: `tpr-${process.pid}-${Math.random().toString(36).slice(2, 8)}`,
         autoStart: true,
+        onSucceeded: (run) =>
+          registry.execute({
+            actorId: SERVICE_ACTORS.TENANT_PROVISIONING_WORKER,
+            productTenantId: run.productTenantId,
+            hostname: typeof run.context.tenantHostname === 'string' ? run.context.tenantHostname : undefined,
+          }),
       }),
     inject: [
       TENANT_PROVISIONING_RUN_REPOSITORY_PORT,
@@ -9165,6 +9172,7 @@ export const edgeApplicationProviders: Provider[] = [
       AUDIT_EVENT_REPOSITORY_PORT,
       StartTenantProvisioningRunUseCase,
       APP_CONFIG,
+      SyncTenantsFromP7UseCase,
     ],
   },
   {

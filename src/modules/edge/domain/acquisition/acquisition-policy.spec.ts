@@ -133,3 +133,12 @@ describe('P10 acquisition-policy', () => {
     );
   });
 });
+
+describe('payment credentials filter', () => {
+  it('accepts an organisation name and still refuses a card number', () => {
+    expect(() => assertNoPaymentCredentials({ companyName: 'Demo', expansion: 1 })).not.toThrow();
+    for (const key of ['pan', 'customerPan', 'pan_number', 'cardNumber', 'CVV']) {
+      expect(() => assertNoPaymentCredentials({ [key]: 'x' })).toThrow();
+    }
+  });
+});
