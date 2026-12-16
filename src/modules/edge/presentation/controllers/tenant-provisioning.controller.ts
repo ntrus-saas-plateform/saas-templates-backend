@@ -46,13 +46,17 @@ export class EdgeTenantProvisioningController {
   async index(
     @Query('status') status?: string,
     @Query('productId') productId?: string,
+    @Query('provisioningRequestId') provisioningRequestId?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
     if (status && !STATUSES.has(status)) throw new DomainError(ErrorCode.VALIDATION_ERROR, 'invalid status');
     if (productId && !UUID_RE.test(productId)) throw new DomainError(ErrorCode.VALIDATION_ERROR, 'productId must be a UUID');
+    if (provisioningRequestId && !UUID_RE.test(provisioningRequestId)) {
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'provisioningRequestId must be a UUID');
+    }
     const res = await this.list.execute({
-      status, productId,
+      status, productId, provisioningRequestId,
       limit: Math.min(Math.max(Number(limit) || 50, 1), 200),
       offset: Math.max(Number(offset) || 0, 0),
     });

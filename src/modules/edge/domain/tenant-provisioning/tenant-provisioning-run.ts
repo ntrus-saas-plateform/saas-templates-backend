@@ -251,7 +251,7 @@ export interface TenantProvisioningRunRepositoryPort {
   create(run: Omit<TenantProvisioningRun, 'version' | 'createdAt' | 'updatedAt'>): Promise<TenantProvisioningRun>;
   get(id: string): Promise<TenantProvisioningRun | null>;
   getByProvisioningRequest(provisioningRequestId: string): Promise<TenantProvisioningRun | null>;
-  list(filter: { status?: string; productId?: string; limit?: number; offset?: number }): Promise<{ items: TenantProvisioningRun[]; total: number }>;
+  list(filter: { status?: string; productId?: string; provisioningRequestId?: string; limit?: number; offset?: number }): Promise<{ items: TenantProvisioningRun[]; total: number }>;
   /** Claim due runs with a lease (FOR UPDATE SKIP LOCKED) — at most one worker per run. */
   /** `workflowId`: also claim the run WAITING on that child workflow, before its next poll. */
   claimDue(input: { workerId: string; leaseMs: number; limit: number; workflowId?: string }): Promise<TenantProvisioningRun[]>;

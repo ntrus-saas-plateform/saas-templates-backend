@@ -199,14 +199,20 @@ export class GetTenantUseCase {
 export class GetTenant360UseCase {
   constructor(private readonly repo: TenantManagementRepositoryPort) {}
 
-  async execute(id: string, access?: OperatorTenantAccess): Promise<Tenant360Overview> {
-    const registry = await this.repo.getById(id);
+  /**
+   * `ref` is the registry id, or the product tenant id that provisioning screens
+   * hold before the tenant is opened here: both resolve to the same record.
+   */
+  async execute(ref: string, access?: OperatorTenantAccess): Promise<Tenant360Overview> {
+    const registry =
+      (await this.repo.getById(ref)) ?? (await this.repo.getByProductTenantId(ref));
     if (!registry) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Tenant registry record not found');
     }
     if (access) {
       assertTenantInOperatorScope(registry, access);
     }
+    const id = registry.id;
     const [
       tags,
       notes,

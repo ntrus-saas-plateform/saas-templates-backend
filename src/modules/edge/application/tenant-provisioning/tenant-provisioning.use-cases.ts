@@ -236,7 +236,7 @@ export class CancelTenantProvisioningRunUseCase {
 
 export class ListTenantProvisioningRunsUseCase {
   constructor(private readonly runs: TenantProvisioningRunRepositoryPort) {}
-  execute(filter: { status?: string; productId?: string; limit?: number; offset?: number }) {
+  execute(filter: { status?: string; productId?: string; provisioningRequestId?: string; limit?: number; offset?: number }) {
     return this.runs.list(filter);
   }
 }

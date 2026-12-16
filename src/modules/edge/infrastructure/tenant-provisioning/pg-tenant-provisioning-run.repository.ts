@@ -93,7 +93,7 @@ export class PgTenantProvisioningRunRepository implements TenantProvisioningRunR
     return r.rows[0] ? toRun(r.rows[0]) : null;
   }
 
-  async list(filter: { status?: string; productId?: string; limit?: number; offset?: number }) {
+  async list(filter: { status?: string; productId?: string; provisioningRequestId?: string; limit?: number; offset?: number }) {
     const where: string[] = [];
     const params: unknown[] = [];
     if (filter.status) {
@@ -103,6 +103,10 @@ export class PgTenantProvisioningRunRepository implements TenantProvisioningRunR
     if (filter.productId) {
       params.push(filter.productId);
       where.push(`product_id = $${params.length}`);
+    }
+    if (filter.provisioningRequestId) {
+      params.push(filter.provisioningRequestId);
+      where.push(`provisioning_request_id = $${params.length}`);
     }
     const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const total = await this.pool().query(`SELECT count(*)::int n FROM edge_p7_tenant_provisioning_runs ${w}`, params);
