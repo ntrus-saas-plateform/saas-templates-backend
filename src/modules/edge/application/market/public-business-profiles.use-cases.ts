@@ -87,6 +87,10 @@ export type NormalizedPublicBusinessProfile = {
   keywords: string[];
   href: string;
   metadata: Record<string, string | boolean | number | null>;
+  /** Console-managed editorial pack for the requested locale (EN fallback). */
+  editorial: Record<string, unknown> | null;
+  /** Locale actually served in `editorial` (differs from the request on fallback). */
+  editorialLocale: string | null;
   vertical: PublicVerticalIdentity | null;
 };
 
@@ -289,6 +293,21 @@ function isPublishable(profile: BusinessProfileTemplate): boolean {
   return false;
 }
 
+function pickEditorial(
+  value: unknown,
+  locale: string,
+): { editorial: Record<string, unknown> | null; editorialLocale: string | null } {
+  const packs = asRecord(value);
+  const key = locale.trim().toLowerCase().slice(0, 2);
+  for (const candidate of [key, 'en']) {
+    const pack = asRecord(packs[candidate]);
+    if (Object.keys(pack).length > 0) {
+      return { editorial: pack, editorialLocale: candidate };
+    }
+  }
+  return { editorial: null, editorialLocale: null };
+}
+
 function flattenPublicMetadata(
   meta: Record<string, unknown>,
 ): Record<string, string | boolean | number | null> {
@@ -397,13 +416,32 @@ export function projectPublicBusinessProfile(
     keywords,
     href: `/industries/profiles/${slug}`,
     metadata: flattenPublicMetadata(meta),
+    ...pickEditorial(meta.editorial, locale),
     vertical,
   };
+}
+
+/**
+ * A profile belongs to a sector through its own classification
+ * (`metadata.sectorCode`, or `metadata.sectorGroupCode` for a sub-sector).
+ * Only profiles without their own sector fall back to their vertical's sectors.
+ */
+function matchesSector(
+  item: NormalizedPublicBusinessProfile,
+  sectorId: string,
+  sectorCode: string | null,
+): boolean {
+  const own = item.metadata.sectorCode;
+  if (sectorCode && typeof own === 'string' && own.trim()) {
+    return own === sectorCode || item.metadata.sectorGroupCode === sectorCode;
+  }
+  return Boolean(item.vertical?.sectors.some((sector) => sector.id === sectorId));
 }
 
 function matchesQuery(
   item: NormalizedPublicBusinessProfile,
   query: PublicBusinessProfileListQuery,
+  sectorCode: string | null = null,
 ): boolean {
   if (query.category && query.category !== 'all') {
     if (!isProfileCategoryId(query.category) || item.category !== query.category) {
@@ -413,10 +451,7 @@ function matchesQuery(
   if (query.orientation && item.orientation !== query.orientation) {
     return false;
   }
-  if (
-    query.sectorId &&
-    !item.vertical?.sectors.some((sector) => sector.id === query.sectorId)
-  ) {
+  if (query.sectorId && !matchesSector(item, query.sectorId, sectorCode)) {
     return false;
   }
   if (
@@ -475,11 +510,14 @@ export class ListPublicBusinessProfilesUseCase {
     const rows = await this.profiles.list();
     const filteredRows =
       publication === 'all' ? [...rows] : rows.filter((p) => isPublishable(p));
-    const verticals = await getActiveVerticals(
-      this.classifications,
-      filteredRows,
-      locale,
-    );
+    const [verticals, sectorCode] = await Promise.all([
+      getActiveVerticals(this.classifications, filteredRows, locale),
+      query.sectorId
+        ? this.classifications
+            .listSectors({ status: 'ACTIVE' })
+            .then((rows) => rows.find((row) => row.id === query.sectorId)?.code ?? null)
+        : Promise.resolve(null),
+    ]);
     const projected = filteredRows
       .filter((profile) => publication === 'all' || verticals.has(profile.verticalId))
       .map((profile) =>
@@ -489,7 +527,7 @@ export class ListPublicBusinessProfilesUseCase {
           verticals.get(profile.verticalId) ?? null,
         ),
       )
-      .filter((item) => matchesQuery(item, query));
+      .filter((item) => matchesQuery(item, query, sectorCode));
     return paginate(projected, query.page ?? 1, query.pageSize ?? 24);
   }
 }

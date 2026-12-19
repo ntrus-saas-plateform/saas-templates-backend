@@ -230,6 +230,28 @@ describe('public-business-profiles projection', () => {
     expect(result.items[0]?.vertical?.profiles[0]?.id).toBe('profile-clinic');
   });
 
+  it('filters by the profile own sector before falling back to its vertical sectors', async () => {
+    const repo: ProfileRepositoryPort = {
+      findById: async () => null,
+      findByCode: async () => null,
+      list: async () => [
+        profile({ id: 'p-dental', code: 'DENTAL_CLINIC', name: 'Dental', metadata: { sectorCode: 'HEALTH' } }),
+        profile({ id: 'p-fuel', code: 'FUEL_STATION', name: 'Fuel', metadata: { sectorCode: 'AUTOMOTIVE' } }),
+        profile({ id: 'p-none', code: 'CAFE', name: 'Cafe' }),
+      ],
+      create: async () => {
+        throw new Error('unused');
+      },
+      update: async () => {
+        throw new Error('unused');
+      },
+    };
+    const useCase = new ListPublicBusinessProfilesUseCase(repo, classificationRepository());
+    const result = await useCase.execute({ sectorId: 'sector-health' });
+    // FUEL_STATION shares the vertical (which touches HEALTH) but declares its own sector.
+    expect(result.items.map((item) => item.code).sort()).toEqual(['CAFE', 'DENTAL_CLINIC']);
+  });
+
   it('does not publish profiles attached to inactive verticals', async () => {
     const repo: ProfileRepositoryPort = {
       findById: async () => null,
@@ -268,6 +290,33 @@ describe('public-business-profiles projection', () => {
     expect(result.items[0]?.sectors[0]?.name).toBe('Santé');
     expect(result.items[0]?.profiles[0]?.id).toBe('profile-clinic');
     expect(result.pageSize).toBe(1);
+  });
+
+  it('serves the console editorial pack for the requested locale, falling back to EN', () => {
+    const row = profile({
+      id: 'p-ed',
+      code: 'PHARMACY',
+      name: 'Pharmacy',
+      metadata: {
+        editorial: {
+          en: { headline: 'Run the counter', introduction: 'Intro', workflows: ['Receive'] },
+          fr: { headline: 'Tenir le comptoir', introduction: 'Intro FR', workflows: ['Réceptionner'] },
+        },
+      },
+    });
+
+    const fr = projectPublicBusinessProfile(row, 'fr');
+    expect(fr.editorialLocale).toBe('fr');
+    expect(fr.editorial?.headline).toBe('Tenir le comptoir');
+    expect(fr.metadata).not.toHaveProperty('editorial');
+
+    const sw = projectPublicBusinessProfile(row, 'sw');
+    expect(sw.editorialLocale).toBe('en');
+    expect(sw.editorial?.headline).toBe('Run the counter');
+
+    const none = projectPublicBusinessProfile(profile({ id: 'p-0', code: 'CAFE', name: 'Cafe' }), 'en');
+    expect(none.editorial).toBeNull();
+    expect(none.editorialLocale).toBeNull();
   });
 
   it('infers category from PROFILE_CATEGORY_BY_CODE when metadata.category missing', () => {
