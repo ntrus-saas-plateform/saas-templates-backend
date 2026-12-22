@@ -37,6 +37,7 @@ import {
   GetPublicGetStartedCatalogUseCase,
 } from '../../application/acquisition/public-ecosystem.use-cases.js';
 import { GetCommercialCatalogViewUseCase } from '../../application/commercial/commercial.use-cases.js';
+import { GetPublicPricingUseCase } from '../../application/acquisition/public-pricing.use-cases.js';
 import { AcquisitionPublicRateLimiter } from '../../infrastructure/acquisition/acquisition-rate-limiter.js';
 import type { SubmittedConsent } from '../../domain/marketing/marketing-consent.js';
 import {
@@ -94,6 +95,7 @@ export class AcquisitionPublicController {
     private readonly catalogView: GetCommercialCatalogViewUseCase,
     private readonly ecosystemBundle: GetPublicEcosystemBundleUseCase,
     private readonly getStartedCatalog: GetPublicGetStartedCatalogUseCase,
+    private readonly publicPricing: GetPublicPricingUseCase,
   ) {}
 
   private async guard(
@@ -185,6 +187,22 @@ export class AcquisitionPublicController {
         verticalId: verticalId?.trim() || undefined,
       }),
     };
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Get('edge/acquisition/public/pricing')
+  @ApiOperation({
+    summary:
+      'Public published plan amounts (published price books) and latest FX rates for conversion',
+  })
+  async publicPricingEndpoint(
+    @Query('productId') productId: string | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.guard(req, res, 'pricing', 60);
+    return { data: await this.publicPricing.execute({ productId: productId?.trim() || undefined }) };
   }
 
   @Public()

@@ -926,6 +926,7 @@ import { GoogleSalesCalendarAdapter } from './sales/google-calendar.adapter.js';
 import { OutlookSalesCalendarAdapter } from './sales/outlook-calendar.adapter.js';
 import { ResolvingSalesCalendarAdapter } from './sales/resolving-calendar.adapter.js';
 import { BILLING_REPOSITORY_PORT } from '../domain/ports/billing-repository.port.js';
+import { GetPublicPricingUseCase } from '../application/acquisition/public-pricing.use-cases.js';
 import { PAYMENT_PROVIDER_PORT } from '../domain/billing/payment-provider.port.js';
 import { UnavailablePaymentProviderAdapter } from './billing/unavailable-payment.adapter.js';
 import { HttpWebhookPaymentProviderAdapter } from './billing/http-webhook-payment.adapter.js';
@@ -8292,6 +8293,11 @@ export const edgeApplicationProviders: Provider[] = [
     provide: GetPublicGetStartedCatalogUseCase,
     useFactory: (ecosystem) => new GetPublicGetStartedCatalogUseCase(ecosystem),
     inject: [GetPublicEcosystemBundleUseCase],
+  },
+  {
+    provide: GetPublicPricingUseCase,
+    useFactory: (commercial, billing) => new GetPublicPricingUseCase(commercial, billing),
+    inject: [COMMERCIAL_REPOSITORY_PORT, BILLING_REPOSITORY_PORT],
   },
   {
     provide: CreateFormSchemaUseCase,
