@@ -82,8 +82,29 @@ export type PublicEcosystemBundle = {
     hasPricing: boolean;
     configurable: boolean;
     family: PublicGetStartedProductFamily;
+    /** Localized name / short description from product metadata.copy. */
+    copy?: Partial<Record<'en' | 'fr' | 'sw', PublicProductCopy>>;
   }>;
 };
+
+export type PublicProductCopy = { name?: string; shortDescription?: string };
+
+function productCopyOf(
+  meta: Record<string, unknown>,
+): Partial<Record<'en' | 'fr' | 'sw', PublicProductCopy>> {
+  const copy = asRecord(meta.copy);
+  const out: Partial<Record<'en' | 'fr' | 'sw', PublicProductCopy>> = {};
+  for (const locale of ['en', 'fr', 'sw'] as const) {
+    const row = asRecord(copy[locale]);
+    const entry: PublicProductCopy = {};
+    if (typeof row.name === 'string' && row.name.trim()) entry.name = row.name.trim();
+    if (typeof row.shortDescription === 'string' && row.shortDescription.trim()) {
+      entry.shortDescription = row.shortDescription.trim();
+    }
+    if (entry.name || entry.shortDescription) out[locale] = entry;
+  }
+  return out;
+}
 
 export type PublicGetStartedProductFamily =
   | 'pos'
@@ -317,6 +338,7 @@ export class GetPublicEcosystemBundleUseCase {
         hasPricing,
         configurable,
         family: productFamily(slug),
+        copy: productCopyOf(meta),
       };
     });
 
@@ -471,10 +493,13 @@ export class GetPublicGetStartedCatalogUseCase {
         if (!product) continue;
         const list = productsByProfile.get(rel.fromSlug) ?? [];
         if (!list.some((x) => x.slug === product.slug)) {
+          const key = locale.trim().toLowerCase().slice(0, 2) as 'en' | 'fr' | 'sw';
+          const localized = product.copy?.[key];
           list.push({
             slug: product.slug,
-            name: product.name,
-            shortDescription: product.shortDescription ?? '',
+            name: localized?.name ?? product.name,
+            shortDescription:
+              localized?.shortDescription ?? product.shortDescription ?? '',
             family: product.family,
             hasPricing: product.hasPricing,
             configurable: product.configurable,

@@ -142,7 +142,11 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
       slug: 'syntix-pharma',
       name: 'Syntix Pharma',
       shortDescription: 'Pharmacy ops',
-      metadata: { hasPricing: true, configurable: true },
+      metadata: {
+        hasPricing: true,
+        configurable: true,
+        copy: { fr: { name: 'Syntix Pharma (FR)', shortDescription: 'Opérations officine' } },
+      },
     });
     const restaurantProduct = product({
       id: 'prod-rest',
@@ -228,6 +232,13 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
     expect(pharmacyCard?.label).toBe('Pharmacie');
     expect(pharmacyCard?.headline).toBe('Gérez votre pharmacie');
     expect(pharmacyCard?.products.map((p) => p.slug)).toContain('syntix-pharma');
+    // Product cards use the requested locale from metadata.copy, else the base copy
+    const syntixCard = pharmacyCard?.products.find((p) => p.slug === 'syntix-pharma');
+    expect(syntixCard?.name).toBe('Syntix Pharma (FR)');
+    expect(syntixCard?.shortDescription).toBe('Opérations officine');
+    expect(
+      catalog.activities.find((a) => a.id === 'restaurant')?.products[0]?.name,
+    ).toBe('Okapi Restaurant');
 
     // Only activities described by published metadata are offered
     expect(catalog.activities.some((a) => a.id === 'construction')).toBe(false);
