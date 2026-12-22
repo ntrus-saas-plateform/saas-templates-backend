@@ -53,7 +53,7 @@ class FakeRepo implements ProductWorkspaceRepositoryPort {
 
   constructor() {
     this.add('IDENTITY', 'identity', {
-      displayName: 'Okapi Pharma',
+      displayName: 'Okapi Pharmacy',
       tagline: t('Signature'),
       summary: t('Résumé'),
       ...PLATFORM_IDENTITY,
@@ -339,7 +339,7 @@ describe('ProductWorkspaceService', () => {
     expect(await service.publicProducts()).toEqual([]);
     await online('SETTINGS', 'settings');
     expect((await service.publicProduct('pharmacy')).identity.displayName).toBe(
-      'Okapi Pharma',
+      'Okapi Pharmacy',
     );
     expect(await service.publicProducts()).toHaveLength(1);
   });
@@ -453,7 +453,7 @@ describe('ProductWorkspaceService', () => {
   it('keeps the public address once the product is online', async () => {
     await service.updateWorkspace(
       VERTICAL,
-      { publicSlug: 'okapi-pharma' },
+      { publicSlug: 'okapi-pharmacy' },
       'a',
     );
     await online('IDENTITY', 'identity');

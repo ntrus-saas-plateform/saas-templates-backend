@@ -23,7 +23,7 @@ export async function workspaceService(app) {
 }
 
 /**
- * media: [code, url, mimeType, origin, rights, altFr, altEn][] ; content(mediaIds) gives
+ * media: [code, url, mimeType, origin, rights, altFr, altEn, altSw?][] ; content(mediaIds) gives
  * { identity, settings, pages }. Returns the overview after submission.
  */
 export async function seedWorkspace(service, { verticalCode, slug, media = [], content }) {
@@ -39,13 +39,14 @@ export async function seedWorkspace(service, { verticalCode, slug, media = [], c
   }
   const prefix = verticalCode.toLowerCase().replace(/_/g, '-');
   const ids = {};
-  for (const [code, url, mimeType, origin, rights, fr, en] of media) {
+  for (const [code, url, mimeType, origin, rights, fr, en, sw] of media) {
     const known = state.media.find((x) => x.code === `${prefix}-${code}`);
     const row =
       known ??
-      (await service.registerMedia(id, { code, url, mimeType, origin, alt: L(fr, en) }, LAB_ACTOR));
+      (await service.registerMedia(id, { code, url, mimeType, origin, alt: L(fr, en, sw) }, LAB_ACTOR));
     // The source is declared; certifying it is the reviewer's act.
     if (!known) await service.updateMedia(id, row.id, { rights }, LAB_ACTOR);
+    else if (sw && !known.alt?.sw) await service.updateMedia(id, row.id, { alt: L(fr, en, sw) }, LAB_ACTOR);
     ids[code] = row.id;
   }
   const { identity, settings, pages } = content(ids);

@@ -3,7 +3,7 @@
  *
  *   node scripts/product-workspaces/other-products.mjs [--site ../adge-site] [CODE…]
  *
- * Restaurant, Retail, Education and Logistics reuse the copy already validated on the public
+ * Retail, Education and Logistics reuse the copy already validated on the public
  * site. Hospitality, Manufacturing and Equipment rental follow its published editorial of the
  * same trades. No price, figure, customer or certification is added.
  */
@@ -144,20 +144,6 @@ const written = (p) => () => [
 ];
 
 const PRODUCTS = [
-  {
-    code: 'RESTAURANT',
-    slug: 'okapi-restaurant',
-    name: 'Okapi Restaurant',
-    copy: 'restaurant',
-    tagline: L('La salle, la cuisine et la direction au même rythme', 'Floor, kitchen and management in step'),
-    eyebrow: L('Restaurants, bars et cafés', 'Restaurants, bars and cafés', 'Migahawa, baa na mikahawa'),
-    title: L('Une commande, la même information partout', 'One order, the same information everywhere'),
-    look: { palette: palette('#fbf1ea', '#2b1410', '#a8321c', '#f0a53a'), typography: 'EDITORIAL', corners: 'ROUND', pattern: 'WAVES' },
-    layout: 'MEDIA_LEFT',
-    media: [photo('/media/home/industry-restaurant.jpg', 'Salle de restaurant prête pour le service', 'Restaurant dining room ready for service')],
-    answers: [0, 1, 3, 5],
-    cta: cta('Voyez Okapi Restaurant sur votre service', 'See Okapi Restaurant on your own service'),
-  },
   {
     code: 'RETAIL',
     slug: 'okapi-commerce',

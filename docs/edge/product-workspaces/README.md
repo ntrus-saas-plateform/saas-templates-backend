@@ -21,7 +21,7 @@ Responsabilités inchangées : P5 autorise, P6 établit les faits financiers, P7
 | Règles métier | `domain/product-workspace/` : contenu, bibliothèque de sections, publication, formulaires, estimation, suivi, e-mails |
 | Services | `ProductWorkspaceService`, `ProductFormService`, `CustomerRequestService` |
 | Contrôles de bout en bout | `scripts/product-workspaces/check-publication.mjs`, puis `check-requests.mjs` |
-| Contenus de départ | `okapi-pharma.mjs` (5 pages), `other-products.mjs` (7 produits, 1 page d'accueil chacun) |
+| Contenus de départ | `okapi-pharmacy.mjs` (10 pages) et `okapi-restaurant.mjs` (11 pages), tirés des dossiers produit ; `other-products.mjs` (les autres produits, 1 page d'accueil chacun). `--check` contrôle le contenu, `--export <fichier>` produit la copie affichée par le site (`adge-site/content/experiences/`) tant que la verticale n'est pas publiée |
 
 ## 3. Architecture cible
 

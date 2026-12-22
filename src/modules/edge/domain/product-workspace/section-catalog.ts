@@ -232,7 +232,7 @@ export const SECTION_TYPES: readonly SectionType[] = [
     ],
     fields: [
       ...head,
-      list('items', 'Profils', [itemTitle, itemText, media, link], 2, 8),
+      list('items', 'Profils', [itemTitle, itemText, media, link], 2, 12),
     ],
   },
   {
@@ -330,7 +330,97 @@ export const SECTION_TYPES: readonly SectionType[] = [
           { key: 'actor', label: 'Acteur', type: 'text', max: 60 },
         ],
         2,
-        10,
+        14,
+      ),
+    ],
+  },
+  {
+    type: 'DETAIL_LISTS',
+    label: 'Listes détaillées par thème',
+    group: 'Produit',
+    description:
+      'Contenu complet d’un domaine : un bloc par thème, un point par ligne.',
+    layouts: [
+      { id: 'ACCORDION', label: 'Blocs à déplier' },
+      { id: 'CARDS', label: 'Cartes' },
+      { id: 'COLUMNS', label: 'Colonnes' },
+    ],
+    fields: [
+      ...head,
+      list(
+        'groups',
+        'Thèmes',
+        [
+          eyebrow,
+          itemTitle,
+          { ...itemText, required: false },
+          {
+            key: 'lines',
+            label: 'Points',
+            type: 'textarea',
+            required: true,
+            max: 2000,
+            help: 'Un point par ligne.',
+          },
+          link,
+        ],
+        1,
+        20,
+      ),
+    ],
+  },
+  {
+    type: 'REFERENCE_TABLE',
+    label: 'Tableau de référence',
+    group: 'Information',
+    description:
+      'Deux ou trois colonnes : événement et action, indicateur et définition…',
+    layouts: one,
+    fields: [
+      ...head,
+      {
+        key: 'columnA',
+        label: 'Titre de la colonne 1',
+        type: 'text',
+        required: true,
+        max: 60,
+      },
+      {
+        key: 'columnB',
+        label: 'Titre de la colonne 2',
+        type: 'text',
+        required: true,
+        max: 60,
+      },
+      {
+        key: 'columnC',
+        label: 'Titre de la colonne 3',
+        type: 'text',
+        max: 60,
+        help: 'Vide : le tableau garde deux colonnes.',
+      },
+      list(
+        'rows',
+        'Lignes',
+        [
+          {
+            key: 'a',
+            label: 'Colonne 1',
+            type: 'text',
+            required: true,
+            max: 120,
+          },
+          {
+            key: 'b',
+            label: 'Colonne 2',
+            type: 'text',
+            required: true,
+            max: 240,
+          },
+          { key: 'c', label: 'Colonne 3', type: 'text', max: 240 },
+        ],
+        1,
+        30,
       ),
     ],
   },
