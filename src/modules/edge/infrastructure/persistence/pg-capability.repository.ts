@@ -12,7 +12,7 @@ import {
   CapabilityDependencyKind,
   CapabilityMappingClassification,
   type CapabilityDependency,
-  type ProductCapabilityMapping,
+  type VerticalCapabilityMapping,
   type TechnicalCapability,
 } from '../../domain/capability/technical-capability.entity.js';
 
@@ -42,8 +42,8 @@ interface DepRow {
 
 interface MapRow {
   id: string;
-  product_id: string;
-  product_version_id: string | null;
+  vertical_id: string;
+  vertical_version_id: string | null;
   capability_id: string;
   classification: CapabilityMappingClassification;
   technical_status: string | null;
@@ -137,22 +137,22 @@ export class PgCapabilityRepository implements CapabilityRepositoryPort {
     return this.mapDep(result.rows[0]);
   }
 
-  async listMappingsByProduct(productId: string): Promise<readonly ProductCapabilityMapping[]> {
+  async listMappingsByVertical(verticalId: string): Promise<readonly VerticalCapabilityMapping[]> {
     const result = await this.pool.query<MapRow>(
-      `SELECT * FROM edge_product_capability_mappings WHERE product_id = $1`,
-      [productId],
+      `SELECT * FROM edge_vertical_capability_mappings WHERE vertical_id = $1`,
+      [verticalId],
     );
     return result.rows.map((r) => this.mapMapping(r));
   }
 
-  async upsertMapping(params: UpsertCapabilityMappingParams): Promise<ProductCapabilityMapping> {
+  async upsertMapping(params: UpsertCapabilityMappingParams): Promise<VerticalCapabilityMapping> {
     const id = randomUUID();
     const result = await this.pool.query<MapRow>(
-      `INSERT INTO edge_product_capability_mappings (
-         id, product_id, product_version_id, capability_id, classification,
+      `INSERT INTO edge_vertical_capability_mappings (
+         id, vertical_id, vertical_version_id, capability_id, classification,
          technical_status, commercial_availability, restrictions
        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
-       ON CONFLICT (product_id, product_version_id, capability_id)
+       ON CONFLICT (vertical_id, vertical_version_id, capability_id)
        DO UPDATE SET
          classification = EXCLUDED.classification,
          technical_status = EXCLUDED.technical_status,
@@ -162,8 +162,8 @@ export class PgCapabilityRepository implements CapabilityRepositoryPort {
        RETURNING *`,
       [
         id,
-        params.productId,
-        params.productVersionId ?? null,
+        params.verticalId,
+        params.verticalVersionId ?? null,
         params.capabilityId,
         params.classification,
         params.technicalStatus ?? null,
@@ -202,11 +202,11 @@ export class PgCapabilityRepository implements CapabilityRepositoryPort {
     };
   }
 
-  private mapMapping(row: MapRow): ProductCapabilityMapping {
+  private mapMapping(row: MapRow): VerticalCapabilityMapping {
     return {
       id: row.id,
-      productId: row.product_id,
-      productVersionId: row.product_version_id,
+      verticalId: row.vertical_id,
+      verticalVersionId: row.vertical_version_id,
       capabilityId: row.capability_id,
       classification: row.classification,
       technicalStatus: row.technical_status,

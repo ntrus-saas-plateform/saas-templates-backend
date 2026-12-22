@@ -7,7 +7,7 @@ export const EDGE_COMMERCIAL_OUTBOX_TENANT = 'edge-control-plane';
 export type CommercialOfferPublishedPayload = {
   readonly offerType: string;
   readonly offerId: string;
-  readonly productId: string;
+  readonly verticalId: string;
   readonly snapshotId: string;
   readonly readinessEvaluationId: string | null;
   readonly planCode?: string | null;
@@ -43,13 +43,13 @@ export function createCommercialOfferReadinessEvaluatedEvent(params: {
   correlationId: string;
   offerType: string;
   offerId: string;
-  productId: string;
+  verticalId: string;
   result: string;
   evaluationId: string;
 }): IntegrationEvent<{
   offerType: string;
   offerId: string;
-  productId: string;
+  verticalId: string;
   result: string;
   evaluationId: string;
 }> {
@@ -70,7 +70,7 @@ export function createCommercialOfferReadinessEvaluatedEvent(params: {
     payload: {
       offerType: params.offerType,
       offerId: params.offerId,
-      productId: params.productId,
+      verticalId: params.verticalId,
       result: params.result,
       evaluationId: params.evaluationId,
     },
@@ -149,7 +149,7 @@ export function createIcpCreatedEvent(params: {
   actorId: string;
   correlationId: string;
   icpId: string;
-  productId: string;
+  verticalId: string;
   code: string;
 }) {
   return commercialEvent({
@@ -160,7 +160,7 @@ export function createIcpCreatedEvent(params: {
     aggregateId: params.icpId,
     payload: {
       icpId: params.icpId,
-      productId: params.productId,
+      verticalId: params.verticalId,
       code: params.code,
     },
   });
@@ -170,7 +170,7 @@ export function createPriceBookPublishedEvent(params: {
   actorId: string;
   correlationId: string;
   priceBookId: string;
-  productId: string;
+  verticalId: string;
   currency: string;
   version: number;
 }) {
@@ -182,7 +182,7 @@ export function createPriceBookPublishedEvent(params: {
     aggregateId: params.priceBookId,
     payload: {
       priceBookId: params.priceBookId,
-      productId: params.productId,
+      verticalId: params.verticalId,
       currency: params.currency,
       version: params.version,
     },
@@ -193,7 +193,7 @@ export function createSolutionPackagePublishedEvent(params: {
   actorId: string;
   correlationId: string;
   packageId: string;
-  productId: string;
+  verticalId: string;
   version: number;
 }) {
   return commercialEvent({
@@ -204,7 +204,7 @@ export function createSolutionPackagePublishedEvent(params: {
     aggregateId: params.packageId,
     payload: {
       packageId: params.packageId,
-      productId: params.productId,
+      verticalId: params.verticalId,
       version: params.version,
     },
   });

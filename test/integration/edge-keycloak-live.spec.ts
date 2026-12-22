@@ -82,7 +82,7 @@ describe.skipIf(!runTestcontainers)('P7.7 Keycloak live adapter (Testcontainers)
   let reconcileDefinitionId: string;
   let serverId: string;
   let providerId: string;
-  let productId: string;
+  let verticalId: string;
   let controller: EdgeKeycloakController;
   let recorder: HttpKeycloakAdminAdapter;
   let opsSeq = 0;
@@ -278,19 +278,19 @@ describe.skipIf(!runTestcontainers)('P7.7 Keycloak live adapter (Testcontainers)
 
     providerId = (await liveRepo.getProviderByCode('keycloak-managed-v1'))!.id;
 
-    // Real product row (FK on edge_p7_keycloak_topologies.product_id).
+    // Real vertical row (FK on edge_p7_keycloak_topologies.vertical_id).
     opsSeq += 1;
     const vertical = randomUUID();
-    productId = randomUUID();
+    verticalId = randomUUID();
     await pool.query(
       `INSERT INTO edge_verticals (id, code, slug, display_name, status)
        VALUES ($1,$2,$2,$3,'DRAFT')`,
       [vertical, `p77-live-v-${opsSeq}`, `P77 Live V ${opsSeq}`],
     );
     await pool.query(
-      `INSERT INTO edge_products (id, code, slug, name, vertical_id, lifecycle_status, commercial_availability)
+      `INSERT INTO edge_verticals (id, code, slug, name, vertical_id, lifecycle_status, commercial_availability)
        VALUES ($1,$2,$2,$3,$4,'PUBLISHED','AVAILABLE')`,
-      [productId, `p77-live-p-${opsSeq}`, `Product live ${opsSeq}`, vertical],
+      [verticalId, `p77-live-p-${opsSeq}`, `Vertical live ${opsSeq}`, vertical],
     );
 
     // Server row bound to the REAL container; the secret stays in the vault.
@@ -545,7 +545,7 @@ describe.skipIf(!runTestcontainers)('P7.7 Keycloak live adapter (Testcontainers)
     await pool.query(
       `INSERT INTO edge_provisioning_authorizations (
          id, authorization_id, authorization_version, authorization_type, operation,
-         account_id, subscription_id, product_id, product_tenant_id, correlation_id, idempotency_key,
+         account_id, subscription_id, vertical_id, vertical_tenant_id, correlation_id, idempotency_key,
          decision, authorization_status, decision_timestamp, issued_at,
          entitlement_snapshot_reference, entitlement_version, issuer, audience, key_id,
          signature_algorithm, payload_digest, signature_present, issued_by_service_identity,
@@ -562,7 +562,7 @@ describe.skipIf(!runTestcontainers)('P7.7 Keycloak live adapter (Testcontainers)
         authorizationId,
         accountId,
         subscriptionId,
-        productId,
+        verticalId,
         tenantId,
         randomUUID(),
         `live-auth-idem-${opsSeq}`,
@@ -571,7 +571,7 @@ describe.skipIf(!runTestcontainers)('P7.7 Keycloak live adapter (Testcontainers)
     await pool.query(
       `INSERT INTO edge_p7_provisioning_requests (
          id, request_number, authorization_id, authorization_version, authorization_row_id,
-         operation, account_id, product_id, subscription_id, product_tenant_id, correlation_id,
+         operation, account_id, vertical_id, subscription_id, vertical_tenant_id, correlation_id,
          request_status, environment_slot, idempotency_key, accepted_at
        ) VALUES (
          $1,$2,$3,1,$4,'PROVISION',$5,$6,$7,$8,$9,'ACCEPTED','PROD',$10,NOW()
@@ -582,7 +582,7 @@ describe.skipIf(!runTestcontainers)('P7.7 Keycloak live adapter (Testcontainers)
         authorizationId,
         authRowId,
         accountId,
-        productId,
+        verticalId,
         subscriptionId,
         tenantId,
         randomUUID(),
@@ -602,7 +602,7 @@ describe.skipIf(!runTestcontainers)('P7.7 Keycloak live adapter (Testcontainers)
     return liveRepo.createTopology({
       id: randomUUID(),
       tenantId: input.tenantId,
-      productId,
+      verticalId,
       subscriptionId: null,
       authorizationId: input.authRowId,
       authorizationVersion: input.authVersion,

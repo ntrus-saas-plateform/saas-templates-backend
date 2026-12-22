@@ -7,7 +7,7 @@ describe('BindSubscriptionTenantAssociationUseCase', () => {
   const sub = {
     id: 'sub-1',
     accountId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    productId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    verticalId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
   };
 
   it('creates INITIAL ACTIVE association', async () => {
@@ -16,14 +16,14 @@ describe('BindSubscriptionTenantAssociationUseCase', () => {
       associationStatus: AssociationStatus.ACTIVE,
       associationType: AssociationType.INITIAL,
       subscriptionId: sub.id,
-      productTenantId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      verticalTenantId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
     };
     const subscriptions = {
       getById: vi.fn(async () => sub),
     };
     const associations = {
       getActiveBySubscription: vi.fn(async () => null),
-      getActiveByProductTenant: vi.fn(async () => null),
+      getActiveByVerticalTenant: vi.fn(async () => null),
       create: vi.fn(async (input: Record<string, unknown>) => ({
         ...created,
         ...input,
@@ -38,7 +38,7 @@ describe('BindSubscriptionTenantAssociationUseCase', () => {
     const result = await uc.execute({
       actorId: 'op-1',
       subscriptionId: sub.id,
-      productTenantRef: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      verticalTenantRef: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
     });
 
     expect(associations.create).toHaveBeenCalledOnce();
@@ -47,7 +47,7 @@ describe('BindSubscriptionTenantAssociationUseCase', () => {
       associationType: AssociationType.INITIAL,
       associationStatus: AssociationStatus.ACTIVE,
       accountId: sub.accountId,
-      productId: sub.productId,
+      verticalId: sub.verticalId,
     });
   });
 
@@ -55,13 +55,13 @@ describe('BindSubscriptionTenantAssociationUseCase', () => {
     const existing = {
       id: 'assoc-old',
       subscriptionId: sub.id,
-      productTenantId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      verticalTenantId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
       associationStatus: AssociationStatus.ACTIVE,
     };
     const subscriptions = { getById: vi.fn(async () => sub) };
     const associations = {
       getActiveBySubscription: vi.fn(async () => existing),
-      getActiveByProductTenant: vi.fn(async () => existing),
+      getActiveByVerticalTenant: vi.fn(async () => existing),
       transitionStatus: vi.fn(async (input: { id: string }) => ({
         ...existing,
         id: input.id,
@@ -80,7 +80,7 @@ describe('BindSubscriptionTenantAssociationUseCase', () => {
     await uc.execute({
       actorId: 'op-1',
       subscriptionId: sub.id,
-      productTenantRef: 'edge:cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      verticalTenantRef: 'edge:cccccccc-cccc-4ccc-8ccc-cccccccccccc',
       supersedeExisting: true,
       associationType: AssociationType.PLAN_CHANGE,
     });
@@ -103,9 +103,9 @@ describe('BindSubscriptionTenantAssociationUseCase', () => {
       getActiveBySubscription: vi.fn(async () => ({
         id: 'assoc-old',
         subscriptionId: sub.id,
-        productTenantId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        verticalTenantId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
       })),
-      getActiveByProductTenant: vi.fn(async () => null),
+      getActiveByVerticalTenant: vi.fn(async () => null),
       create: vi.fn(),
       transitionStatus: vi.fn(),
     };
@@ -117,7 +117,7 @@ describe('BindSubscriptionTenantAssociationUseCase', () => {
       uc.execute({
         actorId: 'op-1',
         subscriptionId: sub.id,
-        productTenantRef: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        verticalTenantRef: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
       }),
     ).rejects.toBeInstanceOf(DomainError);
     expect(associations.create).not.toHaveBeenCalled();

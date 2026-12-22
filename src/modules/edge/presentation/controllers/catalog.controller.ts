@@ -421,12 +421,12 @@ export class EdgeReadinessEvaluationsController {
   async listEvaluations(
     @Query('page') page = '1',
     @Query('limit') limit = '20',
-    @Query('productId') productId?: string,
+    @Query('verticalId') verticalId?: string,
   ) {
     const result = await this.list.execute({
       page: Number(page) || 1,
       limit: Math.min(Number(limit) || 20, 100),
-      productId,
+      verticalId,
     });
     return { data: result.items, pagination: { total: result.total } };
   }

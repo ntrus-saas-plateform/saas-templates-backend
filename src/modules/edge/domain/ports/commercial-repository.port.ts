@@ -26,7 +26,6 @@ export type CommercialPlan = {
   readonly code: string;
   readonly name: string;
   readonly description: string | null;
-  readonly productId: string;
   readonly verticalId: string;
   readonly planTier: PlanTier;
   readonly solutionPackageId: string | null;
@@ -50,7 +49,6 @@ export type SolutionPackage = {
   readonly code: string;
   readonly name: string;
   readonly description: string | null;
-  readonly productId: string;
   readonly verticalId: string;
   readonly status: string;
   readonly version: number;
@@ -64,7 +62,7 @@ export type CommercialAddon = {
   readonly code: string;
   readonly name: string;
   readonly description: string | null;
-  readonly productId: string;
+  readonly verticalId: string;
   readonly addonType: string;
   readonly status: string;
   readonly version: number;
@@ -79,7 +77,6 @@ export type IcpDefinition = {
   readonly name: string;
   readonly description: string | null;
   readonly verticalId: string;
-  readonly productId: string;
   readonly status: string;
   readonly version: number;
   readonly attributes: Record<string, unknown>;
@@ -92,7 +89,7 @@ export type PriceBook = {
   readonly id: string;
   readonly code: string;
   readonly name: string;
-  readonly productId: string;
+  readonly verticalId: string;
   readonly currency: string;
   readonly geographicScope: string | null;
   readonly status: string;
@@ -121,7 +118,7 @@ export type CommercialReadinessEvaluation = {
   readonly id: string;
   readonly offerType: string;
   readonly offerId: string;
-  readonly productId: string;
+  readonly verticalId: string;
   readonly result: CommercialReadinessResult;
   readonly checks: readonly unknown[];
   readonly blockers: readonly unknown[];
@@ -158,25 +155,23 @@ export interface CommercialRepositoryPort {
     name: string;
     description?: string | null;
     verticalId: string;
-    productId: string;
     attributes?: Record<string, unknown>;
     scoring?: Record<string, unknown>;
     segmentIds?: readonly string[];
     createdBy?: string | null;
   }): Promise<IcpDefinition>;
-  listIcps(productId?: string): Promise<readonly IcpDefinition[]>;
+  listIcps(verticalId?: string): Promise<readonly IcpDefinition[]>;
   getIcp(id: string): Promise<IcpDefinition | null>;
 
   createPackage(input: {
     code: string;
     name: string;
     description?: string | null;
-    productId: string;
     verticalId: string;
     packageType?: string | null;
     createdBy?: string | null;
   }): Promise<SolutionPackage>;
-  listPackages(productId?: string): Promise<readonly SolutionPackage[]>;
+  listPackages(verticalId?: string): Promise<readonly SolutionPackage[]>;
   getPackage(id: string): Promise<SolutionPackage | null>;
   updatePackage(
     id: string,
@@ -223,13 +218,12 @@ export interface CommercialRepositoryPort {
     code: string;
     name: string;
     description?: string | null;
-    productId: string;
     verticalId: string;
     planTier: PlanTier;
     solutionPackageId?: string | null;
     createdBy?: string | null;
   }): Promise<CommercialPlan>;
-  listPlans(productId?: string): Promise<readonly CommercialPlan[]>;
+  listPlans(verticalId?: string): Promise<readonly CommercialPlan[]>;
   getPlan(id: string): Promise<CommercialPlan | null>;
   updatePlanStatus(id: string, status: string): Promise<CommercialPlan>;
   addPlanCapability(input: {
@@ -267,11 +261,11 @@ export interface CommercialRepositoryPort {
     code: string;
     name: string;
     description?: string | null;
-    productId: string;
+    verticalId: string;
     addonType?: string;
     createdBy?: string | null;
   }): Promise<CommercialAddon>;
-  listAddons(productId?: string): Promise<readonly CommercialAddon[]>;
+  listAddons(verticalId?: string): Promise<readonly CommercialAddon[]>;
   getAddon(id: string): Promise<CommercialAddon | null>;
   updateAddon(
     id: string,
@@ -317,12 +311,12 @@ export interface CommercialRepositoryPort {
   createPriceBook(input: {
     code: string;
     name: string;
-    productId: string;
+    verticalId: string;
     currency: string;
     geographicScope?: string | null;
     createdBy?: string | null;
   }): Promise<PriceBook>;
-  listPriceBooks(productId?: string): Promise<readonly PriceBook[]>;
+  listPriceBooks(verticalId?: string): Promise<readonly PriceBook[]>;
   getPriceBook(id: string): Promise<PriceBook | null>;
   addPriceBookEntry(input: {
     priceBookId: string;
@@ -338,7 +332,7 @@ export interface CommercialRepositoryPort {
   createReadinessEvaluation(input: {
     offerType: string;
     offerId: string;
-    productId: string;
+    verticalId: string;
     result: CommercialReadinessResult;
     checks: readonly unknown[];
     blockers: readonly unknown[];
@@ -348,7 +342,7 @@ export interface CommercialRepositoryPort {
   createPublicationSnapshot(input: {
     offerType: string;
     offerId: string;
-    productId: string;
+    verticalId: string;
     snapshot: Record<string, unknown>;
     readinessEvaluationId?: string | null;
     publishedBy?: string | null;
@@ -359,7 +353,6 @@ export interface CommercialRepositoryPort {
     name: string;
     roleLabel: string;
     verticalId?: string | null;
-    productId?: string | null;
     attributes?: Record<string, unknown>;
     influenceLevel?: string | null;
     decisionAuthority?: string | null;
@@ -370,14 +363,13 @@ export interface CommercialRepositoryPort {
     roleLabel: string;
     status: string;
   }>;
-  listPersonas(productId?: string): Promise<
+  listPersonas(verticalId?: string): Promise<
     readonly {
       id: string;
       code: string;
       name: string;
       roleLabel: string;
       status: string;
-      productId: string | null;
       verticalId: string | null;
     }[]
   >;
@@ -385,7 +377,6 @@ export interface CommercialRepositoryPort {
   createValueProposition(input: {
     code: string;
     name: string;
-    productId: string;
     verticalId: string;
     segmentId?: string | null;
     icpId?: string | null;
@@ -401,16 +392,16 @@ export interface CommercialRepositoryPort {
     id: string;
     code: string;
     name: string;
-    productId: string;
+    verticalId: string;
     status: string;
     validationStatus: string;
   }>;
-  listValuePropositions(productId?: string): Promise<
+  listValuePropositions(verticalId?: string): Promise<
     readonly {
       id: string;
       code: string;
       name: string;
-      productId: string;
+      verticalId: string;
       status: string;
       validationStatus: string;
     }[]
@@ -419,7 +410,7 @@ export interface CommercialRepositoryPort {
   createDiscountPolicy(input: {
     code: string;
     name: string;
-    productId?: string | null;
+    verticalId?: string | null;
     discountType: string;
     maxPercentage?: string | null;
     maxAmount?: string | null;
@@ -431,7 +422,7 @@ export interface CommercialRepositoryPort {
     discountType: string;
     status: string;
   }>;
-  listDiscountPolicies(productId?: string): Promise<
+  listDiscountPolicies(verticalId?: string): Promise<
     readonly {
       id: string;
       code: string;
@@ -479,7 +470,7 @@ export interface CommercialRepositoryPort {
     lifecycleStatus?: string;
     attractivenessScore?: string | null;
     strategicFitScore?: string | null;
-    productReadinessScore?: string | null;
+    verticalReadinessScore?: string | null;
     overallPriorityScore?: string | null;
     researchConfidence?: string;
     notes?: string | null;
@@ -505,13 +496,13 @@ export interface CommercialRepositoryPort {
     code: string;
     name: string;
     modelType: string;
-    productId: string;
+    verticalId: string;
     pricingUnitId?: string | null;
     components?: Record<string, unknown>;
     currency?: string | null;
-  }): Promise<{ id: string; code: string; modelType: string; productId: string }>;
-  listPricingModels(productId?: string): Promise<
-    readonly { id: string; code: string; name: string; modelType: string; productId: string }[]
+  }): Promise<{ id: string; code: string; modelType: string; verticalId: string }>;
+  listPricingModels(verticalId?: string): Promise<
+    readonly { id: string; code: string; name: string; modelType: string; verticalId: string }[]
   >;
 
   createUsageMetric(input: {
@@ -529,23 +520,21 @@ export interface CommercialRepositoryPort {
   createBuyingCommittee(input: {
     code: string;
     name: string;
-    productId?: string | null;
     verticalId?: string | null;
     segmentId?: string | null;
     roles?: readonly unknown[];
   }): Promise<{ id: string; code: string; name: string }>;
-  listBuyingCommittees(productId?: string): Promise<
+  listBuyingCommittees(verticalId?: string): Promise<
     readonly { id: string; code: string; name: string; status: string }[]
   >;
 
   createDecisionJourney(input: {
     code: string;
     name: string;
-    productId?: string | null;
     verticalId?: string | null;
     stages?: readonly unknown[];
   }): Promise<{ id: string; code: string; name: string }>;
-  listDecisionJourneys(productId?: string): Promise<
+  listDecisionJourneys(verticalId?: string): Promise<
     readonly { id: string; code: string; name: string; status: string }[]
   >;
 
@@ -553,7 +542,6 @@ export interface CommercialRepositoryPort {
     code: string;
     name: string;
     description?: string | null;
-    productId: string;
     verticalId: string;
     solutionPackageId?: string | null;
     basePlanId?: string | null;
@@ -565,13 +553,12 @@ export interface CommercialRepositoryPort {
     approvalLevelRequired?: string | null;
     createdBy?: string | null;
   }): Promise<{ id: string; code: string; name: string; status: string; version: number }>;
-  listEnterpriseTemplates(productId?: string): Promise<
+  listEnterpriseTemplates(verticalId?: string): Promise<
     readonly {
       id: string;
       code: string;
       name: string;
       status: string;
-      productId: string;
       verticalId: string;
     }[]
   >;
@@ -580,7 +567,6 @@ export interface CommercialRepositoryPort {
     code: string;
     name: string;
     status: string;
-    productId: string;
     verticalId: string;
     version: number;
     deploymentProfile: Record<string, unknown>;
@@ -595,7 +581,7 @@ export interface CommercialRepositoryPort {
     code: string;
     name: string;
     status: string;
-    productId: string;
+    verticalId: string;
     version: number;
   }>;
   updateAddonStatus(id: string, status: string): Promise<CommercialAddon>;
@@ -603,12 +589,12 @@ export interface CommercialRepositoryPort {
   createEligibilityPolicy(input: {
     code: string;
     name: string;
-    productId?: string | null;
+    verticalId?: string | null;
     offerType?: string;
     offerId?: string | null;
     rules?: Record<string, unknown>;
   }): Promise<{ id: string; code: string; name: string; version: number }>;
-  listEligibilityPolicies(productId?: string): Promise<
+  listEligibilityPolicies(verticalId?: string): Promise<
     readonly { id: string; code: string; name: string; offerType: string; version: number }[]
   >;
   getEligibilityPolicy(id: string): Promise<{
@@ -616,7 +602,7 @@ export interface CommercialRepositoryPort {
     code: string;
     rules: Record<string, unknown>;
     version: number;
-    productId: string | null;
+    verticalId: string | null;
   } | null>;
 
   addMarketAssessment(input: {
@@ -644,13 +630,13 @@ export interface CommercialRepositoryPort {
   listPublicationSnapshots(input?: {
     offerType?: string;
     offerId?: string;
-    productId?: string;
+    verticalId?: string;
   }): Promise<
     readonly {
       id: string;
       offerType: string;
       offerId: string;
-      productId: string;
+      verticalId: string;
       publishedAt: Date;
       publishedBy: string | null;
     }[]

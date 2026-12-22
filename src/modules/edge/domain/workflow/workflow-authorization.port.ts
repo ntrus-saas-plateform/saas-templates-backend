@@ -12,9 +12,9 @@ export type WorkflowReadyAuthorizationView = {
   authorizationId: string;
   authorizationVersion: number;
   accountId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId: string;
-  productTenantId: string | null;
+  verticalTenantId: string | null;
   correlationId: string;
   expiresAt: Date | null;
   revocationStatus: 'NOT_REVOKED' | string;

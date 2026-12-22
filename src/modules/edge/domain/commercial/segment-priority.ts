@@ -3,7 +3,7 @@ import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-er
 export type SegmentPriorityWeights = {
   readonly marketAttractiveness: number;
   readonly strategicFit: number;
-  readonly productReadiness: number;
+  readonly verticalReadiness: number;
   readonly competitiveIntensity: number;
   readonly acquisitionComplexity: number;
   readonly revenuePotential: number;
@@ -26,7 +26,7 @@ export type SegmentPriorityResult = {
 const DIMENSIONS: (keyof SegmentPriorityWeights)[] = [
   'marketAttractiveness',
   'strategicFit',
-  'productReadiness',
+  'verticalReadiness',
   'competitiveIntensity',
   'acquisitionComplexity',
   'revenuePotential',

@@ -737,11 +737,11 @@ export class RecordRetentionSnapshotDto {
   metadata?: Record<string, unknown>;
 }
 
-export class RecordProductProfitabilitySnapshotDto {
+export class RecordVerticalProfitabilitySnapshotDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productRefId?: string;
+  verticalRefId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

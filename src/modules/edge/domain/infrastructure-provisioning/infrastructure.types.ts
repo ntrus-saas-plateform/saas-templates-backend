@@ -166,7 +166,7 @@ export type InfrastructureProviderRecord = {
 export type ResourcePlanRecord = {
   id: string;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId: string | null;
   authorizationId: string | null;
   authorizationVersion: number | null;
@@ -206,7 +206,7 @@ export type InfrastructureResourceRecord = {
   id: string;
   planId: string;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId: string | null;
   providerId: string;
   resourceType: ResourceType;
@@ -234,7 +234,7 @@ export type DatabaseResourceRecord = {
   resourceId: string;
   planId: string;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId: string | null;
   databaseEngine: DatabaseEngine;
   engineVersion: string | null;

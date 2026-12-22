@@ -12,22 +12,21 @@ describe('CreateValuePropositionUseCase', () => {
     const commercial = {
       createValueProposition: vi.fn(),
     };
-    const products = {
+    const verticals = {
       findById: vi.fn().mockResolvedValue({
         id: 'p1',
-        verticalId: 'v1',
+        verticalId: 'p1',
       }),
     };
     const uc = new CreateValuePropositionUseCase(
       commercial as never,
-      products as never,
+      verticals as never,
     );
     try {
       await uc.execute({
         code: 'VP1',
         name: 'Faster ops',
-        productId: 'p1',
-        verticalId: 'v1',
+        verticalId: 'p1',
         expectedOutcome: 'Reduce manual work by 40%',
         evidence: [],
       });
@@ -42,21 +41,20 @@ describe('CreateValuePropositionUseCase', () => {
     const commercial = {
       createValueProposition: vi.fn().mockResolvedValue({ id: 'vp1' }),
     };
-    const products = {
+    const verticals = {
       findById: vi.fn().mockResolvedValue({
         id: 'p1',
-        verticalId: 'v1',
+        verticalId: 'p1',
       }),
     };
     const uc = new CreateValuePropositionUseCase(
       commercial as never,
-      products as never,
+      verticals as never,
     );
     await uc.execute({
       code: 'VP1',
       name: 'Faster ops',
-      productId: 'p1',
-      verticalId: 'v1',
+      verticalId: 'p1',
       expectedOutcome: 'Reduce manual work by 40%',
       evidence: [{ source: 'pilot-report', date: '2026-01-01' }],
     });
@@ -71,7 +69,7 @@ describe('CreateValuePropositionUseCase', () => {
 describe('PublishPriceBookUseCase (price book stays DRAFT until researched)', () => {
   const book = {
     id: 'pb-1',
-    productId: 'prod-1',
+    verticalId: 'prod-1',
     currency: 'XOF',
     status: 'DRAFT',
     version: 1,
@@ -129,12 +127,12 @@ describe('AddPriceBookEntryUseCase (default priceSource)', () => {
     return {
       getPriceBook: vi.fn().mockResolvedValue({
         id: 'pb-1',
-        productId: 'prod-1',
+        verticalId: 'prod-1',
         currency: 'XOF',
         status: 'DRAFT',
         version: 1,
       }),
-      getPlan: vi.fn().mockResolvedValue({ id: 'plan-1', productId: 'prod-1' }),
+      getPlan: vi.fn().mockResolvedValue({ id: 'plan-1', verticalId: 'prod-1' }),
       addPriceBookEntry: vi.fn().mockResolvedValue({ id: 'e1' }),
     };
   }

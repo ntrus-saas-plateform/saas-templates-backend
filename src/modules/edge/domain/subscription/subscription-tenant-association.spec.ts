@@ -5,9 +5,9 @@ import {
   AssociationType,
   assertAssociationIntegrity,
   assertCanActivateAssociation,
-  assertPlanChangeKeepsProductTenant,
+  assertPlanChangeKeepsVerticalTenant,
   assertTerminalTransition,
-  resolveProductTenantId,
+  resolveVerticalTenantId,
   type SubscriptionTenantAssociation,
 } from './subscription-tenant-association.js';
 
@@ -17,9 +17,9 @@ function assoc(
   return {
     id: 'a1',
     accountId: 'acc-1',
-    productId: 'prod-1',
-    productTenantId: 'tenant-1',
-    productTenantRef: 'tenant-1',
+    verticalId: 'prod-1',
+    verticalTenantId: 'tenant-1',
+    verticalTenantRef: 'tenant-1',
     subscriptionId: 'sub-1',
     associationType: AssociationType.INITIAL,
     associationStatus: AssociationStatus.ACTIVE,
@@ -39,31 +39,31 @@ function assoc(
 
 describe('subscription-tenant-association (D-CARD-01)', () => {
   it('resolves UUID and edge:UUID tenant refs', () => {
-    expect(resolveProductTenantId('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).toBe(
+    expect(resolveVerticalTenantId('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).toBe(
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     );
-    expect(resolveProductTenantId('edge:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')).toBe(
+    expect(resolveVerticalTenantId('edge:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')).toBe(
       'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     );
-    expect(resolveProductTenantId('not-a-uuid')).toBeNull();
+    expect(resolveVerticalTenantId('not-a-uuid')).toBeNull();
   });
 
-  it('enforces account/product integrity', () => {
+  it('enforces account/vertical integrity', () => {
     expect(() =>
       assertAssociationIntegrity({
         subscriptionAccountId: 'a',
-        subscriptionProductId: 'p',
+        subscriptionVerticalId: 'p',
         associationAccountId: 'b',
-        associationProductId: 'p',
+        associationVerticalId: 'p',
       }),
     ).toThrow(DomainError);
     expect(() =>
       assertAssociationIntegrity({
         subscriptionAccountId: 'a',
-        subscriptionProductId: 'p',
+        subscriptionVerticalId: 'p',
         associationAccountId: 'a',
-        associationProductId: 'p',
-        productTenantProductId: 'other',
+        associationVerticalId: 'p',
+        verticalTenantVerticalId: 'other',
       }),
     ).toThrow(DomainError);
   });
@@ -74,7 +74,7 @@ describe('subscription-tenant-association (D-CARD-01)', () => {
         existingActiveForSubscription: assoc({}),
         existingActiveForTenantSlot: null,
         subscriptionId: 'sub-1',
-        productTenantId: 'tenant-1',
+        verticalTenantId: 'tenant-1',
       }),
     ).toThrow(DomainError);
 
@@ -83,7 +83,7 @@ describe('subscription-tenant-association (D-CARD-01)', () => {
         existingActiveForSubscription: assoc({}),
         existingActiveForTenantSlot: null,
         subscriptionId: 'sub-1',
-        productTenantId: 'tenant-1',
+        verticalTenantId: 'tenant-1',
         allowReplace: true,
       }),
     ).not.toThrow();
@@ -95,10 +95,10 @@ describe('subscription-tenant-association (D-CARD-01)', () => {
         existingActiveForSubscription: null,
         existingActiveForTenantSlot: assoc({
           subscriptionId: 'sub-other',
-          productTenantId: 'tenant-1',
+          verticalTenantId: 'tenant-1',
         }),
         subscriptionId: 'sub-1',
-        productTenantId: 'tenant-1',
+        verticalTenantId: 'tenant-1',
       }),
     ).toThrow(DomainError);
   });
@@ -114,25 +114,25 @@ describe('subscription-tenant-association (D-CARD-01)', () => {
 
   it('requires ACTIVE association for plan/addon changes and blocks tenant swap', () => {
     expect(() =>
-      assertPlanChangeKeepsProductTenant({
+      assertPlanChangeKeepsVerticalTenant({
         changeType: 'PLAN_CHANGE',
         activeAssociation: null,
       }),
     ).toThrow(DomainError);
 
     expect(() =>
-      assertPlanChangeKeepsProductTenant({
+      assertPlanChangeKeepsVerticalTenant({
         changeType: 'PLAN_CHANGE',
-        activeAssociation: assoc({ productTenantId: 'tenant-1' }),
-        proposedProductTenantId: 'tenant-other',
+        activeAssociation: assoc({ verticalTenantId: 'tenant-1' }),
+        proposedVerticalTenantId: 'tenant-other',
       }),
     ).toThrow(DomainError);
 
     expect(() =>
-      assertPlanChangeKeepsProductTenant({
+      assertPlanChangeKeepsVerticalTenant({
         changeType: 'ADDON_ADD',
-        activeAssociation: assoc({ productTenantId: 'tenant-1' }),
-        proposedProductTenantId: 'tenant-1',
+        activeAssociation: assoc({ verticalTenantId: 'tenant-1' }),
+        proposedVerticalTenantId: 'tenant-1',
       }),
     ).not.toThrow();
   });

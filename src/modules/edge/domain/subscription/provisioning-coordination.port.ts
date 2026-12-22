@@ -6,7 +6,7 @@ export type ProvisioningRequestInput = {
   readonly subscriptionId: string;
   readonly subscriptionNumber: string;
   readonly accountId: string;
-  readonly productId: string;
+  readonly verticalId: string;
   readonly correlationId: string;
   readonly payload?: Record<string, unknown>;
 };

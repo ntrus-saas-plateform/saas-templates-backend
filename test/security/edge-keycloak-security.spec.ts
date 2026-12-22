@@ -229,7 +229,7 @@ describe('P7.7 security — P7.1 authorization fail-closed', () => {
   }
   const input: KeycloakPlanInput = {
     tenantId: '11111111-1111-4111-8111-111111111111',
-    productId: '22222222-2222-4222-8222-222222222222',
+    verticalId: '22222222-2222-4222-8222-222222222222',
     providerId: '33333333-3333-4333-8333-333333333333',
     serverId: '44444444-4444-4444-8444-444444444444',
     topologyType: KeycloakTopologyType.DEDICATED_REALM,
@@ -257,7 +257,7 @@ describe('P7.7 security — P7.1 authorization fail-closed', () => {
   it('realm identity is Edge-derived — never taken from raw input endpoints', () => {
     const name = deriveRealmName({
       tenantId: input.tenantId,
-      productId: input.productId,
+      verticalId: input.verticalId,
       topologyType: KeycloakTopologyType.DEDICATED_REALM,
       profileOptions: { issuer: 'http://169.254.169.254' },
     });

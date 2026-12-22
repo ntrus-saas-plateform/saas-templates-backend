@@ -1,10 +1,10 @@
 import {
-  PRODUCT_CONTROL_UNIMPLEMENTED_HANDLER_KEYS,
-} from '../product-control/product-control.types.js';
+  VERTICAL_CONTROL_UNIMPLEMENTED_HANDLER_KEYS,
+} from '../vertical-control/vertical-control.types.js';
 import {
   registerOperationNotImplementedHandlers,
-  registerProductControlFoundationHandlers,
-} from '../product-control/product-control-handlers.js';
+  registerVerticalControlFoundationHandlers,
+} from '../vertical-control/vertical-control-handlers.js';
 import { registerInfrastructureHandlers } from '../infrastructure-provisioning/infrastructure-handlers.js';
 import { registerKeycloakHandlers } from '../keycloak-topology/keycloak-handlers.js';
 import { KEYCLOAK_HANDLER_KEYS } from '../keycloak-topology/keycloak.types.js';
@@ -158,7 +158,7 @@ export function createDefaultWorkflowHandlerRegistry(): InMemoryWorkflowHandlerR
   const registry = new InMemoryWorkflowHandlerRegistry();
   registry.register(new NoopApproveHandler());
   registry.register(new NoopCheckpointHandler());
-  registerProductControlFoundationHandlers(registry);
+  registerVerticalControlFoundationHandlers(registry);
   // P7.6 handlers registered without live executor → DEPENDENCY_UNAVAILABLE until wired.
   registerInfrastructureHandlers(registry);
   // P7.7 handlers registered without live executor → DEPENDENCY_UNAVAILABLE until wired.
@@ -167,7 +167,7 @@ export function createDefaultWorkflowHandlerRegistry(): InMemoryWorkflowHandlerR
   // Explicit alias registration for mandate wording (same keys as FUTURE_*).
   registerOperationNotImplementedHandlers(
     registry,
-    PRODUCT_CONTROL_UNIMPLEMENTED_HANDLER_KEYS.filter(
+    VERTICAL_CONTROL_UNIMPLEMENTED_HANDLER_KEYS.filter(
       (k) => !registry.has(k),
     ),
   );

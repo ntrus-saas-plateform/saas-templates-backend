@@ -6,7 +6,7 @@ import type {
 import type {
   ControlV1BbHttpResult,
   ControlV1BusinessBackendClient,
-} from '../product-control/control-v1-business-backend.client.js';
+} from '../vertical-control/control-v1-business-backend.client.js';
 
 /** P7.8 → Business Backend `/control/v1` (configs + entitlements), with read-back. */
 export class ControlV1ConfigurationRemoteAdapter implements TenantConfigurationRemotePort {

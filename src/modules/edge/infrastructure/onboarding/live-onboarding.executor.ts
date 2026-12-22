@@ -93,7 +93,7 @@ type AuthorizationDecision =
 
 function authorizationEvidence(
   decision: AuthorizationDecision,
-  context: { tenantId: string; productId: string; provisioningRequestId: string | null },
+  context: { tenantId: string; verticalId: string; provisioningRequestId: string | null },
 ): Record<string, unknown> {
   return {
     p71AuthorizationDecision: decision.allowed ? 'ALLOW' : 'DENY',
@@ -102,7 +102,7 @@ function authorizationEvidence(
     p71AuthorizationVersion: decision.version ?? null,
     p71ProvisioningRequestId: context.provisioningRequestId,
     tenantId: context.tenantId,
-    productId: context.productId,
+    verticalId: context.verticalId,
     decidedAt: new Date().toISOString(),
   };
 }
@@ -229,7 +229,7 @@ export function createLiveOnboardingExecutor(deps: {
     input: WorkflowHandlerInput,
     bound: {
       tenantId: string;
-      productId: string;
+      verticalId: string;
       authorizationRowId: string | null;
       authorizationVersion: number | null;
       provisioningRequestId: string | null;
@@ -265,7 +265,7 @@ export function createLiveOnboardingExecutor(deps: {
     const decision = await revalidateAuthorization(s, bound);
     const evidence = authorizationEvidence(decision, {
       tenantId: bound.tenantId,
-      productId: bound.productId,
+      verticalId: bound.verticalId,
       provisioningRequestId: bound.provisioningRequestId,
     });
     await recordEvidence(
@@ -371,7 +371,7 @@ export function createLiveOnboardingExecutor(deps: {
             input,
             {
               tenantId: journey.tenantId,
-              productId: journey.productId,
+              verticalId: journey.verticalId,
               authorizationRowId: journey.authorizationRowId,
               authorizationVersion: journey.authorizationVersion,
               provisioningRequestId: journey.provisioningRequestId,
@@ -403,7 +403,7 @@ export function createLiveOnboardingExecutor(deps: {
             input,
             {
               tenantId: journey.tenantId,
-              productId: journey.productId,
+              verticalId: journey.verticalId,
               authorizationRowId: journey.authorizationRowId,
               authorizationVersion: journey.authorizationVersion,
               provisioningRequestId: journey.provisioningRequestId,
@@ -456,7 +456,7 @@ export function createLiveOnboardingExecutor(deps: {
             input,
             {
               tenantId: journey.tenantId,
-              productId: journey.productId,
+              verticalId: journey.verticalId,
               authorizationRowId: journey.authorizationRowId,
               authorizationVersion: journey.authorizationVersion,
               provisioningRequestId: journey.provisioningRequestId,
@@ -535,7 +535,7 @@ export function createLiveOnboardingExecutor(deps: {
             input,
             {
               tenantId: journey.tenantId,
-              productId: journey.productId,
+              verticalId: journey.verticalId,
               authorizationRowId: journey.authorizationRowId,
               authorizationVersion: journey.authorizationVersion,
               provisioningRequestId: journey.provisioningRequestId,
@@ -607,7 +607,7 @@ export function createLiveOnboardingExecutor(deps: {
             input,
             {
               tenantId: journey.tenantId,
-              productId: journey.productId,
+              verticalId: journey.verticalId,
               authorizationRowId: journey.authorizationRowId,
               authorizationVersion: journey.authorizationVersion,
               provisioningRequestId: journey.provisioningRequestId,
@@ -744,7 +744,7 @@ export function createLiveOnboardingExecutor(deps: {
             input,
             {
               tenantId: journey.tenantId,
-              productId: journey.productId,
+              verticalId: journey.verticalId,
               authorizationRowId: journey.authorizationRowId,
               authorizationVersion: journey.authorizationVersion,
               provisioningRequestId: journey.provisioningRequestId,
@@ -809,7 +809,7 @@ export function createLiveOnboardingExecutor(deps: {
             input,
             {
               tenantId: journey.tenantId,
-              productId: journey.productId,
+              verticalId: journey.verticalId,
               authorizationRowId: journey.authorizationRowId,
               authorizationVersion: journey.authorizationVersion,
               provisioningRequestId: journey.provisioningRequestId,
@@ -913,7 +913,7 @@ export function createLiveOnboardingExecutor(deps: {
             input,
             {
               tenantId: journey.tenantId,
-              productId: journey.productId,
+              verticalId: journey.verticalId,
               authorizationRowId: journey.authorizationRowId,
               authorizationVersion: journey.authorizationVersion,
               provisioningRequestId: journey.provisioningRequestId,
@@ -944,7 +944,7 @@ export function createLiveOnboardingExecutor(deps: {
             input,
             {
               tenantId: journey.tenantId,
-              productId: journey.productId,
+              verticalId: journey.verticalId,
               authorizationRowId: journey.authorizationRowId,
               authorizationVersion: journey.authorizationVersion,
               provisioningRequestId: journey.provisioningRequestId,
@@ -1007,7 +1007,7 @@ export function createLiveOnboardingExecutor(deps: {
             input,
             {
               tenantId: journey.tenantId,
-              productId: journey.productId,
+              verticalId: journey.verticalId,
               authorizationRowId: journey.authorizationRowId,
               authorizationVersion: journey.authorizationVersion,
               provisioningRequestId: journey.provisioningRequestId,
@@ -1096,7 +1096,7 @@ export function createLiveOnboardingExecutor(deps: {
             input,
             {
               tenantId: journey.tenantId,
-              productId: journey.productId,
+              verticalId: journey.verticalId,
               authorizationRowId: journey.authorizationRowId,
               authorizationVersion: journey.authorizationVersion,
               provisioningRequestId: journey.provisioningRequestId,

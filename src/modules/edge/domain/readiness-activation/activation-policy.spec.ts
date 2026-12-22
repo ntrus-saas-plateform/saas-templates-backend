@@ -37,10 +37,10 @@ describe('aggregateReadinessChecks', () => {
 
   it('treats SKIPPED required checks as blocking (fail-closed)', () => {
     const result = aggregateReadinessChecks([
-      { checkCode: 'product_control.reachable', checkStatus: ReadinessCheckStatus.SKIPPED, required: true },
+      { checkCode: 'vertical_control.reachable', checkStatus: ReadinessCheckStatus.SKIPPED, required: true },
     ]);
     expect(result.ready).toBe(false);
-    expect(result.blockingCodes).toContain('product_control.reachable');
+    expect(result.blockingCodes).toContain('vertical_control.reachable');
   });
 });
 

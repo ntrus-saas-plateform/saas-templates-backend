@@ -138,7 +138,7 @@ export class EdgeKeycloakController {
   async listTopologies(@Query() query: KeycloakPaginationQueryDto) {
     const items = await this.lists.topologies({
       tenantId: query.tenantId,
-      productId: query.productId,
+      verticalId: query.verticalId,
       status: query.status,
       topologyType: query.topologyType,
       serverId: query.serverId,
@@ -179,11 +179,11 @@ export class EdgeKeycloakController {
     return this.requestProvisioningUseCase.execute({
       actorId: actorId(req),
       correlationId: body.correlationId?.trim() || randomUUID(),
-      idempotencyKey: `p77-prov-${body.tenantId}-${body.productId}-${Date.now()}`,
+      idempotencyKey: `p77-prov-${body.tenantId}-${body.verticalId}-${Date.now()}`,
       provisioningRequestId: body.provisioningRequestId,
       plan: {
         tenantId: body.tenantId,
-        productId: body.productId,
+        verticalId: body.verticalId,
         subscriptionId: body.subscriptionId ?? null,
         placementDecisionId: body.placementDecisionId ?? null,
         deploymentProfileId: body.deploymentProfileId ?? null,

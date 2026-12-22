@@ -1,6 +1,6 @@
 import {
   assertCapabilityCommerciallyIncludable,
-  assertSameProductOwnership,
+  assertSameVerticalOwnership,
   CommercialInclusionType,
   type CommercialCapabilityRef,
 } from './commercial.entity.js';
@@ -21,15 +21,15 @@ export enum EligibilityDecision {
 
 export type OfferConfigurationInput = {
   readonly mode: OfferConfiguratorMode;
-  readonly productId: string;
-  readonly productLifecycleStatus: string;
+  readonly verticalId: string;
+  readonly verticalLifecycleStatus: string;
   readonly planId: string;
-  readonly planProductId: string;
+  readonly planVerticalId: string;
   readonly planStatus: string;
   readonly packageId?: string | null;
-  readonly packageProductId?: string | null;
+  readonly packageVerticalId?: string | null;
   readonly addonIds?: readonly string[];
-  readonly addonProductIds?: readonly string[];
+  readonly addonVerticalIds?: readonly string[];
   readonly capabilityRefs: readonly CommercialCapabilityRef[];
   readonly inclusions: readonly {
     capabilityId: string;
@@ -67,59 +67,59 @@ export function configureCommercialOffer(
   const includedCapabilities: string[] = [];
   const excludedCapabilities: string[] = [];
 
-  appliedRules.push('product.ownership');
+  appliedRules.push('vertical.ownership');
   try {
-    assertSameProductOwnership({
-      productId: input.productId,
-      otherProductId: input.planProductId,
+    assertSameVerticalOwnership({
+      verticalId: input.verticalId,
+      otherVerticalId: input.planVerticalId,
       context: 'configurator-plan',
     });
-    satisfied.push('plan_belongs_to_product');
+    satisfied.push('plan_belongs_to_vertical');
   } catch {
-    unsatisfied.push('plan_belongs_to_product');
+    unsatisfied.push('plan_belongs_to_vertical');
   }
 
-  if (input.packageId && input.packageProductId) {
+  if (input.packageId && input.packageVerticalId) {
     appliedRules.push('package.ownership');
     try {
-      assertSameProductOwnership({
-        productId: input.productId,
-        otherProductId: input.packageProductId,
+      assertSameVerticalOwnership({
+        verticalId: input.verticalId,
+        otherVerticalId: input.packageVerticalId,
         context: 'configurator-package',
       });
-      satisfied.push('package_belongs_to_product');
+      satisfied.push('package_belongs_to_vertical');
     } catch {
-      unsatisfied.push('package_belongs_to_product');
+      unsatisfied.push('package_belongs_to_vertical');
     }
   }
 
   if (input.addonIds?.length) {
     appliedRules.push('addon.ownership');
     for (let i = 0; i < input.addonIds.length; i += 1) {
-      const addonProductId = input.addonProductIds?.[i];
-      if (!addonProductId) {
-        unsatisfied.push(`addon_product_unknown:${input.addonIds[i]}`);
+      const addonVerticalId = input.addonVerticalIds?.[i];
+      if (!addonVerticalId) {
+        unsatisfied.push(`addon_vertical_unknown:${input.addonIds[i]}`);
         continue;
       }
       try {
-        assertSameProductOwnership({
-          productId: input.productId,
-          otherProductId: addonProductId,
+        assertSameVerticalOwnership({
+          verticalId: input.verticalId,
+          otherVerticalId: addonVerticalId,
           context: 'configurator-addon',
         });
-        satisfied.push(`addon_belongs_to_product:${input.addonIds[i]}`);
+        satisfied.push(`addon_belongs_to_vertical:${input.addonIds[i]}`);
       } catch {
-        unsatisfied.push(`addon_belongs_to_product:${input.addonIds[i]}`);
+        unsatisfied.push(`addon_belongs_to_vertical:${input.addonIds[i]}`);
       }
     }
   }
 
-  appliedRules.push('product.lifecycle');
-  if (input.productLifecycleStatus === 'PUBLISHED') {
-    satisfied.push('product_published');
+  appliedRules.push('vertical.lifecycle');
+  if (input.verticalLifecycleStatus === 'PUBLISHED') {
+    satisfied.push('vertical_published');
   } else {
-    unsatisfied.push('product_published');
-    restrictions.push('product_not_published');
+    unsatisfied.push('vertical_published');
+    restrictions.push('vertical_not_published');
   }
 
   appliedRules.push('capability.inclusion');
@@ -173,7 +173,7 @@ export function configureCommercialOffer(
   let decision: EligibilityDecision;
   if (unsatisfied.some((u) => u.startsWith('plan_belongs') || u.startsWith('package_belongs') || u.startsWith('addon_belongs') || u.startsWith('capability_'))) {
     decision = EligibilityDecision.INELIGIBLE;
-  } else if (unsatisfied.includes('product_published')) {
+  } else if (unsatisfied.includes('vertical_published')) {
     decision = EligibilityDecision.NEEDS_REVIEW;
   } else if (restrictions.length > 0) {
     decision = EligibilityDecision.ELIGIBLE_WITH_RESTRICTIONS;

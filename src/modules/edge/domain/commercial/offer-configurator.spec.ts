@@ -7,13 +7,13 @@ import {
 } from './offer-configurator.js';
 
 describe('offer configurator', () => {
-  it('marks eligible when product published and capabilities valid', () => {
+  it('marks eligible when vertical published and capabilities valid', () => {
     const result = configureCommercialOffer({
       mode: OfferConfiguratorMode.MANUAL_CONFIGURATION,
-      productId: 'p1',
-      productLifecycleStatus: 'PUBLISHED',
+      verticalId: 'p1',
+      verticalLifecycleStatus: 'PUBLISHED',
       planId: 'plan1',
-      planProductId: 'p1',
+      planVerticalId: 'p1',
       planStatus: 'DRAFT',
       capabilityRefs: [
         {
@@ -32,29 +32,29 @@ describe('offer configurator', () => {
     expect(result.includedCapabilities).toEqual(['c1']);
   });
 
-  it('rejects cross-product plan', () => {
+  it('rejects cross-vertical plan', () => {
     const result = configureCommercialOffer({
       mode: OfferConfiguratorMode.GUIDED_CONFIGURATION,
-      productId: 'p1',
-      productLifecycleStatus: 'PUBLISHED',
+      verticalId: 'p1',
+      verticalLifecycleStatus: 'PUBLISHED',
       planId: 'plan1',
-      planProductId: 'p2',
+      planVerticalId: 'p2',
       planStatus: 'DRAFT',
       capabilityRefs: [],
       inclusions: [],
       rulesVersion: 1,
     });
     expect(result.decision).toBe(EligibilityDecision.INELIGIBLE);
-    expect(result.unsatisfied).toContain('plan_belongs_to_product');
+    expect(result.unsatisfied).toContain('plan_belongs_to_vertical');
   });
 
   it('blocks unvalidated capability', () => {
     const result = configureCommercialOffer({
       mode: OfferConfiguratorMode.RULE_BASED_RECOMMENDATION,
-      productId: 'p1',
-      productLifecycleStatus: 'PUBLISHED',
+      verticalId: 'p1',
+      verticalLifecycleStatus: 'PUBLISHED',
       planId: 'plan1',
-      planProductId: 'p1',
+      planVerticalId: 'p1',
       planStatus: 'DRAFT',
       capabilityRefs: [
         {
@@ -74,10 +74,10 @@ describe('offer configurator', () => {
   it('flags restricted geography', () => {
     const result = configureCommercialOffer({
       mode: OfferConfiguratorMode.MANUAL_CONFIGURATION,
-      productId: 'p1',
-      productLifecycleStatus: 'PUBLISHED',
+      verticalId: 'p1',
+      verticalLifecycleStatus: 'PUBLISHED',
       planId: 'plan1',
-      planProductId: 'p1',
+      planVerticalId: 'p1',
       planStatus: 'DRAFT',
       capabilityRefs: [],
       inclusions: [],

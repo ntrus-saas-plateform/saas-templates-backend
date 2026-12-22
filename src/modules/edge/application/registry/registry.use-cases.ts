@@ -3,7 +3,7 @@ import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-er
 import type { IntegrationEvent } from '../../../../core/domain/events/integration-event.js';
 import type { ControlPlaneOutboxTransactionService } from '../../../../shared/messaging/control-plane-outbox-transaction.service.js';
 import type { AuditEventRepositoryPort } from '../../domain/ports/audit-event-repository.port.js';
-import type { ProductRepositoryPort } from '../../domain/ports/product-repository.port.js';
+import type { VerticalCatalogRepositoryPort } from '../../domain/ports/vertical-catalog-repository.port.js';
 import { evaluateRegistryCompatibility } from '../../domain/registry/compatibility-engine.js';
 import {
   assertContractTransition,
@@ -11,7 +11,7 @@ import {
   assertMutableContract,
   assertMutableTechnicalVersion,
   assertPlatformTransition,
-  assertProductRegistryTransition,
+  assertVerticalRegistryTransition,
   assertProfileTransition,
   assertTechnicalVersionTransition,
   isProvisionable,
@@ -23,10 +23,10 @@ import {
   createDeploymentProfileUpdatedEvent,
   createEnvironmentRegisteredEvent,
   createPlatformRegisteredEvent,
-  createProductCertifiedEvent,
-  createProductDeprecatedEvent,
-  createProductRegisteredEvent,
-  createProductUpdatedEvent,
+  createVerticalCertifiedEvent,
+  createVerticalDeprecatedEvent,
+  createVerticalRegisteredEvent,
+  createVerticalUpdatedEvent,
   createTechnicalVersionRegisteredEvent,
   createTechnicalVersionTransitionedEvent,
 } from '../../domain/registry/registry.events.js';
@@ -41,10 +41,10 @@ import {
   RegistryResourceType,
   TechnicalVersionStatus,
   type DeploymentProfile,
-  type ProductControlContract,
-  type ProductPlatform,
-  type ProductRegistryRecord,
-  type ProductTechnicalVersion,
+  type VerticalControlContract,
+  type VerticalPlatform,
+  type VerticalRegistryRecord,
+  type VerticalTechnicalVersion,
   type RuntimeEnvironment,
   RuntimeEnvironmentType,
 } from '../../domain/registry/registry.types.js';
@@ -73,39 +73,39 @@ async function requireAudit(
   }
 }
 
-export class RegisterProductUseCase {
+export class RegisterVerticalUseCase {
   constructor(
     private readonly repo: RegistryRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly verticals: VerticalCatalogRepositoryPort,
     private readonly outbox: ControlPlaneOutboxTransactionService,
     private readonly audit: AuditEventRepositoryPort,
   ) {}
 
   async execute(input: {
     actorId: string;
-    productId: string;
+    verticalId: string;
     code: string;
     name: string;
     description?: string | null;
     verticalCategory?: string | null;
   }) {
-    const catalogProduct = await this.products.findById(input.productId);
-    if (!catalogProduct) {
+    const catalogVertical = await this.verticals.findById(input.verticalId);
+    if (!catalogVertical) {
       throw new DomainError(
         ErrorCode.VALIDATION_ERROR,
-        'Canonical P1 productId does not exist — refuse orphan registry entry',
-        [{ productId: input.productId }],
+        'Canonical P1 verticalId does not exist — refuse orphan registry entry',
+        [{ verticalId: input.verticalId }],
       );
     }
-    const existing = await this.repo.getProductRegistryByProductId(input.productId);
+    const existing = await this.repo.getVerticalRegistryByVerticalId(input.verticalId);
     if (existing) {
-      throw new DomainError(ErrorCode.CONFLICT, 'Product already registered in P7.2 registry');
+      throw new DomainError(ErrorCode.CONFLICT, 'Vertical already registered in P7.2 registry');
     }
     const correlationId = randomUUID();
     return this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client, enqueue) => {
-      const record = await this.repo.createProductRegistry(
+      const record = await this.repo.createVerticalRegistry(
         {
-          productId: input.productId,
+          verticalId: input.verticalId,
           code: input.code.trim(),
           name: input.name.trim(),
           description: input.description ?? null,
@@ -126,33 +126,33 @@ export class RegisterProductUseCase {
       );
       await this.repo.appendHistory(
         {
-          resourceType: RegistryResourceType.PRODUCT_REGISTRY,
+          resourceType: RegistryResourceType.VERTICAL_REGISTRY,
           resourceId: record.id,
           fromStatus: null,
           toStatus: record.registryStatus,
           action: 'REGISTER',
           reason: null,
           actorId: input.actorId,
-          details: { productId: input.productId },
+          details: { verticalId: input.verticalId },
         },
         client,
       );
       await enqueue(
-        createProductRegisteredEvent({
+        createVerticalRegisteredEvent({
           actorId: input.actorId,
           correlationId,
-          productRegistryId: record.id,
-          productId: input.productId,
+          verticalRegistryId: record.id,
+          verticalId: input.verticalId,
         }),
       );
       await requireAudit(
         this.audit,
         {
-          eventType: 'registry.product.registered',
+          eventType: 'registry.vertical.registered',
           actorId: input.actorId,
-          subjectType: 'PRODUCT_REGISTRY',
+          subjectType: 'VERTICAL_REGISTRY',
           subjectId: record.id,
-          details: { productId: input.productId, code: record.code },
+          details: { verticalId: input.verticalId, code: record.code },
         },
         client,
       );
@@ -161,7 +161,7 @@ export class RegisterProductUseCase {
   }
 }
 
-export class UpdateProductRegistryUseCase {
+export class UpdateVerticalRegistryUseCase {
   constructor(
     private readonly repo: RegistryRepositoryPort,
     private readonly outbox: ControlPlaneOutboxTransactionService,
@@ -174,7 +174,7 @@ export class UpdateProductRegistryUseCase {
     expectedVersion: number;
     patch: Partial<
       Pick<
-        ProductRegistryRecord,
+        VerticalRegistryRecord,
         | 'name'
         | 'description'
         | 'verticalCategory'
@@ -188,37 +188,37 @@ export class UpdateProductRegistryUseCase {
       >
     >;
   }) {
-    const current = await this.repo.getProductRegistry(input.id);
-    if (!current) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product registry not found');
+    const current = await this.repo.getVerticalRegistry(input.id);
+    if (!current) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical registry not found');
     if (
       current.registryStatus === RegistryLifecycleStatus.RETIRED ||
       current.registryStatus === RegistryLifecycleStatus.DEPRECATED
     ) {
       throw new DomainError(
         ErrorCode.INVALID_STATE_TRANSITION,
-        'Cannot update deprecated/retired product registry',
+        'Cannot update deprecated/retired vertical registry',
       );
     }
     return this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client, enqueue) => {
-      const updated = await this.repo.updateProductRegistry(
+      const updated = await this.repo.updateVerticalRegistry(
         input.id,
         { ...input.patch, updatedBy: input.actorId },
         input.expectedVersion,
         client,
       );
       await enqueue(
-        createProductUpdatedEvent({
+        createVerticalUpdatedEvent({
           actorId: input.actorId,
           correlationId: randomUUID(),
-          productRegistryId: updated.id,
+          verticalRegistryId: updated.id,
         }),
       );
       await requireAudit(
         this.audit,
         {
-          eventType: 'registry.product.updated',
+          eventType: 'registry.vertical.updated',
           actorId: input.actorId,
-          subjectType: 'PRODUCT_REGISTRY',
+          subjectType: 'VERTICAL_REGISTRY',
           subjectId: updated.id,
           details: { version: updated.version },
         },
@@ -229,7 +229,7 @@ export class UpdateProductRegistryUseCase {
   }
 }
 
-export class TransitionProductRegistryUseCase {
+export class TransitionVerticalRegistryUseCase {
   constructor(
     private readonly repo: RegistryRepositoryPort,
     private readonly outbox: ControlPlaneOutboxTransactionService,
@@ -242,9 +242,9 @@ export class TransitionProductRegistryUseCase {
     toStatus: RegistryLifecycleStatus;
     reason?: string;
   }) {
-    const current = await this.repo.getProductRegistry(input.id);
-    if (!current) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product registry not found');
-    assertProductRegistryTransition(current.registryStatus, input.toStatus, input.reason);
+    const current = await this.repo.getVerticalRegistry(input.id);
+    if (!current) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical registry not found');
+    assertVerticalRegistryTransition(current.registryStatus, input.toStatus, input.reason);
 
     let certificationStatus = current.certificationStatus;
     if (input.toStatus === RegistryLifecycleStatus.CERTIFIED) {
@@ -265,7 +265,7 @@ export class TransitionProductRegistryUseCase {
     const correlationId = randomUUID();
 
     return this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client, enqueue) => {
-      const updated = await this.repo.updateProductRegistry(
+      const updated = await this.repo.updateVerticalRegistry(
         input.id,
         {
           registryStatus: input.toStatus,
@@ -278,7 +278,7 @@ export class TransitionProductRegistryUseCase {
       );
       await this.repo.appendHistory(
         {
-          resourceType: RegistryResourceType.PRODUCT_REGISTRY,
+          resourceType: RegistryResourceType.VERTICAL_REGISTRY,
           resourceId: updated.id,
           fromStatus: current.registryStatus,
           toStatus: input.toStatus,
@@ -292,32 +292,32 @@ export class TransitionProductRegistryUseCase {
 
       let event: IntegrationEvent<unknown>;
       if (input.toStatus === RegistryLifecycleStatus.CERTIFIED) {
-        event = createProductCertifiedEvent({
+        event = createVerticalCertifiedEvent({
           actorId: input.actorId,
           correlationId,
-          productRegistryId: updated.id,
+          verticalRegistryId: updated.id,
         });
       } else if (input.toStatus === RegistryLifecycleStatus.DEPRECATED) {
-        event = createProductDeprecatedEvent({
+        event = createVerticalDeprecatedEvent({
           actorId: input.actorId,
           correlationId,
-          productRegistryId: updated.id,
+          verticalRegistryId: updated.id,
           reason: input.reason ?? '',
         });
       } else {
-        event = createProductUpdatedEvent({
+        event = createVerticalUpdatedEvent({
           actorId: input.actorId,
           correlationId,
-          productRegistryId: updated.id,
+          verticalRegistryId: updated.id,
         });
       }
       await enqueue(event);
       await requireAudit(
         this.audit,
         {
-          eventType: 'registry.product.transitioned',
+          eventType: 'registry.vertical.transitioned',
           actorId: input.actorId,
-          subjectType: 'PRODUCT_REGISTRY',
+          subjectType: 'VERTICAL_REGISTRY',
           subjectId: updated.id,
           details: {
             from: current.registryStatus,
@@ -344,13 +344,13 @@ export class CreateTechnicalVersionUseCase {
 
   async execute(input: {
     actorId: string;
-    productRegistryId: string;
+    verticalRegistryId: string;
     technicalVersion: string;
     releaseChannel?: string;
     changeSummary?: string | null;
   }) {
-    const product = await this.repo.getProductRegistry(input.productRegistryId);
-    if (!product) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product registry not found');
+    const vertical = await this.repo.getVerticalRegistry(input.verticalRegistryId);
+    if (!vertical) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical registry not found');
     const channel = (input.releaseChannel ?? 'STABLE').trim().toUpperCase();
     if (!ALLOWED_RELEASE_CHANNELS.has(channel)) {
       throw new DomainError(
@@ -361,7 +361,7 @@ export class CreateTechnicalVersionUseCase {
     return this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client, enqueue) => {
       const version = await this.repo.createTechnicalVersion(
         {
-          productRegistryId: input.productRegistryId,
+          verticalRegistryId: input.verticalRegistryId,
           technicalVersion: input.technicalVersion.trim(),
           releaseChannel: channel,
           versionStatus: TechnicalVersionStatus.DRAFT,
@@ -383,7 +383,7 @@ export class CreateTechnicalVersionUseCase {
       );
       await this.repo.appendHistory(
         {
-          resourceType: RegistryResourceType.PRODUCT_TECHNICAL_VERSION,
+          resourceType: RegistryResourceType.VERTICAL_TECHNICAL_VERSION,
           resourceId: version.id,
           fromStatus: null,
           toStatus: version.versionStatus,
@@ -399,7 +399,7 @@ export class CreateTechnicalVersionUseCase {
           actorId: input.actorId,
           correlationId: randomUUID(),
           versionId: version.id,
-          productRegistryId: input.productRegistryId,
+          verticalRegistryId: input.verticalRegistryId,
           technicalVersion: version.technicalVersion,
         }),
       );
@@ -408,9 +408,9 @@ export class CreateTechnicalVersionUseCase {
         {
           eventType: 'registry.technical_version.created',
           actorId: input.actorId,
-          subjectType: 'PRODUCT_TECHNICAL_VERSION',
+          subjectType: 'VERTICAL_TECHNICAL_VERSION',
           subjectId: version.id,
-          details: { productRegistryId: input.productRegistryId },
+          details: { verticalRegistryId: input.verticalRegistryId },
         },
         client,
       );
@@ -449,7 +449,7 @@ export class TransitionTechnicalVersionUseCase {
       );
       await this.repo.appendHistory(
         {
-          resourceType: RegistryResourceType.PRODUCT_TECHNICAL_VERSION,
+          resourceType: RegistryResourceType.VERTICAL_TECHNICAL_VERSION,
           resourceId: updated.id,
           fromStatus: current.versionStatus,
           toStatus: input.toStatus,
@@ -474,7 +474,7 @@ export class TransitionTechnicalVersionUseCase {
         {
           eventType: 'registry.technical_version.transitioned',
           actorId: input.actorId,
-          subjectType: 'PRODUCT_TECHNICAL_VERSION',
+          subjectType: 'VERTICAL_TECHNICAL_VERSION',
           subjectId: updated.id,
           details: { from: current.versionStatus, to: input.toStatus },
         },
@@ -495,7 +495,7 @@ export class UpdateTechnicalVersionDraftUseCase {
   async execute(input: {
     actorId: string;
     id: string;
-    patch: Partial<ProductTechnicalVersion>;
+    patch: Partial<VerticalTechnicalVersion>;
   }) {
     const current = await this.repo.getTechnicalVersion(input.id);
     if (!current) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Technical version not found');
@@ -511,7 +511,7 @@ export class UpdateTechnicalVersionDraftUseCase {
       );
       await this.repo.appendHistory(
         {
-          resourceType: RegistryResourceType.PRODUCT_TECHNICAL_VERSION,
+          resourceType: RegistryResourceType.VERTICAL_TECHNICAL_VERSION,
           resourceId: updated.id,
           fromStatus: current.versionStatus,
           toStatus: updated.versionStatus,
@@ -536,7 +536,7 @@ export class UpdateTechnicalVersionDraftUseCase {
         {
           eventType: 'registry.technical_version.updated',
           actorId: input.actorId,
-          subjectType: 'PRODUCT_TECHNICAL_VERSION',
+          subjectType: 'VERTICAL_TECHNICAL_VERSION',
           subjectId: updated.id,
           details: { technicalVersion: updated.technicalVersion },
         },
@@ -561,7 +561,7 @@ export class RegisterPlatformUseCase {
     description?: string | null;
     platformType: PlatformType;
     businessBackendId?: string | null;
-    allowedProductIds?: string[];
+    allowedVerticalIds?: string[];
     supportedEnvironmentTypes?: string[];
     supportedProfileCodes?: string[];
     connectivityReference?: string | null;
@@ -575,7 +575,7 @@ export class RegisterPlatformUseCase {
           description: input.description ?? null,
           platformType: input.platformType,
           businessBackendId: input.businessBackendId ?? null,
-          allowedProductIds: input.allowedProductIds ?? [],
+          allowedVerticalIds: input.allowedVerticalIds ?? [],
           supportedEnvironmentTypes: input.supportedEnvironmentTypes ?? [],
           supportedProfileCodes: input.supportedProfileCodes ?? [],
           connectivityReference: input.connectivityReference ?? null,
@@ -594,7 +594,7 @@ export class RegisterPlatformUseCase {
       );
       await this.repo.appendHistory(
         {
-          resourceType: RegistryResourceType.PRODUCT_PLATFORM,
+          resourceType: RegistryResourceType.VERTICAL_PLATFORM,
           resourceId: platform.id,
           fromStatus: null,
           toStatus: platform.operationalStatus,
@@ -618,7 +618,7 @@ export class RegisterPlatformUseCase {
         {
           eventType: 'registry.platform.registered',
           actorId: input.actorId,
-          subjectType: 'PRODUCT_PLATFORM',
+          subjectType: 'VERTICAL_PLATFORM',
           subjectId: platform.id,
           details: { code: platform.code },
         },
@@ -680,7 +680,7 @@ export class TransitionPlatformUseCase {
       );
       await this.repo.appendHistory(
         {
-          resourceType: RegistryResourceType.PRODUCT_PLATFORM,
+          resourceType: RegistryResourceType.VERTICAL_PLATFORM,
           resourceId: updated.id,
           fromStatus: current.operationalStatus,
           toStatus: input.toStatus,
@@ -704,7 +704,7 @@ export class TransitionPlatformUseCase {
         {
           eventType: 'registry.platform.transitioned',
           actorId: input.actorId,
-          subjectType: 'PRODUCT_PLATFORM',
+          subjectType: 'VERTICAL_PLATFORM',
           subjectId: updated.id,
           details: { from: current.operationalStatus, to: input.toStatus },
         },
@@ -726,7 +726,7 @@ export class UpdatePlatformUseCase {
     actorId: string;
     id: string;
     expectedVersion: number;
-    patch: Partial<ProductPlatform>;
+    patch: Partial<VerticalPlatform>;
   }) {
     const current = await this.repo.getPlatform(input.id);
     if (!current) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Platform not found');
@@ -742,7 +742,7 @@ export class UpdatePlatformUseCase {
         {
           eventType: 'registry.platform.updated',
           actorId: input.actorId,
-          subjectType: 'PRODUCT_PLATFORM',
+          subjectType: 'VERTICAL_PLATFORM',
           subjectId: updated.id,
           details: { version: updated.version },
         },
@@ -1083,7 +1083,7 @@ export class CreateControlContractUseCase {
 
   async execute(input: {
     actorId: string;
-    productId: string;
+    verticalId: string;
     platformId: string;
     contractCode: string;
     contractVersion: string;
@@ -1098,7 +1098,7 @@ export class CreateControlContractUseCase {
     return this.outbox.runWithOutbox(EDGE_P7_OUTBOX_TENANT, async (client, _enqueue) => {
       const contract = await this.repo.createContract(
         {
-          productId: input.productId,
+          verticalId: input.verticalId,
           platformId: input.platformId,
           contractCode: input.contractCode.trim(),
           contractVersion: input.contractVersion.trim(),
@@ -1126,7 +1126,7 @@ export class CreateControlContractUseCase {
       );
       await this.repo.appendHistory(
         {
-          resourceType: RegistryResourceType.PRODUCT_CONTROL_CONTRACT,
+          resourceType: RegistryResourceType.VERTICAL_CONTROL_CONTRACT,
           resourceId: contract.id,
           fromStatus: null,
           toStatus: contract.contractStatus,
@@ -1142,7 +1142,7 @@ export class CreateControlContractUseCase {
         {
           eventType: 'registry.control_contract.created',
           actorId: input.actorId,
-          subjectType: 'PRODUCT_CONTROL_CONTRACT',
+          subjectType: 'VERTICAL_CONTROL_CONTRACT',
           subjectId: contract.id,
           details: { contractCode: contract.contractCode },
         },
@@ -1193,7 +1193,7 @@ export class TransitionControlContractUseCase {
       );
       await this.repo.appendHistory(
         {
-          resourceType: RegistryResourceType.PRODUCT_CONTROL_CONTRACT,
+          resourceType: RegistryResourceType.VERTICAL_CONTROL_CONTRACT,
           resourceId: updated.id,
           fromStatus: current.contractStatus,
           toStatus: input.toStatus,
@@ -1219,7 +1219,7 @@ export class TransitionControlContractUseCase {
         {
           eventType: 'registry.control_contract.transitioned',
           actorId: input.actorId,
-          subjectType: 'PRODUCT_CONTROL_CONTRACT',
+          subjectType: 'VERTICAL_CONTROL_CONTRACT',
           subjectId: updated.id,
           details: { from: current.contractStatus, to: input.toStatus },
         },
@@ -1240,7 +1240,7 @@ export class UpdateControlContractDraftUseCase {
   async execute(input: {
     actorId: string;
     id: string;
-    patch: Partial<ProductControlContract>;
+    patch: Partial<VerticalControlContract>;
   }) {
     const current = await this.repo.getContract(input.id);
     if (!current) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Control contract not found');
@@ -1256,7 +1256,7 @@ export class UpdateControlContractDraftUseCase {
         {
           eventType: 'registry.control_contract.updated',
           actorId: input.actorId,
-          subjectType: 'PRODUCT_CONTROL_CONTRACT',
+          subjectType: 'VERTICAL_CONTROL_CONTRACT',
           subjectId: updated.id,
           details: { contractCode: updated.contractCode },
         },
@@ -1276,7 +1276,7 @@ export class EvaluateCompatibilityUseCase {
 
   async execute(input: {
     actorId: string;
-    productRegistryId: string;
+    verticalRegistryId: string;
     technicalVersionId: string;
     platformId: string;
     environmentId: string;
@@ -1284,21 +1284,21 @@ export class EvaluateCompatibilityUseCase {
     contractId: string;
     correlationId?: string;
   }) {
-    const [product, version, platform, environment, profile, contract] = await Promise.all([
-      this.repo.getProductRegistry(input.productRegistryId),
+    const [vertical, version, platform, environment, profile, contract] = await Promise.all([
+      this.repo.getVerticalRegistry(input.verticalRegistryId),
       this.repo.getTechnicalVersion(input.technicalVersionId),
       this.repo.getPlatform(input.platformId),
       this.repo.getEnvironment(input.environmentId),
       this.repo.getProfile(input.profileId),
       this.repo.getContract(input.contractId),
     ]);
-    if (!product || !version || !platform || !environment || !profile || !contract) {
+    if (!vertical || !version || !platform || !environment || !profile || !contract) {
       throw new DomainError(
         ErrorCode.VALIDATION_ERROR,
         'All compatibility references must exist',
         [
           {
-            product: Boolean(product),
+            vertical: Boolean(vertical),
             version: Boolean(version),
             platform: Boolean(platform),
             environment: Boolean(environment),
@@ -1310,7 +1310,7 @@ export class EvaluateCompatibilityUseCase {
     }
 
     const evaluation = evaluateRegistryCompatibility({
-      product,
+      vertical,
       technicalVersion: version,
       platform,
       environment,
@@ -1348,14 +1348,14 @@ export class EvaluateCompatibilityUseCase {
 export class ListRegistryResourcesUseCase {
   constructor(private readonly repo: RegistryRepositoryPort) {}
 
-  listProducts(filter: Parameters<RegistryRepositoryPort['listProductRegistries']>[0]) {
-    return this.repo.listProductRegistries(filter);
+  listVerticals(filter: Parameters<RegistryRepositoryPort['listVerticalRegistries']>[0]) {
+    return this.repo.listVerticalRegistries(filter);
   }
-  getProduct(id: string) {
-    return this.repo.getProductRegistry(id);
+  getVertical(id: string) {
+    return this.repo.getVerticalRegistry(id);
   }
-  listVersions(productRegistryId: string, filter?: { limit?: number; offset?: number; status?: string }) {
-    return this.repo.listTechnicalVersions(productRegistryId, filter);
+  listVersions(verticalRegistryId: string, filter?: { limit?: number; offset?: number; status?: string }) {
+    return this.repo.listTechnicalVersions(verticalRegistryId, filter);
   }
   getVersion(id: string) {
     return this.repo.getTechnicalVersion(id);

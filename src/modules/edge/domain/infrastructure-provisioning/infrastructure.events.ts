@@ -31,7 +31,7 @@ function infraEvent<T>(params: {
 export function createResourcePlanCreatedEvent(
   planId: string,
   tenantId: string,
-  productId: string,
+  verticalId: string,
   correlationId: string,
   actorId = 'system',
 ): IntegrationEvent<Record<string, unknown>> {
@@ -41,7 +41,7 @@ export function createResourcePlanCreatedEvent(
     correlationId,
     aggregateType: 'resource_plan',
     aggregateId: planId,
-    payload: { planId, tenantId, productId },
+    payload: { planId, tenantId, verticalId },
   });
 }
 

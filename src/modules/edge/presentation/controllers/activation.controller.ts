@@ -62,7 +62,7 @@ export class EdgeActivationController {
   async listEvaluations(@Query() query: ActivationPaginationQueryDto) {
     return this.lists.evaluations({
       tenantId: query.tenantId,
-      productId: query.productId,
+      verticalId: query.verticalId,
       status: query.status,
       provisioningRequestId: query.provisioningRequestId,
       limit: query.limit,
@@ -94,7 +94,7 @@ export class EdgeActivationController {
     return this.createEvaluation.execute({
       actorId: actorId(req),
       tenantId: body.tenantId,
-      productId: body.productId,
+      verticalId: body.verticalId,
       provisioningRequestId: body.provisioningRequestId,
       subscriptionId: body.subscriptionId,
       accountId: body.accountId,
@@ -128,7 +128,7 @@ export class EdgeActivationController {
   async listRecords(@Query() query: ActivationPaginationQueryDto) {
     return this.lists.records({
       tenantId: query.tenantId,
-      productId: query.productId,
+      verticalId: query.verticalId,
       status: query.status,
       provisioningRequestId: query.provisioningRequestId,
       limit: query.limit,
@@ -160,7 +160,7 @@ export class EdgeActivationController {
     return this.createRecord.execute({
       actorId: actorId(req),
       tenantId: body.tenantId,
-      productId: body.productId,
+      verticalId: body.verticalId,
       provisioningRequestId: body.provisioningRequestId,
       readinessEvaluationId: body.readinessEvaluationId,
       subscriptionId: body.subscriptionId,

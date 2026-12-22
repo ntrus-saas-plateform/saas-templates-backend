@@ -16,7 +16,7 @@ import { SandboxPaymentProviderAdapter } from '../../infrastructure/billing/sand
 import { UnavailablePaymentProviderAdapter } from '../../infrastructure/billing/unavailable-payment.adapter.js';
 import { ResolvingPaymentProviderAdapter } from '../../infrastructure/billing/resolving-payment.adapter.js';
 import type { HttpWebhookPaymentProviderAdapter } from '../../infrastructure/billing/http-webhook-payment.adapter.js';
-import { ControlV1BusinessBackendClient } from '../../infrastructure/product-control/control-v1-business-backend.client.js';
+import { ControlV1BusinessBackendClient } from '../../infrastructure/vertical-control/control-v1-business-backend.client.js';
 import { GetCustomerPortalSnapshotUseCase } from '../acquisition/acquisition.use-cases.js';
 
 function portalRepo(overrides?: {
@@ -100,7 +100,7 @@ describe('Live-complete golden-path contracts (E2/E3 — not live docker E2E)', 
     });
 
     const provisioned = await client.provision(
-      { tenant_id: 'tenant-bb-1', product_id: 'pharmacy' },
+      { tenant_id: 'tenant-bb-1', vertical_id: 'pharmacy' },
       'idem-live-provision-1',
     );
     expect(provisioned.ok).toBe(true);

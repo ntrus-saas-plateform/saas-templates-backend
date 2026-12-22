@@ -31,16 +31,16 @@ import type {
 } from '../configuration-entitlement/configuration.use-cases.js';
 import type { ConfigurationRepositoryPort } from '../../domain/configuration-entitlement/configuration-repository.port.js';
 import type { EntitlementProjection } from '../../domain/configuration-entitlement/configuration-remote.port.js';
-import type { ExperienceRepositoryPort } from '../../domain/product-experience/experience-repository.port.js';
+import type { ExperienceRepositoryPort } from '../../domain/vertical-experience/experience-repository.port.js';
 import type {
   AssignTenantExperienceUseCase,
   RequestExperienceProvisionUseCase,
-} from '../product-experience/experience.use-cases.js';
+} from '../vertical-experience/experience.use-cases.js';
 import type { TenantDomainService } from '../tenant-domain/tenant-domain.service.js';
-import type { HealthCheckProductControlEndpointUseCase } from '../product-control/product-control.use-cases.js';
+import type { HealthCheckVerticalControlEndpointUseCase } from '../vertical-control/vertical-control.use-cases.js';
 
 /** Starts a single-step P7.4 workflow bound to the run's authorization (BB provisioning). */
-export type ProductControlProvisionLauncher = {
+export type VerticalControlProvisionLauncher = {
   launch(input: {
     actorId: string;
     idempotencyKey: string;
@@ -63,16 +63,16 @@ export type OidcClientSpec = {
 
 /** Lookups needed by stages that are not owned by a single domain use case. */
 export type TenantProvisioningLookups = {
-  productControlEndpointFor(productId: string): Promise<{ id: string; status: string } | null>;
-  keycloakServerFor(productId: string): Promise<{ id: string; providerId: string; organizationsSupported: boolean } | null>;
+  verticalControlEndpointFor(verticalId: string): Promise<{ id: string; status: string } | null>;
+  keycloakServerFor(verticalId: string): Promise<{ id: string; providerId: string; organizationsSupported: boolean } | null>;
   deploymentProfileCodeFor(run: TenantProvisioningRun): Promise<string>;
   /** Organizations of the tenant, already bounded by its plan (fail-closed on the quota). */
   organizationsFor(run: TenantProvisioningRun): Promise<TenantOrganizationSpec[]>;
   businessProvisioningPayload(run: TenantProvisioningRun): Promise<Record<string, unknown>>;
   forSubscription(subscriptionId: string): Promise<EntitlementProjection | null>;
-  /** Latest PUBLISHED configuration bundle of the product. */
-  configurationBundleFor(productId: string): Promise<{ bundleId: string; version: number; payload: Record<string, unknown> } | null>;
-  /** PUBLISHED applications of the product, with the OIDC client each one declares for this tenant. */
+  /** Latest PUBLISHED configuration bundle of the vertical. */
+  configurationBundleFor(verticalId: string): Promise<{ bundleId: string; version: number; payload: Record<string, unknown> } | null>;
+  /** PUBLISHED applications of the vertical, with the OIDC client each one declares for this tenant. */
   experienceApplicationsFor(run: TenantProvisioningRun): Promise<Array<{ applicationId: string; version: number; client: OidcClientSpec | null }>>;
 };
 
@@ -86,9 +86,9 @@ export type TenantProvisioningStageDeps = {
   createPlacement: CreatePlacementRequestUseCase;
   evaluatePlacement: EvaluatePlacementUseCase;
   confirmPlacement: ConfirmPlacementUseCase;
-  healthCheckEndpoint: HealthCheckProductControlEndpointUseCase;
+  healthCheckEndpoint: HealthCheckVerticalControlEndpointUseCase;
   requestKeycloak: RequestKeycloakProvisioningUseCase;
-  productControlProvision: ProductControlProvisionLauncher;
+  verticalControlProvision: VerticalControlProvisionLauncher;
   configurationRepo: ConfigurationRepositoryPort;
   assignConfiguration: AssignTenantConfigurationUseCase;
   requestConfiguration: RequestConfigurationDeploymentUseCase;
@@ -148,7 +148,7 @@ async function followWorkflow(
   return { kind: 'WAITING', refs: { [`${label}WorkflowState`]: state }, pollAfterMs: CHILD_WORKFLOW_POLL_MS };
 }
 
-/** Binds the product's published applications (P7.9 workflow). Needs the identity topology only. */
+/** Binds the vertical's published applications (P7.9 workflow). Needs the identity topology only. */
 async function launchExperience(
   deps: TenantProvisioningStageDeps,
   run: TenantProvisioningRun,
@@ -156,11 +156,11 @@ async function launchExperience(
 ): Promise<StageTickResult> {
   try {
     const apps = await deps.lookups.experienceApplicationsFor(run);
-    if (apps.length === 0) return { kind: 'FAILED', errorCode: 'EXPERIENCE_APPLICATION_MISSING', errorMessage: 'No PUBLISHED application for this product', retryable: false };
+    if (apps.length === 0) return { kind: 'FAILED', errorCode: 'EXPERIENCE_APPLICATION_MISSING', errorMessage: 'No PUBLISHED application for this vertical', retryable: false };
     const assignment =
-      (await deps.experienceRepo.getActiveAssignment(run.productTenantId, run.productId)) ??
+      (await deps.experienceRepo.getActiveAssignment(run.verticalTenantId, run.verticalId)) ??
       (await deps.assignExperience.execute({
-        actorId, tenantId: run.productTenantId, productId: run.productId, provisioningRequestId: run.provisioningRequestId,
+        actorId, tenantId: run.verticalTenantId, verticalId: run.verticalId, provisioningRequestId: run.provisioningRequestId,
         desiredManifest: {
           applications: apps.map((a) => ({ applicationId: a.applicationId, applicationVersion: a.version })),
           clients: apps.flatMap((a) => (a.client ? [{ clientId: a.client.clientId, clientKind: a.client.clientKind, redirectUris: a.client.redirectUris, webOrigins: a.client.webOrigins, scopes: a.client.scopes }] : [])),
@@ -204,12 +204,12 @@ export function buildStageExecutors(deps: TenantProvisioningStageDeps): Record<T
       try {
         let placementRequestId = str(run.context.placementRequestId);
         if (!placementRequestId) {
-          const reg = await deps.registry.getProductRegistryByProductId(run.productId);
-          if (!reg) return { kind: 'FAILED', errorCode: 'PRODUCT_NOT_REGISTERED', errorMessage: 'Product has no P7 registry entry', retryable: false };
+          const reg = await deps.registry.getVerticalRegistryByVerticalId(run.verticalId);
+          if (!reg) return { kind: 'FAILED', errorCode: 'VERTICAL_NOT_REGISTERED', errorMessage: 'Vertical has no P7 registry entry', retryable: false };
           const profileCode = await deps.lookups.deploymentProfileCodeFor(run);
           const [versions, contracts, profile] = await Promise.all([
             deps.registry.listTechnicalVersions(reg.id, { limit: 50 }),
-            deps.registry.listContracts({ productId: run.productId, limit: 50 }),
+            deps.registry.listContracts({ verticalId: run.verticalId, limit: 50 }),
             deps.registry.getProfileByCode(profileCode),
           ]);
           const version = [...versions.items].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).find((v) => String((v as { status?: string; versionStatus?: string }).status ?? (v as { versionStatus?: string }).versionStatus) === 'PUBLISHED');
@@ -224,7 +224,7 @@ export function buildStageExecutors(deps: TenantProvisioningStageDeps): Record<T
             actorId,
             idempotencyKey: stageIdempotencyKey(run, 'placement'),
             provisioningRequestId: run.provisioningRequestId,
-            productRegistryId: reg.id,
+            verticalRegistryId: reg.id,
             technicalVersionId: version.id,
             contractId: contract.id,
             deploymentProfileId: profile.id,
@@ -232,7 +232,7 @@ export function buildStageExecutors(deps: TenantProvisioningStageDeps): Record<T
             requestedDeploymentModel: profileCode,
             platformId: (contract as { platformId?: string }).platformId ?? null,
             capacityRequirements: { TENANT_SLOT: 1 },
-            metadata: { tenantProvisioningRunId: run.id, productTenantId: run.productTenantId },
+            metadata: { tenantProvisioningRunId: run.id, verticalTenantId: run.verticalTenantId },
           });
           placementRequestId = (created as { id: string }).id;
           return { kind: 'WAITING', pollAfterMs: 0, context: { placementRequestId, deploymentProfileId: profile.id, deploymentProfileCode: profileCode }, refs: { placementRequestId } };
@@ -277,10 +277,10 @@ export function buildStageExecutors(deps: TenantProvisioningStageDeps): Record<T
           errorMessage: `Profile ${profileCode}: the Business Backend control contract cannot bind a dedicated data plane yet — explicitly unavailable, nothing provisioned.`,
         };
       }
-      // Shared SaaS = logical isolation on the product's shared runtime: prove that runtime is healthy.
-      const endpoint = await deps.lookups.productControlEndpointFor(run.productId);
+      // Shared SaaS = logical isolation on the vertical's shared runtime: prove that runtime is healthy.
+      const endpoint = await deps.lookups.verticalControlEndpointFor(run.verticalId);
       if (!endpoint || endpoint.status !== 'ACTIVE') {
-        return { kind: 'FAILED', errorCode: 'PRODUCT_RUNTIME_UNAVAILABLE', errorMessage: 'No ACTIVE Product Control endpoint for the shared runtime', retryable: true };
+        return { kind: 'FAILED', errorCode: 'VERTICAL_RUNTIME_UNAVAILABLE', errorMessage: 'No ACTIVE Vertical Control endpoint for the shared runtime', retryable: true };
       }
       try {
         const [health, domain] = await Promise.all([
@@ -288,13 +288,13 @@ export function buildStageExecutors(deps: TenantProvisioningStageDeps): Record<T
           actorId, correlationId: run.correlationId, endpointId: endpoint.id, idempotencyKey: `tpr:${run.id}:runtime-health:${Date.now()}`,
         }),
           // One subdomain for the whole tenant, needed by the identity stage.
-          deps.domains.reserveSubdomain(run.productTenantId, actorId),
+          deps.domains.reserveSubdomain(run.verticalTenantId, actorId),
         ]);
         const status = String((health as { status?: string })?.status ?? '');
         if (status !== 'SUCCEEDED') {
           return { kind: 'FAILED', errorCode: 'SHARED_RUNTIME_UNHEALTHY', errorMessage: `Shared runtime health check ${status || 'failed'}`, retryable: true };
         }
-        return { kind: 'DONE', refs: { mode: 'SHARED_RUNTIME', productControlEndpointId: endpoint.id, runtimeHealth: status, tenantDomain: domain?.hostname ?? 'BASE_DOMAIN_NOT_CONFIGURED' }, context: { productControlEndpointId: endpoint.id, tenantHostname: domain?.hostname ?? null } };
+        return { kind: 'DONE', refs: { mode: 'SHARED_RUNTIME', verticalControlEndpointId: endpoint.id, runtimeHealth: status, tenantDomain: domain?.hostname ?? 'BASE_DOMAIN_NOT_CONFIGURED' }, context: { verticalControlEndpointId: endpoint.id, tenantHostname: domain?.hostname ?? null } };
       } catch (err) {
         return fromError(err, 'SHARED_RUNTIME_UNHEALTHY');
       }
@@ -307,7 +307,7 @@ export function buildStageExecutors(deps: TenantProvisioningStageDeps): Record<T
         const r = await followWorkflow(deps, wfId, 'identity');
         return r.kind === 'DONE' ? { ...r, refs: { ...r.refs, keycloakTopologyId: str(run.context.keycloakTopologyId) } } : r;
       }
-      const server = await deps.lookups.keycloakServerFor(run.productId);
+      const server = await deps.lookups.keycloakServerFor(run.verticalId);
       if (!server) return { kind: 'FAILED', errorCode: 'KEYCLOAK_SERVER_UNAVAILABLE', errorMessage: 'No ACTIVE Keycloak server registered for identity topology', retryable: false };
       try {
         const [organizations, applications] = await Promise.all([
@@ -321,8 +321,8 @@ export function buildStageExecutors(deps: TenantProvisioningStageDeps): Record<T
           idempotencyKey: stageIdempotencyKey(run, 'identity'),
           provisioningRequestId: run.provisioningRequestId,
           plan: {
-            tenantId: run.productTenantId,
-            productId: run.productId,
+            tenantId: run.verticalTenantId,
+            verticalId: run.verticalId,
             subscriptionId: run.subscriptionId,
             placementDecisionId: str(run.context.placementDecisionId),
             deploymentProfileId: str(run.context.deploymentProfileId),
@@ -351,7 +351,7 @@ export function buildStageExecutors(deps: TenantProvisioningStageDeps): Record<T
       }
     },
 
-    // 5. Business Backend tenant (P7.5 product_control.provision via BB /control/v1/provision).
+    // 5. Business Backend tenant (P7.5 vertical_control.provision via BB /control/v1/provision).
     [TenantProvisioningStage.BUSINESS_BACKEND]: async (run, actorId) => {
       const wfId = str(run.context.businessWorkflowId);
       if (wfId) return followWorkflow(deps, wfId, 'business');
@@ -360,7 +360,7 @@ export function buildStageExecutors(deps: TenantProvisioningStageDeps): Record<T
         // works. Its own stage still proves it; if this early launch fails, that stage launches it.
         const [launched, experience] = await Promise.all([
           deps.lookups.businessProvisioningPayload(run).then((inputSnapshot) =>
-            deps.productControlProvision.launch({
+            deps.verticalControlProvision.launch({
               actorId,
               idempotencyKey: stageIdempotencyKey(run, 'business'),
               provisioningRequestId: run.provisioningRequestId,
@@ -386,14 +386,14 @@ export function buildStageExecutors(deps: TenantProvisioningStageDeps): Record<T
       const wfId = str(run.context.configurationWorkflowId);
       if (wfId) return followWorkflow(deps, wfId, 'configuration');
       try {
-        let assignment = await deps.configurationRepo.getActiveAssignment(run.productTenantId, run.productId);
+        let assignment = await deps.configurationRepo.getActiveAssignment(run.verticalTenantId, run.verticalId);
         if (!assignment) {
-          const bundle = await deps.lookups.configurationBundleFor(run.productId);
-          if (!bundle) return { kind: 'FAILED', errorCode: 'CONFIGURATION_BUNDLE_MISSING', errorMessage: 'No PUBLISHED configuration bundle for this product', retryable: false };
+          const bundle = await deps.lookups.configurationBundleFor(run.verticalId);
+          if (!bundle) return { kind: 'FAILED', errorCode: 'CONFIGURATION_BUNDLE_MISSING', errorMessage: 'No PUBLISHED configuration bundle for this vertical', retryable: false };
           const projection = await deps.lookups.forSubscription(run.subscriptionId);
           if (!projection) return { kind: 'FAILED', errorCode: 'EMPTY_ENTITLEMENTS', errorMessage: 'No P5 entitlement projection for this subscription', retryable: false };
           assignment = await deps.assignConfiguration.execute({
-            actorId, tenantId: run.productTenantId, productId: run.productId, provisioningRequestId: run.provisioningRequestId,
+            actorId, tenantId: run.verticalTenantId, verticalId: run.verticalId, provisioningRequestId: run.provisioningRequestId,
             bundleId: bundle.bundleId, bundleVersion: bundle.version, desiredConfig: { configs: bundle.payload.configs ?? {} },
             // Entitlements are loaded server-side by the workflow, never carried by the assignment.
             grantedEntitlements: { capabilities: {}, featureFlags: {}, quotas: {}, limits: {} },
@@ -411,7 +411,7 @@ export function buildStageExecutors(deps: TenantProvisioningStageDeps): Record<T
       }
     },
 
-    // 7. Product experience (P7.9 workflow): published applications bound to their real Keycloak client.
+    // 7. Vertical experience (P7.9 workflow): published applications bound to their real Keycloak client.
     [TenantProvisioningStage.EXPERIENCE]: async (run, actorId) => {
       const wfId = str(run.context.experienceWorkflowId);
       if (wfId) {
@@ -438,7 +438,7 @@ export function buildStageExecutors(deps: TenantProvisioningStageDeps): Record<T
         const evaluation = evaluationId
           ? { id: evaluationId }
           : await deps.createReadiness.execute({
-              actorId, tenantId: run.productTenantId, productId: run.productId, provisioningRequestId: run.provisioningRequestId,
+              actorId, tenantId: run.verticalTenantId, verticalId: run.verticalId, provisioningRequestId: run.provisioningRequestId,
               subscriptionId: run.subscriptionId, accountId: run.accountId, metadata: { tenantProvisioningRunId: run.id },
             });
         const res = await deps.requestReadiness.execute({
@@ -467,7 +467,7 @@ export function buildStageExecutors(deps: TenantProvisioningStageDeps): Record<T
         const record = recordId
           ? { id: recordId }
           : await deps.createActivation.execute({
-              actorId, tenantId: run.productTenantId, productId: run.productId, provisioningRequestId: run.provisioningRequestId,
+              actorId, tenantId: run.verticalTenantId, verticalId: run.verticalId, provisioningRequestId: run.provisioningRequestId,
               readinessEvaluationId: str(run.context.readinessEvaluationId), subscriptionId: run.subscriptionId, accountId: run.accountId,
               metadata: { tenantProvisioningRunId: run.id },
             });
@@ -481,7 +481,7 @@ export function buildStageExecutors(deps: TenantProvisioningStageDeps): Record<T
       }
     },
 
-    // 10. Tenant registry: lifecycle record (ACTIVE) — the Product Tenant now exists technically.
+    // 10. Tenant registry: lifecycle record (ACTIVE) — the Vertical Tenant now exists technically.
     [TenantProvisioningStage.REGISTRY]: async (run, actorId) => {
       const recordId = str(run.context.activationRecordId);
       if (!recordId) return { kind: 'FAILED', errorCode: 'ACTIVATION_RECORD_MISSING', errorMessage: 'No activation record to register', retryable: false };
@@ -491,7 +491,7 @@ export function buildStageExecutors(deps: TenantProvisioningStageDeps): Record<T
             actorId, activationRecordId: recordId, metadata: { tenantProvisioningRunId: run.id, provisioningRequestId: run.provisioningRequestId },
           }),
           // The Business Backend registered it with the tenant (stage 5).
-          str(run.context.tenantHostname) ? deps.domains.activateSubdomain(run.productTenantId, actorId) : null,
+          str(run.context.tenantHostname) ? deps.domains.activateSubdomain(run.verticalTenantId, actorId) : null,
         ]);
         const id = (lifecycle as { id?: string; record?: { id: string } }).id ?? (lifecycle as { record?: { id: string } }).record?.id ?? null;
         return { kind: 'DONE', refs: { lifecycleRecordId: id, tenantDomain: domain?.hostname ?? null }, context: { lifecycleRecordId: id } };

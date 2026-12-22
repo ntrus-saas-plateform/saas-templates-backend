@@ -3,7 +3,7 @@
  * INTERNAL_ONLY until G11 PASS — no invented prices, not public AVAILABLE.
  */
 
-export const RETAIL_PRODUCT_CODE = 'OKAPI_RETAIL';
+export const RETAIL_BRAND_CODE = 'OKAPI_RETAIL';
 export const RETAIL_VERTICAL_CODE = 'RETAIL';
 
 export const RETAIL_SEGMENTS = [
@@ -42,7 +42,7 @@ export const RETAIL_CAPABILITIES = [
   { code: 'max_users', name: 'Max users', category: 'QUOTA', status: 'AVAILABLE' as const },
   { code: 'max_pos_terminals', name: 'Max POS terminals', category: 'QUOTA', status: 'AVAILABLE' as const },
   { code: 'max_customers', name: 'Max customers', category: 'QUOTA', status: 'PLANNED' as const },
-  { code: 'max_products', name: 'Max products', category: 'QUOTA', status: 'PLANNED' as const },
+  { code: 'max_verticals', name: 'Max verticals', category: 'QUOTA', status: 'PLANNED' as const },
 ] as const;
 
 export const RETAIL_PACKAGES = [
@@ -66,7 +66,7 @@ export const RETAIL_PLANS = [
       max_users: 10,
       max_pos_terminals: 4,
       max_customers: 2000,
-      max_products: 5000,
+      max_verticals: 5000,
     },
   },
   {
@@ -82,7 +82,7 @@ export const RETAIL_PLANS = [
       max_users: 40,
       max_pos_terminals: 12,
       max_customers: 15000,
-      max_products: 25000,
+      max_verticals: 25000,
     },
   },
   {
@@ -107,7 +107,7 @@ export const RETAIL_PLANS = [
       max_users: 150,
       max_pos_terminals: 40,
       max_customers: 75000,
-      max_products: 100000,
+      max_verticals: 100000,
     },
   },
   {
@@ -134,7 +134,7 @@ export const RETAIL_PLANS = [
       max_users: 1000,
       max_pos_terminals: 200,
       max_customers: 500000,
-      max_products: 500000,
+      max_verticals: 500000,
     },
   },
 ] as const;
@@ -144,7 +144,7 @@ export const RETAIL_ROADMAP_NOTE =
 
 /**
  * Contrat honnête : aucune cap FEATURE PLANNED dans le stub retail.
- * Seuls des quotas roadmap (max_customers / max_products, catégorie QUOTA)
+ * Seuls des quotas roadmap (max_customers / max_verticals, catégorie QUOTA)
  * peuvent encore être PLANNED tant que INTERNAL_ONLY.
  */
 export function retailPlannedCapsAreQuotaOnly(): boolean {

@@ -70,7 +70,7 @@ export class EdgeOnboardingController {
   async listTemplates(@Query() query: OnboardingPaginationQueryDto) {
     return this.lists.templates({
       status: query.status,
-      productId: query.productId,
+      verticalId: query.verticalId,
       q: query.q,
       limit: query.limit,
       offset: query.offset,
@@ -95,7 +95,7 @@ export class EdgeOnboardingController {
       code: body.code,
       name: body.name,
       description: body.description,
-      productId: body.productId,
+      verticalId: body.verticalId,
       deploymentProfileCode: body.deploymentProfileCode,
       stepPlan: body.stepPlan,
       slaPolicy: body.slaPolicy,
@@ -124,7 +124,7 @@ export class EdgeOnboardingController {
   async listJourneys(@Query() query: OnboardingPaginationQueryDto) {
     return this.lists.journeys({
       tenantId: query.tenantId,
-      productId: query.productId,
+      verticalId: query.verticalId,
       status: query.status,
       activationRecordId: query.activationRecordId,
       templateId: query.templateId,

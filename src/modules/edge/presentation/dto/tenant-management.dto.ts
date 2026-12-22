@@ -48,12 +48,6 @@ export class TenantSearchQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productId?: string;
-
-  /** Workspace switch scope — produits de cette verticale uniquement. */
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsUUID()
   verticalId?: string;
 
   @ApiPropertyOptional()
@@ -125,7 +119,7 @@ export class TenantSearchQueryDto {
 export class RegisterTenantDto {
   @ApiProperty()
   @IsUUID()
-  productTenantId!: string;
+  verticalTenantId!: string;
 
   @ApiProperty()
   @IsString()
@@ -139,7 +133,7 @@ export class RegisterTenantDto {
 
   @ApiProperty()
   @IsUUID()
-  productId!: string;
+  verticalId!: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -149,7 +143,7 @@ export class RegisterTenantDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  productCode?: string;
+  verticalCode?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -610,7 +604,7 @@ export class GovernanceListQueryDto {
 
   @ApiPropertyOptional({
     description:
-      'Vertical/Product Workspace scope — tenants whose product belongs to this vertical',
+      'Vertical/Vertical Workspace scope — tenants whose vertical belongs to this vertical',
   })
   @IsOptional()
   @IsUUID()

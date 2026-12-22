@@ -187,13 +187,13 @@ export function assertControlledMerge(input: {
 
 export function assertQualificationDecision(input: {
   needConfirmed?: boolean;
-  productFit?: boolean;
+  verticalFit?: boolean;
   decisionCapacity?: boolean;
 }): void {
-  if (!input.needConfirmed || !input.productFit || !input.decisionCapacity) {
+  if (!input.needConfirmed || !input.verticalFit || !input.decisionCapacity) {
     throw new DomainError(
       ErrorCode.VALIDATION_ERROR,
-      'Sales qualification requires confirmed need, product fit, and decision capacity',
+      'Sales qualification requires confirmed need, vertical fit, and decision capacity',
     );
   }
 }
@@ -279,7 +279,7 @@ export function assertClosedWonGates(input: {
   toStageKind: PipelineStageKind | string;
   accountId?: string | null;
   estimatedValue?: number | string | null;
-  productId?: string | null;
+  verticalId?: string | null;
   quoteAcceptedWhenRequired?: boolean;
   contractExecutedWhenRequired?: boolean;
   requireQuote?: boolean;
@@ -298,10 +298,10 @@ export function assertClosedWonGates(input: {
       'Closed Won requires a positive estimated value',
     );
   }
-  if (!input.productId) {
+  if (!input.verticalId) {
     throw new DomainError(
       ErrorCode.VALIDATION_ERROR,
-      'Closed Won requires a product reference',
+      'Closed Won requires a vertical reference',
     );
   }
   if (input.requireQuote && !input.quoteAcceptedWhenRequired) {

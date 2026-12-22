@@ -15,7 +15,7 @@ describe.skipIf(!runTestcontainers)('P7.7 Keycloak topology registry (Testcontai
   let repo: PgKeycloakRepository;
   let providerId: string;
   let serverId: string;
-  let productId: string;
+  let verticalId: string;
   let seq = 0;
 
   const cpDb = { getPool: () => pool };
@@ -46,19 +46,19 @@ describe.skipIf(!runTestcontainers)('P7.7 Keycloak topology registry (Testcontai
     expect(provider!.supportedTopologyTypes).toContain('DEDICATED_REALM');
     expect(provider!.constraints).toMatchObject({ noBusinessUsers: true, noBusinessRoles: true });
 
-    // Real product row (FK on edge_p7_keycloak_topologies.product_id).
+    // Real vertical row (FK on edge_p7_keycloak_topologies.vertical_id).
     seq += 1;
     const vertical = randomUUID();
-    productId = randomUUID();
+    verticalId = randomUUID();
     await pool.query(
       `INSERT INTO edge_verticals (id, code, slug, display_name, status)
        VALUES ($1,$2,$2,$3,'DRAFT')`,
       [vertical, `p77-v-${seq}`, `P77 V ${seq}`],
     );
     await pool.query(
-      `INSERT INTO edge_products (id, code, slug, name, vertical_id, lifecycle_status, commercial_availability)
+      `INSERT INTO edge_verticals (id, code, slug, name, vertical_id, lifecycle_status, commercial_availability)
        VALUES ($1,$2,$2,$3,$4,'PUBLISHED','AVAILABLE')`,
-      [productId, `p77-p-${seq}`, `Product ${seq}`, vertical],
+      [verticalId, `p77-p-${seq}`, `Vertical ${seq}`, vertical],
     );
 
     const server = await repo.createServer(
@@ -98,7 +98,7 @@ describe.skipIf(!runTestcontainers)('P7.7 Keycloak topology registry (Testcontai
       {
         id: randomUUID(),
         tenantId,
-        productId,
+        verticalId,
         subscriptionId: null,
         authorizationId: randomUUID(),
         authorizationVersion: 1,
@@ -136,12 +136,12 @@ describe.skipIf(!runTestcontainers)('P7.7 Keycloak topology registry (Testcontai
     await expect(repo.updateTopology(topology.id, { status: 'PENDING' }, 999, ACTOR)).rejects.toThrow();
   });
 
-  it('enforces active-topology uniqueness (tenant+product+type collision rejected)', async () => {
+  it('enforces active-topology uniqueness (tenant+vertical+type collision rejected)', async () => {
     const tenantId = randomUUID();
     const base = {
       id: randomUUID(),
       tenantId,
-      productId,
+      verticalId,
       subscriptionId: null,
       authorizationId: null,
       authorizationVersion: null,
@@ -221,7 +221,7 @@ describe.skipIf(!runTestcontainers)('P7.7 Keycloak topology registry (Testcontai
       {
         id: topologyId,
         tenantId,
-        productId,
+        verticalId,
         subscriptionId: null,
         authorizationId: null,
         authorizationVersion: null,
@@ -297,7 +297,7 @@ describe.skipIf(!runTestcontainers)('P7.7 Keycloak topology registry (Testcontai
       {
         id: topologyId,
         tenantId,
-        productId,
+        verticalId,
         subscriptionId: null,
         authorizationId: null,
         authorizationVersion: null,

@@ -3,7 +3,7 @@
 import { INFRASTRUCTURE_HANDLER_KEYS as P76_HANDLER_KEYS } from '../infrastructure-provisioning/infrastructure.types.js';
 import { KEYCLOAK_HANDLER_KEYS } from '../keycloak-topology/keycloak.types.js';
 import { CONFIGURATION_HANDLER_KEYS } from '../configuration-entitlement/configuration.types.js';
-import { EXPERIENCE_HANDLER_KEYS } from '../product-experience/experience.types.js';
+import { EXPERIENCE_HANDLER_KEYS } from '../vertical-experience/experience.types.js';
 import { ACTIVATION_ALL_HANDLER_KEYS } from '../readiness-activation/activation.types.js';
 import { LIFECYCLE_HANDLER_KEYS } from '../tenant-lifecycle/lifecycle.types.js';
 import { ONBOARDING_HANDLER_KEYS } from '../onboarding/onboarding.types.js';
@@ -209,7 +209,7 @@ export interface WorkflowInstanceRecord {
   authorizationId: string | null;
   authorizationVersion: number | null;
   accountId: string | null;
-  productId: string | null;
+  verticalId: string | null;
   subscriptionId: string | null;
   correlationId: string;
   causationId: string | null;
@@ -368,8 +368,8 @@ export const FUTURE_PROVISIONING_HANDLER_KEYS = [
   'unavailable:p75',
   'unavailable:p76',
   'unavailable:p77',
-  'p7.5.product_control.provision',
-  'p7.5.product_control.activate',
+  'p7.5.vertical_control.provision',
+  'p7.5.vertical_control.activate',
   'p7.6.infra.provision',
   'p7.6.database.provision',
   'p7.6.dns.provision',
@@ -382,22 +382,22 @@ export type FutureProvisioningHandlerKey =
 
 /** Re-export foundation keys so workflow definition validation stays aware. */
 export {
-  PRODUCT_CONTROL_FOUNDATION_HANDLER_KEYS,
-} from '../product-control/product-control.types.js';
+  VERTICAL_CONTROL_FOUNDATION_HANDLER_KEYS,
+} from '../vertical-control/vertical-control.types.js';
 
 export { INFRASTRUCTURE_HANDLER_KEYS } from '../infrastructure-provisioning/infrastructure.types.js';
 
 export const KNOWN_HANDLER_KEYS = [
   'noop:approve',
   'noop:checkpoint',
-  'product_control.handshake',
-  'product_control.discover_contract',
-  'product_control.discover_capabilities',
-  'product_control.verify_connectivity',
-  'product_control.verify_health',
-  'product_control.verify_conformance',
-  'product_control.provision',
-  'product_control.activate',
+  'vertical_control.handshake',
+  'vertical_control.discover_contract',
+  'vertical_control.discover_capabilities',
+  'vertical_control.verify_connectivity',
+  'vertical_control.verify_health',
+  'vertical_control.verify_conformance',
+  'vertical_control.provision',
+  'vertical_control.activate',
   ...P76_HANDLER_KEYS,
   ...FUTURE_PROVISIONING_HANDLER_KEYS,
   // P7.7 — real Keycloak topology provisioning handlers (registry-backed live

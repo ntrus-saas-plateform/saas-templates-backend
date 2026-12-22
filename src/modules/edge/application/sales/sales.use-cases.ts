@@ -69,7 +69,6 @@ export class CreateSalesTerritoryUseCase {
     territoryType?: string;
     country?: string | null;
     region?: string | null;
-    productId?: string | null;
     verticalId?: string | null;
     marketId?: string | null;
   }) {
@@ -109,7 +108,7 @@ export class CreateCommercialAccountUseCase {
     parentAccountId?: string | null;
     ownerAdministratorId?: string | null;
     teamId?: string | null;
-    primaryProductId?: string | null;
+    primaryVerticalId?: string | null;
     verticalId?: string | null;
     billingInfo?: Record<string, unknown>;
     metadata?: Record<string, unknown>;
@@ -160,7 +159,7 @@ export class CreateCommercialAccountUseCase {
       parentAccountId: input.parentAccountId,
       ownerAdministratorId: input.ownerAdministratorId,
       teamId: input.teamId,
-      primaryProductId: input.primaryProductId,
+      primaryVerticalId: input.primaryVerticalId,
       verticalId: input.verticalId,
       nameNormalized,
       billingInfo: input.billingInfo,
@@ -244,7 +243,7 @@ export class UpdateCommercialAccountUseCase {
     parentAccountId?: string | null;
     ownerAdministratorId?: string | null;
     teamId?: string | null;
-    primaryProductId?: string | null;
+    primaryVerticalId?: string | null;
     verticalId?: string | null;
     /** Confirmed workspace vertical — rejects cross-scope mutations. */
     scopeVerticalId?: string | null;
@@ -470,8 +469,7 @@ export class ReceiveSalesLeadUseCase {
         : new Date(Date.now() + 24 * 3600_000);
     const { lead, created } = await this.sales.receiveSalesLead({
       marketingLeadId: input.marketingLeadId,
-      productId: mkt.primaryProductId,
-      verticalId: mkt.verticalId,
+      verticalId: mkt.primaryVerticalId,
       provenance: {
         marketingLeadId: mkt.id,
         marketingStatus: mkt.status,
@@ -686,7 +684,7 @@ export class QualifySalesLeadUseCase {
     actorId: string;
     salesLeadId: string;
     needConfirmed: boolean;
-    productFit: boolean;
+    verticalFit: boolean;
     decisionCapacity: boolean;
     budgetIndicative?: string | null;
     decisionTimeline?: string | null;
@@ -706,7 +704,7 @@ export class QualifySalesLeadUseCase {
     });
     const qualification = {
       needConfirmed: input.needConfirmed,
-      productFit: input.productFit,
+      verticalFit: input.verticalFit,
       decisionCapacity: input.decisionCapacity,
       budgetIndicative: input.budgetIndicative ?? null,
       decisionTimeline: input.decisionTimeline ?? null,

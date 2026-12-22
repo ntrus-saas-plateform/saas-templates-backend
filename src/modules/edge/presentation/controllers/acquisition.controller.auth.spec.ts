@@ -9,10 +9,10 @@ import { AcquisitionController } from './acquisition.controller.js';
 describe('AcquisitionController auth matrix', () => {
   const cases: Array<{ method: keyof AcquisitionController; permission: string }> = [
     { method: 'acquisitionOverview', permission: 'platform:acquisition:read' },
-    { method: 'getProducts', permission: 'platform:acquisition:read' },
-    { method: 'postProduct', permission: 'platform:acquisition:manage' },
-    { method: 'postProductContent', permission: 'platform:acquisition:manage' },
-    { method: 'postPublishProductContent', permission: 'platform:acquisition:manage' },
+    { method: 'getVerticals', permission: 'platform:acquisition:read' },
+    { method: 'postVertical', permission: 'platform:acquisition:manage' },
+    { method: 'postVerticalContent', permission: 'platform:acquisition:manage' },
+    { method: 'postPublishVerticalContent', permission: 'platform:acquisition:manage' },
     { method: 'getPlans', permission: 'platform:acquisition:read' },
     { method: 'postPlan', permission: 'platform:acquisition:manage' },
     { method: 'getSegments', permission: 'platform:acquisition:read' },

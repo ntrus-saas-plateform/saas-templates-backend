@@ -28,20 +28,20 @@ export class EdgeProvisioningOverviewController {
   @Get('overview')
   @RequireEdgePermissions('platform:provisioning_requests:read')
   get(
-    @Query('productId') productId?: string,
+    @Query('verticalId') verticalId?: string,
     @Query('environmentSlot') environmentSlot?: string,
     @Query('from') from?: string,
     @Query('to') to?: string,
   ) {
-    if (productId && !UUID_RE.test(productId)) {
-      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'productId must be a UUID');
+    if (verticalId && !UUID_RE.test(verticalId)) {
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'verticalId must be a UUID');
     }
     const slot = environmentSlot?.trim().toUpperCase();
     if (slot && !SLOTS.has(slot)) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'environmentSlot must be PROD, STAGING, DR or TEMP_TEST');
     }
     return this.overview.execute({
-      productId: productId || undefined,
+      verticalId: verticalId || undefined,
       environmentSlot: slot || undefined,
       from: parseDate(from, 'from'),
       to: parseDate(to, 'to'),

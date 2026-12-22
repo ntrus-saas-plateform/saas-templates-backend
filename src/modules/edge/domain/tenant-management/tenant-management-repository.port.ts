@@ -34,7 +34,7 @@ export interface TenantManagementRepositoryPort {
     client?: unknown,
   ): Promise<TenantRegistryRecord>;
 
-  upsertByProductTenantId(
+  upsertByVerticalTenantId(
     input: Omit<TenantRegistryRecord, 'id' | 'createdAt' | 'updatedAt' | 'version'> & {
       id?: string;
       version?: number;
@@ -43,7 +43,7 @@ export interface TenantManagementRepositoryPort {
   ): Promise<TenantRegistryRecord>;
 
   getById(id: string): Promise<TenantRegistryRecord | null>;
-  getByProductTenantId(productTenantId: string): Promise<TenantRegistryRecord | null>;
+  getByVerticalTenantId(verticalTenantId: string): Promise<TenantRegistryRecord | null>;
   getByCode(tenantCode: string): Promise<TenantRegistryRecord | null>;
 
   search(
@@ -270,9 +270,9 @@ export interface TenantManagementRepositoryPort {
   exportTenantsCsv(filter: TenantSearchFilter, maxRows?: number): Promise<string>;
 
   getCommercialProjection(subscriptionId: string | null): Promise<CommercialProjection>;
-  getTechnicalResources(productTenantId: string): Promise<TechnicalResourceRef[]>;
-  getApplicationRefs(productTenantId: string): Promise<ApplicationRef[]>;
-  getConfigurationRefs(productTenantId: string): Promise<ConfigurationRef[]>;
+  getTechnicalResources(verticalTenantId: string): Promise<TechnicalResourceRef[]>;
+  getApplicationRefs(verticalTenantId: string): Promise<ApplicationRef[]>;
+  getConfigurationRefs(verticalTenantId: string): Promise<ConfigurationRef[]>;
 
   updateLegalHold(
     id: string,
@@ -282,14 +282,14 @@ export interface TenantManagementRepositoryPort {
     client?: unknown,
   ): Promise<TenantRegistryRecord>;
 
-  verifySubscriptionProduct(
+  verifySubscriptionVertical(
     subscriptionId: string,
-    productId: string,
+    verticalId: string,
     client?: unknown,
   ): Promise<
     | 'UNAVAILABLE_TABLE'
     | 'NOT_FOUND'
-    | 'PRODUCT_MISMATCH'
+    | 'VERTICAL_MISMATCH'
     | 'INACTIVE'
     | 'VERIFIED'
   >;
@@ -300,7 +300,7 @@ export interface TenantManagementRepositoryPort {
       administratorId: string;
       region?: string | null;
       accountId?: string | null;
-      productId?: string | null;
+      verticalId?: string | null;
       ownerSubjectId?: string | null;
     },
     client?: unknown,
@@ -349,7 +349,7 @@ export interface TenantManagementRepositoryPort {
   ): Promise<ActivityEventRecord>;
   listActivity(filter: {
     tenantRegistryId?: string;
-    productTenantId?: string;
+    verticalTenantId?: string;
     limit?: number;
     offset?: number;
   }): Promise<{ items: ActivityEventRecord[]; total: number }>;
@@ -357,10 +357,10 @@ export interface TenantManagementRepositoryPort {
   portfolioMetrics(verticalId?: string): Promise<TenantPortfolioMetrics>;
 
   /** Projection helpers for reconciliation / sync */
-  listDistinctProductTenantIdsFromP7(): Promise<
+  listDistinctVerticalTenantIdsFromP7(): Promise<
     Array<{
-      productTenantId: string;
-      productId: string | null;
+      verticalTenantId: string;
+      verticalId: string | null;
       subscriptionId: string | null;
       accountId: string | null;
       lifecycleStatus: string | null;
@@ -373,11 +373,11 @@ export interface TenantManagementRepositoryPort {
       hostname?: string | null;
     }>
   >;
-  listRegistryProductTenantIds(): Promise<string[]>;
+  listRegistryVerticalTenantIds(): Promise<string[]>;
   detectDuplicateRegistryRows(): Promise<
-    Array<{ tenantCode: string; count: number; productTenantIds: string[] }>
+    Array<{ tenantCode: string; count: number; verticalTenantIds: string[] }>
   >;
-  detectDuplicateAccountProductRefs(): Promise<
-    Array<{ accountId: string; productId: string; productTenantIds: string[] }>
+  detectDuplicateAccountVerticalRefs(): Promise<
+    Array<{ accountId: string; verticalId: string; verticalTenantIds: string[] }>
   >;
 }

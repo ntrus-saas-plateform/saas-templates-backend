@@ -156,9 +156,9 @@ export type CommunicationStatus =
 
 export type IdempotencyKeyStatus = 'STARTED' | 'COMPLETED' | 'FAILED';
 
-export type ProductPresentation = {
+export type VerticalPresentation = {
   id: string;
-  productId: string;
+  verticalId: string;
   code: string;
   slug: string;
   title: string;
@@ -174,7 +174,7 @@ export type ProductPresentation = {
   version: number;
 };
 
-export type ProductContentVersion = {
+export type VerticalContentVersion = {
   id: string;
   presentationId: string;
   versionNumber: number;
@@ -193,7 +193,7 @@ export type SegmentPresentation = {
   code: string;
   name: string;
   description: string | null;
-  productPresentationId: string | null;
+  verticalPresentationId: string | null;
   status: SegmentPresentationStatus | string;
   targetingRules: Record<string, unknown>;
   metadata: Record<string, unknown>;
@@ -207,7 +207,7 @@ export type SegmentPresentation = {
 export type PlanPresentation = {
   id: string;
   commercialPlanId: string;
-  productPresentationId: string | null;
+  verticalPresentationId: string | null;
   code: string;
   title: string;
   summary: string | null;
@@ -232,7 +232,7 @@ export type Prospect = {
   companyName: string | null;
   status: ProspectStatus | string;
   commercialAccountId: string | null;
-  productId: string | null;
+  verticalId: string | null;
   commercialPlanId: string | null;
   planPresentationId: string | null;
   locale: string | null;
@@ -280,7 +280,7 @@ export type FormSchema = {
   name: string;
   description: string | null;
   status: FormSchemaStatus | string;
-  productId: string | null;
+  verticalId: string | null;
   commercialPlanId: string | null;
   currentPublishedVersionId: string | null;
   metadata: Record<string, unknown>;
@@ -379,7 +379,7 @@ export type Application = {
   formSchemaId: string;
   formVersionId: string;
   formPublicationId: string | null;
-  productId: string | null;
+  verticalId: string | null;
   commercialPlanId: string | null;
   planPresentationId: string | null;
   status: ApplicationStatus | string;
@@ -658,10 +658,9 @@ export type AcquisitionListFilter = {
   status?: string;
   prospectId?: string;
   applicationId?: string;
-  productId?: string;
-  productPresentationId?: string;
-  /** Workspace switch scope — products of this vertical. */
   verticalId?: string;
+  verticalPresentationId?: string;
+  /** Workspace switch scope — verticals of this vertical. */
   q?: string;
   limit?: number;
   offset?: number;

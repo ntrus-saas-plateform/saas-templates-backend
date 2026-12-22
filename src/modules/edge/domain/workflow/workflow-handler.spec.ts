@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ProductControlFoundationHandler,
-} from '../product-control/product-control-handlers.js';
-import { ProductControlErrorCode } from '../product-control/product-control.types.js';
+  VerticalControlFoundationHandler,
+} from '../vertical-control/vertical-control-handlers.js';
+import { VerticalControlErrorCode } from '../vertical-control/vertical-control.types.js';
 import {
   InMemoryWorkflowHandlerRegistry,
   UnavailableProvisioningHandler,
@@ -13,7 +13,7 @@ import { FUTURE_PROVISIONING_HANDLER_KEYS } from './workflow.types.js';
 
 describe('UnavailableProvisioningHandler', () => {
   it('always fails with OPERATION_NOT_IMPLEMENTED and never succeeds', async () => {
-    const handler = new UnavailableProvisioningHandler('p7.5.product_control.provision');
+    const handler = new UnavailableProvisioningHandler('p7.5.vertical_control.provision');
     const result = await handler.execute({
       workflowId: 'wf-1',
       stepId: 'step-1',
@@ -42,13 +42,13 @@ describe('UnavailableProvisioningHandler', () => {
     }
   });
 
-  it('default registry includes noop + product_control + p7.6 + unimplemented', () => {
+  it('default registry includes noop + vertical_control + p7.6 + unimplemented', () => {
     const registry = createDefaultWorkflowHandlerRegistry();
     expect(registry.has('noop:approve')).toBe(true);
     expect(registry.has('noop:checkpoint')).toBe(true);
-    expect(registry.has('product_control.handshake')).toBe(true);
-    expect(registry.get('product_control.handshake')).toBeInstanceOf(
-      ProductControlFoundationHandler,
+    expect(registry.has('vertical_control.handshake')).toBe(true);
+    expect(registry.get('vertical_control.handshake')).toBeInstanceOf(
+      VerticalControlFoundationHandler,
     );
     expect(registry.has('infrastructure.validate_plan')).toBe(true);
     expect(registry.has('database.provision')).toBe(true);
@@ -58,22 +58,22 @@ describe('UnavailableProvisioningHandler', () => {
 
   it('foundation handshake succeeds with validated discovery snapshot', async () => {
     const registry = createDefaultWorkflowHandlerRegistry();
-    const handler = registry.get('product_control.handshake')!;
+    const handler = registry.get('vertical_control.handshake')!;
     const result = await handler.execute({
       workflowId: 'wf-1',
       stepId: 'step-1',
       stepKey: 'handshake',
-      handlerKey: 'product_control.handshake',
+      handlerKey: 'vertical_control.handshake',
       fencingToken: 1,
       attemptNumber: 1,
       inputSnapshot: {
         endpointStatus: 'ACTIVE',
         requiredContractVersion: '1.0.0',
         discovery: {
-          productId: 'prod-1',
-          productCode: 'PHARMA',
-          productControlId: 'pc-1',
-          productControlVersion: '1.0.0',
+          verticalId: 'prod-1',
+          verticalCode: 'PHARMA',
+          verticalControlId: 'pc-1',
+          verticalControlVersion: '1.0.0',
           supportedProtocolVersions: ['1'],
           supportedContractVersions: ['1.0.0'],
           supportedCapabilities: ['control.handshake'],
@@ -97,7 +97,7 @@ describe('UnavailableProvisioningHandler', () => {
   });
 
   it('quarantined endpoint cannot dispatch foundation handlers', async () => {
-    const handler = new ProductControlFoundationHandler('product_control.verify_health');
+    const handler = new VerticalControlFoundationHandler('vertical_control.verify_health');
     const result = await handler.execute({
       workflowId: 'wf-1',
       stepId: 'step-1',
@@ -112,7 +112,7 @@ describe('UnavailableProvisioningHandler', () => {
     });
     expect(result.status).toBe('FAILED');
     if (result.status === 'FAILED') {
-      expect(result.errorClass).toBe(ProductControlErrorCode.AUTHORIZATION_FAILED);
+      expect(result.errorClass).toBe(VerticalControlErrorCode.AUTHORIZATION_FAILED);
       expect(result.retryable).toBe(false);
     }
   });

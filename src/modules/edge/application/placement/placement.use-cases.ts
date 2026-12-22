@@ -84,7 +84,7 @@ export class CreatePlacementRequestUseCase {
     actorId: string;
     idempotencyKey: string;
     provisioningRequestId: string;
-    productRegistryId: string;
+    verticalRegistryId: string;
     technicalVersionId: string;
     contractId: string;
     deploymentProfileId: string;
@@ -101,10 +101,10 @@ export class CreatePlacementRequestUseCase {
     metadata?: Record<string, unknown>;
   }) {
     const idempotencyKey = requireIdempotencyKey(input.idempotencyKey);
-    const [existing, auth, product, version, contract, profile, platform] = await Promise.all([
+    const [existing, auth, vertical, version, contract, profile, platform] = await Promise.all([
       this.repo.getRequestByIdempotencyKey(idempotencyKey),
       this.authView.getPlacementReadyRequest(input.provisioningRequestId),
-      this.registry.getProductRegistry(input.productRegistryId),
+      this.registry.getVerticalRegistry(input.verticalRegistryId),
       this.registry.getTechnicalVersion(input.technicalVersionId),
       this.registry.getContract(input.contractId),
       this.registry.getProfile(input.deploymentProfileId),
@@ -120,11 +120,11 @@ export class CreatePlacementRequestUseCase {
       );
     }
 
-    if (!product) {
-      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'productRegistryId not found');
+    if (!vertical) {
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'verticalRegistryId not found');
     }
-    if (!version || version.productRegistryId !== product.id) {
-      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'technicalVersionId invalid for product');
+    if (!version || version.verticalRegistryId !== vertical.id) {
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'technicalVersionId invalid for vertical');
     }
     if (!contract) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'contractId not found');
@@ -157,9 +157,9 @@ export class CreatePlacementRequestUseCase {
           authorizationVersion: auth.authorizationVersion,
           accountId: auth.accountId,
           subscriptionId: auth.subscriptionId,
-          productId: auth.productId,
-          productTenantId: auth.productTenantId,
-          productRegistryId: product.id,
+          verticalId: auth.verticalId,
+          verticalTenantId: auth.verticalTenantId,
+          verticalRegistryId: vertical.id,
           technicalVersionId: version.id,
           platformId: input.platformId ?? null,
           contractId: contract.id,
@@ -254,10 +254,10 @@ export class EvaluatePlacementUseCase {
     const idempotencyKey = input.idempotencyKey?.trim()
       ? input.idempotencyKey.trim()
       : `eval:${request.id}:${request.version}`;
-    const [existingDecision, product, version, profile, contract, platforms, capacity, policy] =
+    const [existingDecision, vertical, version, profile, contract, platforms, capacity, policy] =
       await Promise.all([
         this.repo.getDecisionByIdempotencyKey(idempotencyKey),
-        this.registry.getProductRegistry(request.productRegistryId),
+        this.registry.getVerticalRegistry(request.verticalRegistryId),
         this.registry.getTechnicalVersion(request.technicalVersionId),
         this.registry.getProfile(request.deploymentProfileId),
         this.registry.getContract(request.contractId),
@@ -273,7 +273,7 @@ export class EvaluatePlacementUseCase {
         candidates: await this.repo.listCandidates(existingDecision.id),
       };
     }
-    if (!product || !version || !profile || !contract) {
+    if (!vertical || !version || !profile || !contract) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Registry references missing for placement');
     }
 
@@ -290,7 +290,7 @@ export class EvaluatePlacementUseCase {
     const now = new Date();
     const engineResult = evaluatePlacement({
       request,
-      product,
+      vertical,
       version,
       platforms: platforms.filter((p): p is NonNullable<typeof p> => !!p),
       environments,
@@ -301,7 +301,7 @@ export class EvaluatePlacementUseCase {
       now,
       compatibility: ({ platform, environment, profile: prof, contract: ctr }) =>
         evaluateRegistryCompatibility({
-          product,
+          vertical,
           technicalVersion: version,
           platform,
           environment,

@@ -213,7 +213,7 @@ function validateFieldType(field: FormFieldDefinition, value: unknown): FormVali
 
 /**
  * Structural publishability checks for a form schema definition + optional condition rules.
- * Used by PublishFormVersion and product acquisition contract templates.
+ * Used by PublishFormVersion and vertical acquisition contract templates.
  */
 export function assertFormSchemaDefinitionPublishable(
   schemaDefinition: FormSchemaDefinition,

@@ -10,7 +10,7 @@ export interface EntitlementProjectionPort {
 }
 
 /**
- * The product side of P7.8: a configuration is DEPLOYED only when the Business
+ * The vertical side of P7.8: a configuration is DEPLOYED only when the Business
  * Backend stored it and returned it on read-back. Implementations throw when the
  * backend refuses or cannot be reached.
  */

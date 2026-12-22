@@ -58,7 +58,6 @@ export class CreateOpportunityUseCase {
     pipelineId?: string | null;
     ownerAdministratorId?: string | null;
     teamId?: string | null;
-    productId?: string | null;
     verticalId?: string | null;
     needSummary?: string | null;
     scopeSummary?: string | null;
@@ -93,7 +92,6 @@ export class CreateOpportunityUseCase {
       stageId: firstOpen.id,
       ownerAdministratorId: input.ownerAdministratorId,
       teamId: input.teamId,
-      productId: input.productId,
       verticalId: input.verticalId,
       needSummary: input.needSummary,
       scopeSummary: input.scopeSummary,
@@ -275,7 +273,6 @@ export class UpdateOpportunityUseCase {
     name?: string;
     ownerAdministratorId?: string | null;
     teamId?: string | null;
-    productId?: string | null;
     verticalId?: string | null;
     needSummary?: string | null;
     scopeSummary?: string | null;
@@ -353,7 +350,7 @@ export class TransitionOpportunityStageUseCase {
         toStageKind: toStage.stageKind,
         accountId: opportunity.accountId,
         estimatedValue: opportunity.estimatedValue,
-        productId: opportunity.productId,
+        verticalId: opportunity.verticalId,
         requireQuote,
         requireContract,
         quoteAcceptedWhenRequired: quoteAccepted,

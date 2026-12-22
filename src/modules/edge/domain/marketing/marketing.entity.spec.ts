@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DomainError } from '../../../../core/domain/errors/domain-error.js';
 import {
-  assertCampaignCanPromoteProduct,
+  assertCampaignCanPromoteVertical,
   assertCampaignPublishable,
   assertCampaignStatusTransition,
   assertConsentAllowsChannel,
@@ -57,10 +57,10 @@ describe('marketing campaign lifecycle', () => {
 });
 
 describe('marketing commercial gates', () => {
-  it('blocks unavailable product promotion', () => {
+  it('blocks unavailable vertical promotion', () => {
     expect(() =>
-      assertCampaignCanPromoteProduct({
-        productLifecycleStatus: 'PUBLISHED',
+      assertCampaignCanPromoteVertical({
+        verticalLifecycleStatus: 'PUBLISHED',
         commercialAvailability: 'UNAVAILABLE',
       }),
     ).toThrow(DomainError);

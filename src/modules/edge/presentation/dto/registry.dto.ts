@@ -92,7 +92,7 @@ export class RegistryContractsQueryDto extends RegistryPaginationQueryDto {
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
   @IsUUID('4')
-  productId?: string;
+  verticalId?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
@@ -116,10 +116,10 @@ export class RegistryHistoryQueryDto extends RegistryPaginationQueryDto {
 // Register / create
 // ---------------------------------------------------------------------------
 
-export class RegisterProductDto {
+export class RegisterVerticalDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID('4')
-  productId!: string;
+  verticalId!: string;
 
   @ApiProperty()
   @IsString()
@@ -200,7 +200,7 @@ export class RegisterPlatformDto {
   @IsOptional()
   @IsArray()
   @IsUUID('4', { each: true })
-  allowedProductIds?: string[];
+  allowedVerticalIds?: string[];
 
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
@@ -289,7 +289,7 @@ export class RegisterEnvironmentDto {
 export class CreateControlContractDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID('4')
-  productId!: string;
+  verticalId!: string;
 
   @ApiProperty({ format: 'uuid' })
   @IsUUID('4')
@@ -342,7 +342,7 @@ export class CreateControlContractDto {
 export class EvaluateCompatibilityDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID('4')
-  productRegistryId!: string;
+  verticalRegistryId!: string;
 
   @ApiProperty({ format: 'uuid' })
   @IsUUID('4')
@@ -374,7 +374,7 @@ export class EvaluateCompatibilityDto {
 // Dedicated PATCH DTOs (no nested Record patch; no status / immutable fields)
 // ---------------------------------------------------------------------------
 
-export class PatchProductRegistryDto {
+export class PatchVerticalRegistryDto {
   @ApiProperty({ description: 'Optimistic concurrency version' })
   @Type(() => Number)
   @IsInt()
@@ -462,7 +462,7 @@ export class PatchPlatformDto {
   @IsOptional()
   @IsArray()
   @IsUUID('4', { each: true })
-  allowedProductIds?: string[];
+  allowedVerticalIds?: string[];
 
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
@@ -664,7 +664,7 @@ export class PatchDeploymentProfileDto {
   @IsOptional()
   @IsArray()
   @IsUUID('4', { each: true })
-  compatibleProductIds?: string[];
+  compatibleVerticalIds?: string[];
 
   @ApiPropertyOptional({ type: 'array' })
   @IsOptional()
@@ -780,7 +780,7 @@ class TransitionReasonMixin {
   reason?: string;
 }
 
-export class TransitionProductRegistryStatusDto extends TransitionReasonMixin {
+export class TransitionVerticalRegistryStatusDto extends TransitionReasonMixin {
   @ApiProperty({ enum: RegistryLifecycleStatus })
   @IsEnum(RegistryLifecycleStatus)
   toStatus!: RegistryLifecycleStatus;

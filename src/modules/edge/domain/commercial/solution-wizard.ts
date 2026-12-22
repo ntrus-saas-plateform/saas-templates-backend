@@ -1,16 +1,16 @@
 /**
  * RGOM-E3 — Solution configurator wizard beachhead.
- * product → activity → profile → operating model → scale → needs → recommendation.
+ * vertical → activity → profile → operating model → scale → needs → recommendation.
  * ALWAYS grantsEntitlements: false.
  */
 
 import { RESTAURANT_PLANS } from './okapi-restaurant-catalog.seed.js';
 import { evaluateOfferEligibility, type OfferEligibilityLabel } from './offer-eligibility.js';
 
-export type WizardProductCode = 'SYNTIX_PHARMA' | 'OKAPI_RESTAURANT';
+export type WizardVerticalCode = 'SYNTIX_PHARMA' | 'OKAPI_RESTAURANT';
 
 export type SolutionWizardInput = {
-  readonly productCode: WizardProductCode;
+  readonly verticalCode: WizardVerticalCode;
   readonly activityCodes?: readonly string[];
   readonly profileCode?: string | null;
   readonly operatingModelCodes?: readonly string[];
@@ -29,7 +29,7 @@ export type WizardExplanation = {
 };
 
 export type SolutionWizardResult = {
-  readonly productCode: WizardProductCode;
+  readonly verticalCode: WizardVerticalCode;
   readonly mode: 'MANUAL' | 'RULE_BASED' | 'GUIDED';
   readonly resolvedProfileCode: string | null;
   readonly recommendedPlanCode: string | null;
@@ -120,7 +120,7 @@ function recommendRestaurant(input: SolutionWizardInput): SolutionWizardResult {
 
   const eligibility = evaluateOfferEligibility({
     planStatus: 'PUBLISHED',
-    productPublished: true,
+    verticalPublished: true,
     commerciallyIncludable: true,
     fitsScale: true,
     needsSalesAssist: needsSales,
@@ -129,7 +129,7 @@ function recommendRestaurant(input: SolutionWizardInput): SolutionWizardResult {
   });
 
   return {
-    productCode: 'OKAPI_RESTAURANT',
+    verticalCode: 'OKAPI_RESTAURANT',
     mode,
     resolvedProfileCode: profile,
     recommendedPlanCode: plan.code,
@@ -138,7 +138,7 @@ function recommendRestaurant(input: SolutionWizardInput): SolutionWizardResult {
     eligibilityLabel: eligibility.label,
     explanations,
     snapshot: {
-      productCode: 'OKAPI_RESTAURANT',
+      verticalCode: 'OKAPI_RESTAURANT',
       profile,
       activities: input.activityCodes ?? [],
       operatingModels: input.operatingModelCodes ?? [],
@@ -185,7 +185,7 @@ function recommendPharma(input: SolutionWizardInput): SolutionWizardResult {
 
   const eligibility = evaluateOfferEligibility({
     planStatus: 'PUBLISHED',
-    productPublished: true,
+    verticalPublished: true,
     commerciallyIncludable: true,
     fitsScale: true,
     needsSalesAssist: planCode === 'SYNTIX_ENTERPRISE',
@@ -194,7 +194,7 @@ function recommendPharma(input: SolutionWizardInput): SolutionWizardResult {
   });
 
   return {
-    productCode: 'SYNTIX_PHARMA',
+    verticalCode: 'SYNTIX_PHARMA',
     mode,
     resolvedProfileCode:
       input.correctedProfileCode ?? input.profileCode ?? 'INDEPENDENT_RETAIL_PHARMACY',
@@ -204,7 +204,7 @@ function recommendPharma(input: SolutionWizardInput): SolutionWizardResult {
     eligibilityLabel: eligibility.label,
     explanations,
     snapshot: {
-      productCode: 'SYNTIX_PHARMA',
+      verticalCode: 'SYNTIX_PHARMA',
       sites,
       users,
       needs: input.needs ?? [],
@@ -216,6 +216,6 @@ function recommendPharma(input: SolutionWizardInput): SolutionWizardResult {
 }
 
 export function runSolutionWizard(input: SolutionWizardInput): SolutionWizardResult {
-  if (input.productCode === 'OKAPI_RESTAURANT') return recommendRestaurant(input);
+  if (input.verticalCode === 'OKAPI_RESTAURANT') return recommendRestaurant(input);
   return recommendPharma(input);
 }

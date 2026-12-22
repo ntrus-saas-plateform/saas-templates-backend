@@ -17,7 +17,7 @@ export const OVERVIEW_SOURCES = [
   'workflow_human_tasks',
   'workflow_dead_letters',
   'activation_records',
-  'product_control_endpoints',
+  'vertical_control_endpoints',
   'placement_requests',
   'capacity_inventory',
   'reconciliation_findings',
@@ -68,7 +68,7 @@ const SPECS: readonly IndicatorSpec[] = [
   { key: 'openHumanTasks', source: 'workflow_human_tasks', states: ['OPEN', 'ASSIGNED', 'IN_PROGRESS'], alertTone: 'warning', href: '/edge/provisioning/workflows' },
   { key: 'openDeadLetters', source: 'workflow_dead_letters', states: ['OPEN'], alertTone: 'critical', href: '/edge/provisioning/workflows' },
   { key: 'authorizationsAtRisk', source: 'provisioning_authorizations', states: ['REVOKED', 'EXPIRED'], alertTone: 'critical', href: '/edge/provisioning-requests' },
-  { key: 'backendsUnavailable', source: 'product_control_endpoints', states: ['DEGRADED', 'UNAVAILABLE', 'QUARANTINED'], alertTone: 'critical', href: '/edge/provisioning/product-controls' },
+  { key: 'backendsUnavailable', source: 'vertical_control_endpoints', states: ['DEGRADED', 'UNAVAILABLE', 'QUARANTINED'], alertTone: 'critical', href: '/edge/provisioning/vertical-controls' },
   { key: 'capacityShortfalls', source: 'placement_requests', states: ['NO_CAPACITY', 'NO_COMPATIBLE_TARGET', 'REQUIRES_REVIEW'], alertTone: 'warning', href: '/edge/provisioning/capacity' },
   { key: 'staleCapacity', source: 'capacity_inventory', states: ['STALE'], alertTone: 'warning', href: '/edge/provisioning/capacity' },
   { key: 'openDivergences', source: 'reconciliation_findings', states: ['OPEN', 'REMEDIATING', 'QUARANTINED'], alertTone: 'warning', href: '/edge/provisioning/reconciliation' },
@@ -129,7 +129,7 @@ export interface OverviewActivityItem {
     | 'backend';
   readonly id: string;
   readonly status: string;
-  readonly productId: string | null;
+  readonly verticalId: string | null;
   readonly tenantId: string | null;
   readonly label: string;
   readonly at: string;
@@ -137,7 +137,7 @@ export interface OverviewActivityItem {
 }
 
 export interface ProvisioningOverviewFilters {
-  readonly productId?: string;
+  readonly verticalId?: string;
   readonly environmentSlot?: string;
   readonly from?: Date;
   readonly to?: Date;
@@ -146,7 +146,7 @@ export interface ProvisioningOverviewFilters {
 export interface ProvisioningOverview {
   readonly generatedAt: string;
   readonly filters: {
-    productId: string | null;
+    verticalId: string | null;
     environmentSlot: string | null;
     from: string | null;
     to: string | null;

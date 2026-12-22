@@ -22,8 +22,8 @@ import type {
   JourneyEvent,
   JourneyInstance,
   PlanPresentation,
-  ProductContentVersion,
-  ProductPresentation,
+  VerticalContentVersion,
+  VerticalPresentation,
   Prospect,
   QualificationRecord,
   QuoteReference,
@@ -37,9 +37,9 @@ export const ACQUISITION_REPOSITORY_PORT = Symbol('ACQUISITION_REPOSITORY_PORT')
 
 export interface AcquisitionRepositoryPort {
   // --- Presentations ---
-  createProductPresentation(
+  createVerticalPresentation(
     input: Omit<
-      ProductPresentation,
+      VerticalPresentation,
       'id' | 'createdAt' | 'updatedAt' | 'version' | 'currentPublishedVersionId' | 'updatedBy'
     > & {
       id?: string;
@@ -48,19 +48,19 @@ export interface AcquisitionRepositoryPort {
       version?: number;
     },
     client?: unknown,
-  ): Promise<ProductPresentation>;
+  ): Promise<VerticalPresentation>;
 
-  getProductPresentation(id: string): Promise<ProductPresentation | null>;
+  getVerticalPresentation(id: string): Promise<VerticalPresentation | null>;
 
-  getProductPresentationBySlug(slug: string): Promise<ProductPresentation | null>;
+  getVerticalPresentationBySlug(slug: string): Promise<VerticalPresentation | null>;
 
-  listProductPresentations(
+  listVerticalPresentations(
     filter?: AcquisitionListFilter,
-  ): Promise<{ items: ProductPresentation[]; total: number }>;
+  ): Promise<{ items: VerticalPresentation[]; total: number }>;
 
-  createProductContentVersion(
+  createVerticalContentVersion(
     input: Omit<
-      ProductContentVersion,
+      VerticalContentVersion,
       'id' | 'createdAt' | 'publishedAt' | 'publishedBy' | 'status'
     > & {
       id?: string;
@@ -69,13 +69,13 @@ export interface AcquisitionRepositoryPort {
       publishedBy?: string | null;
     },
     client?: unknown,
-  ): Promise<ProductContentVersion>;
+  ): Promise<VerticalContentVersion>;
 
-  publishProductContentVersion(
+  publishVerticalContentVersion(
     id: string,
     publishedBy: string,
     client?: unknown,
-  ): Promise<ProductContentVersion>;
+  ): Promise<VerticalContentVersion>;
 
   createSegmentPresentation(
     input: Omit<SegmentPresentation, 'id' | 'createdAt' | 'updatedAt' | 'version' | 'updatedBy'> & {

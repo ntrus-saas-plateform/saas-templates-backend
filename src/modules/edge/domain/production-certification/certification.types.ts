@@ -71,7 +71,7 @@ export type CertificationPackageRecord = {
   code: string;
   name: string;
   description: string | null;
-  productId: string | null;
+  verticalId: string | null;
   deploymentProfileCode: string | null;
   packageStatus: CertificationPackageStatus | string;
   scope: Record<string, unknown>;

@@ -10,7 +10,7 @@ import type {
 import type {
   ControlV1BbHttpResult,
   ControlV1BusinessBackendClient,
-} from '../product-control/control-v1-business-backend.client.js';
+} from '../vertical-control/control-v1-business-backend.client.js';
 
 const DNS_TIMEOUT_MS = 2_000;
 
@@ -69,21 +69,21 @@ export class KeycloakTenantDomainIdentity implements TenantDomainIdentityPort {
     private readonly provider: Pick<KeycloakProviderPort, 'updateClientHosts'>,
   ) {}
 
-  async allowHost(productTenantId: string, hostname: string) {
+  async allowHost(verticalTenantId: string, hostname: string) {
     const r = await this.pool().query(
-      `SELECT hostname FROM edge_p7_tenant_domains WHERE product_tenant_id = $1 AND kind = 'SUBDOMAIN'`,
-      [productTenantId],
+      `SELECT hostname FROM edge_p7_tenant_domains WHERE vertical_tenant_id = $1 AND kind = 'SUBDOMAIN'`,
+      [verticalTenantId],
     );
     const model = (r.rows[0]?.hostname as string) ?? null;
-    await this.eachClient(productTenantId, (c) => withHost(c, hostname, model));
+    await this.eachClient(verticalTenantId, (c) => withHost(c, hostname, model));
   }
 
-  async revokeHost(productTenantId: string, hostname: string) {
-    await this.eachClient(productTenantId, (c) => withoutHost(c, hostname));
+  async revokeHost(verticalTenantId: string, hostname: string) {
+    await this.eachClient(verticalTenantId, (c) => withoutHost(c, hostname));
   }
 
   private async eachClient(
-    productTenantId: string,
+    verticalTenantId: string,
     change: Parameters<KeycloakProviderPort['updateClientHosts']>[3],
   ) {
     const r = await this.pool().query(
@@ -92,7 +92,7 @@ export class KeycloakTenantDomainIdentity implements TenantDomainIdentityPort {
          JOIN edge_p7_keycloak_realms r ON r.id = c.realm_id
          JOIN edge_p7_keycloak_topologies t ON t.id = c.topology_id
         WHERE c.tenant_id = $1`,
-      [productTenantId],
+      [verticalTenantId],
     );
     for (const row of r.rows) {
       const server = await this.repo.getServerById(String(row.server_id));
@@ -136,11 +136,11 @@ export class ControlV1TenantDomainRemote implements TenantDomainRemotePort {
   ) {}
 
   async apply(
-    productTenantId: string,
+    verticalTenantId: string,
     domain: Parameters<TenantDomainRemotePort['apply']>[1],
   ): Promise<void> {
     this.expectOk(
-      await this.bb.putTenantDomain(productTenantId, {
+      await this.bb.putTenantDomain(verticalTenantId, {
         hostname: domain.hostname,
         type: domain.type,
         status: domain.status,
@@ -156,7 +156,7 @@ export class ControlV1TenantDomainRemote implements TenantDomainRemotePort {
     const body = this.expectOk(await this.bb.listDomainRequests(), 'list domain requests');
     const items = Array.isArray(body.items) ? (body.items as Array<Record<string, unknown>>) : [];
     return items.map((i) => ({
-      productTenantId: String(i.tenant_id),
+      verticalTenantId: String(i.tenant_id),
       hostname: String(i.hostname),
       request: i.request === 'REMOVE' ? ('REMOVE' as const) : ('ADD' as const),
     }));

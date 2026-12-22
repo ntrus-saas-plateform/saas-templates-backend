@@ -37,9 +37,9 @@ const authReady = {
   authorizationId: 'auth-1',
   authorizationVersion: 1,
   accountId: 'acc-1',
-  productId: 'prod-1',
+  verticalId: 'prod-1',
   subscriptionId: 'sub-1',
-  productTenantId: null,
+  verticalTenantId: null,
   correlationId: 'corr-1',
   environmentSlot: 'PROD',
   entitlementSnapshotReference: 'ent-1',
@@ -56,7 +56,7 @@ describe('P7.3 placement use-cases', () => {
     const repo = { getRequestByIdempotencyKey: vi.fn(async () => null), createRequest: vi.fn() };
     const authView = { getPlacementReadyRequest: vi.fn(async () => null) };
     const registry = {
-      getProductRegistry: vi.fn(),
+      getVerticalRegistry: vi.fn(),
       getTechnicalVersion: vi.fn(),
       getContract: vi.fn(),
       getProfile: vi.fn(),
@@ -73,7 +73,7 @@ describe('P7.3 placement use-cases', () => {
         actorId: 'a1',
         idempotencyKey: 'k1',
         provisioningRequestId: 'prov-1',
-        productRegistryId: 'preg-1',
+        verticalRegistryId: 'preg-1',
         technicalVersionId: 'tv-1',
         contractId: 'c-1',
         deploymentProfileId: 'dp-1',
@@ -97,8 +97,8 @@ describe('P7.3 placement use-cases', () => {
     };
     const authView = { getPlacementReadyRequest: vi.fn(async () => authReady) };
     const registry = {
-      getProductRegistry: vi.fn(async () => ({ id: 'preg-1' })),
-      getTechnicalVersion: vi.fn(async () => ({ id: 'tv-1', productRegistryId: 'preg-1' })),
+      getVerticalRegistry: vi.fn(async () => ({ id: 'preg-1' })),
+      getTechnicalVersion: vi.fn(async () => ({ id: 'tv-1', verticalRegistryId: 'preg-1' })),
       getContract: vi.fn(async () => ({ id: 'c-1' })),
       getProfile: vi.fn(async () => ({ id: 'dp-1' })),
     };
@@ -115,7 +115,7 @@ describe('P7.3 placement use-cases', () => {
       actorId: 'a1',
       idempotencyKey: 'k1',
       provisioningRequestId: 'prov-1',
-      productRegistryId: 'preg-1',
+      verticalRegistryId: 'preg-1',
       technicalVersionId: 'tv-1',
       contractId: 'c-1',
       deploymentProfileId: 'dp-1',
@@ -128,7 +128,7 @@ describe('P7.3 placement use-cases', () => {
     expect(repo.createRequest).toHaveBeenCalledWith(
       expect.objectContaining({
         accountId: 'acc-1',
-        productId: 'prod-1',
+        verticalId: 'prod-1',
         subscriptionId: 'sub-1',
         authorizationRowId: 'auth-row-1',
       }),
@@ -153,7 +153,7 @@ describe('P7.3 placement use-cases', () => {
       repo as never,
       { getPlacementReadyRequest: vi.fn() } as never,
       {
-        getProductRegistry: vi.fn(),
+        getVerticalRegistry: vi.fn(),
         getTechnicalVersion: vi.fn(),
         getContract: vi.fn(),
         getProfile: vi.fn(),
@@ -165,7 +165,7 @@ describe('P7.3 placement use-cases', () => {
       actorId: 'a1',
       idempotencyKey: 'k1',
       provisioningRequestId: 'prov-1',
-      productRegistryId: 'preg-1',
+      verticalRegistryId: 'preg-1',
       technicalVersionId: 'tv-1',
       contractId: 'c-1',
       deploymentProfileId: 'dp-1',
@@ -188,8 +188,8 @@ describe('P7.3 placement use-cases', () => {
     };
     const authView = { getPlacementReadyRequest: vi.fn(async () => authReady) };
     const registry = {
-      getProductRegistry: vi.fn(async () => ({ id: 'preg-1' })),
-      getTechnicalVersion: vi.fn(async () => ({ id: 'tv-1', productRegistryId: 'preg-1' })),
+      getVerticalRegistry: vi.fn(async () => ({ id: 'preg-1' })),
+      getTechnicalVersion: vi.fn(async () => ({ id: 'tv-1', verticalRegistryId: 'preg-1' })),
       getContract: vi.fn(async () => ({ id: 'c-1' })),
       getProfile: vi.fn(async () => ({ id: 'dp-1' })),
     };
@@ -210,7 +210,7 @@ describe('P7.3 placement use-cases', () => {
         actorId: 'a1',
         idempotencyKey: 'k-fail',
         provisioningRequestId: 'prov-1',
-        productRegistryId: 'preg-1',
+        verticalRegistryId: 'preg-1',
         technicalVersionId: 'tv-1',
         contractId: 'c-1',
         deploymentProfileId: 'dp-1',

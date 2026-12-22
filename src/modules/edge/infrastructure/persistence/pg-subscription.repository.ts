@@ -49,8 +49,7 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
       contractId: (r.contract_id as string | null) ?? null,
       salesOrderId: (r.sales_order_id as string | null) ?? null,
       handoffId: (r.handoff_id as string | null) ?? null,
-      productId: String(r.product_id),
-      verticalId: (r.vertical_id as string | null) ?? null,
+      verticalId: String(r.vertical_id),
       marketId: (r.market_id as string | null) ?? null,
       packageId: (r.package_id as string | null) ?? null,
       planId: (r.plan_id as string | null) ?? null,
@@ -89,7 +88,7 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
       id: String(r.id),
       subscriptionId: String(r.subscription_id),
       itemType: String(r.item_type),
-      productId: (r.product_id as string | null) ?? null,
+      verticalId: (r.vertical_id as string | null) ?? null,
       offerRef: (r.offer_ref as string | null) ?? null,
       version: r.version == null ? null : Number(r.version),
       quantity: String(r.quantity),
@@ -222,7 +221,7 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
       id: String(r.id),
       subscriptionId: (r.subscription_id as string | null) ?? null,
       accountId: String(r.account_id),
-      productId: String(r.product_id),
+      verticalId: String(r.vertical_id),
       packageId: (r.package_id as string | null) ?? null,
       status: String(r.status),
       startAt: r.start_at ? new Date(String(r.start_at)) : null,
@@ -345,13 +344,13 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
     const rows = await this.q(
       `INSERT INTO edge_subscriptions (
          subscription_number, account_id, contract_id, sales_order_id, handoff_id,
-         product_id, vertical_id, market_id, package_id, plan_id, plan_version,
+         vertical_id, market_id, package_id, plan_id, plan_version,
          status, subscription_type, billing_frequency, currency, correlation_id,
          commercial_validated, provisioning_required, billing_required,
          enterprise_profile, commercial_snapshot, metadata, created_by
        ) VALUES (
          'SUB-' || nextval('edge_subscription_number_seq'),
-         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+         $1, $2, $3, $4, COALESCE($5::uuid, $6::uuid), $7, $8, $9, $10,
          COALESCE($11, 'DRAFT'), COALESCE($12, 'STANDARD'), $13, COALESCE($14, 'USD'), $15,
          COALESCE($16, FALSE), COALESCE($17, TRUE), COALESCE($18, FALSE),
          COALESCE($19, '{}'::jsonb), COALESCE($20, '{}'::jsonb), COALESCE($21, '{}'::jsonb), $22
@@ -363,7 +362,7 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
         input.contractId ?? null,
         input.salesOrderId ?? null,
         input.handoffId ?? null,
-        input.productId,
+        input.verticalId,
         input.verticalId ?? null,
         input.marketId ?? null,
         input.packageId ?? null,
@@ -429,13 +428,13 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
       clauses.push(`account_id = $${idx++}`);
       params.push(opts.accountId);
     }
-    if (opts?.productId) {
-      clauses.push(`product_id = $${idx++}`);
-      params.push(opts.productId);
+    if (opts?.verticalId) {
+      clauses.push(`vertical_id = $${idx++}`);
+      params.push(opts.verticalId);
     }
     if (opts?.verticalId) {
       clauses.push(
-        `product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${idx++})`,
+        `vertical_id IN (SELECT id FROM edge_verticals WHERE id = $${idx++})`,
       );
       params.push(opts.verticalId);
     }
@@ -558,7 +557,7 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
   async addItem(input: Parameters<SubscriptionRepositoryPort['addItem']>[0]) {
     const rows = await this.q(
       `INSERT INTO edge_subscription_items
-         (subscription_id, item_type, product_id, offer_ref, version, quantity, unit, status,
+         (subscription_id, item_type, vertical_id, offer_ref, version, quantity, unit, status,
           pricing_ref, entitlement_ref, start_at, end_at, snapshot, metadata)
        VALUES ($1, $2, $3, $4, $5, COALESCE($6, 1), $7, COALESCE($8, 'ACTIVE'),
                $9, $10, $11, $12, COALESCE($13, '{}'::jsonb), COALESCE($14, '{}'::jsonb))
@@ -566,7 +565,7 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
       [
         input.subscriptionId,
         input.itemType,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.offerRef ?? null,
         input.version ?? null,
         input.quantity ?? 1,
@@ -868,7 +867,7 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
   async createTrial(input: Parameters<SubscriptionRepositoryPort['createTrial']>[0]) {
     const rows = await this.q(
       `INSERT INTO edge_subscription_trials
-         (subscription_id, account_id, product_id, package_id, status, start_at, end_at,
+         (subscription_id, account_id, vertical_id, package_id, status, start_at, end_at,
           duration_days, trial_entitlements, restrictions, owner_administrator_id, metadata)
        VALUES ($1, $2, $3, $4, COALESCE($5, 'PENDING'), $6, $7, $8,
                COALESCE($9, '{}'::jsonb), COALESCE($10, '{}'::jsonb), $11, COALESCE($12, '{}'::jsonb))
@@ -876,7 +875,7 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
       [
         input.subscriptionId ?? null,
         input.accountId,
-        input.productId,
+        input.verticalId,
         input.packageId ?? null,
         input.status ?? 'PENDING',
         input.startAt ?? null,
@@ -914,7 +913,7 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
     }
     if (opts?.verticalId) {
       clauses.push(
-        `product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${idx++})`,
+        `vertical_id IN (SELECT id FROM edge_verticals WHERE id = $${idx++})`,
       );
       params.push(opts.verticalId);
     }
@@ -1253,12 +1252,12 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
       params.push(opts.status);
     }
     if (opts?.verticalId) {
-      // Match listSubscriptions: direct vertical_id OR product→vertical (covers NULL vertical_id rows).
+      // Match listSubscriptions: direct vertical_id OR vertical→vertical (covers NULL vertical_id rows).
       clauses.push(
         `subscription_id IN (
            SELECT id FROM edge_subscriptions
            WHERE vertical_id = $${idx}
-              OR product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${idx})
+              OR vertical_id IN (SELECT id FROM edge_verticals WHERE id = $${idx})
          )`,
       );
       params.push(opts.verticalId);
@@ -1334,11 +1333,11 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
   async getOverviewStats(verticalId?: string): Promise<OverviewStats> {
     // Workspace switch scope — produits de cette verticale uniquement (sans filtre = plateforme).
     const subScope = verticalId
-      ? `WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $1)`
+      ? `WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = $1)`
       : '';
     const subParams = verticalId ? [verticalId] : [];
     const trialScope = verticalId
-      ? `WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $1)`
+      ? `WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = $1)`
       : '';
     const trialParams = verticalId ? [verticalId] : [];
     const totalRows = await this.q<{ count: string }>(

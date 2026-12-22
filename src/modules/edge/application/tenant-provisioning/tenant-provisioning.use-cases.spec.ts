@@ -12,7 +12,7 @@ import { AdvanceTenantProvisioningRunsUseCase } from './tenant-provisioning.use-
 function lastStageRun(): TenantProvisioningRun {
   const now = new Date();
   let run: TenantProvisioningRun = {
-    id: 'r', provisioningRequestId: 'p', productTenantId: 't', productId: 'pr', accountId: 'a', subscriptionId: 's',
+    id: 'r', provisioningRequestId: 'p', verticalTenantId: 't', verticalId: 'pr', accountId: 'a', subscriptionId: 's',
     authorizationRowId: 'ar', authorizationId: 'ai', authorizationVersion: 1, correlationId: 'c',
     status: TenantProvisioningRunStatus.PENDING, currentStage: TENANT_PROVISIONING_STAGES[0], stages: initialStages(),
     context: { tenantHostname: 'pharmacie-du-port.okapi.app' },
@@ -39,7 +39,7 @@ describe('tenant provisioning run completion', () => {
     const onSucceeded = vi.fn().mockResolvedValue(undefined);
     const saved = await useCase(onSucceeded).advance.step(lastStageRun());
     expect(saved.status).toBe(TenantProvisioningRunStatus.SUCCEEDED);
-    expect(onSucceeded).toHaveBeenCalledWith(expect.objectContaining({ productTenantId: 't' }));
+    expect(onSucceeded).toHaveBeenCalledWith(expect.objectContaining({ verticalTenantId: 't' }));
   });
 
   it('keeps the run succeeded when the registry cannot be updated', async () => {

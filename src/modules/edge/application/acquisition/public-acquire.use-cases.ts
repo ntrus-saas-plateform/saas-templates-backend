@@ -32,7 +32,7 @@ export class PublicSubmitApplicationUseCase {
     answers?: Record<string, unknown> | Array<{ fieldKey: string; value: unknown }>;
     displayName?: string | null;
     companyName?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     commercialPlanId?: string | null;
     planPresentationId?: string | null;
     consents?: SubmittedConsent[];
@@ -85,8 +85,8 @@ export class PublicSubmitApplicationUseCase {
       formSchemaId: form.publication.formSchemaId,
       formPublicationId: form.publication.id,
       leadId: lead.id,
-      // The form decides which product is requested, not the browser.
-      productId: form.schema?.productId ?? input.productId ?? null,
+      // The form decides which vertical is requested, not the browser.
+      verticalId: form.schema?.verticalId ?? input.verticalId ?? null,
       commercialPlanId: input.commercialPlanId ?? null,
       planPresentationId: input.planPresentationId ?? null,
       consents: input.consents,
@@ -208,10 +208,10 @@ export class PublicCreateCheckoutUseCase {
 export class ListPublicSegmentPresentationsUseCase {
   constructor(private readonly repo: AcquisitionRepositoryPort) {}
 
-  execute(filter?: { productId?: string; limit?: number; offset?: number }) {
+  execute(filter?: { verticalId?: string; limit?: number; offset?: number }) {
     return this.repo.listSegmentPresentations({
       status: 'PUBLISHED',
-      productId: filter?.productId,
+      verticalId: filter?.verticalId,
       limit: filter?.limit ?? 50,
       offset: filter?.offset ?? 0,
     });

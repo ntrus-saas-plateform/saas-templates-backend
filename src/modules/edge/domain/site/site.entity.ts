@@ -50,7 +50,7 @@ export type SiteEntityType =
   | 'settings'
   | 'nav'
   | 'page'
-  | 'product'
+  | 'vertical'
   | 'industry'
   | 'segment'
   | 'solution'

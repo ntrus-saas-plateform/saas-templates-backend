@@ -24,9 +24,8 @@ export interface WorkflowListFilter {
   offset?: number;
   status?: string;
   q?: string;
-  /** Dual-mode workspace scope via product → vertical */
+  /** Dual-mode workspace scope via vertical → vertical */
   verticalId?: string;
-  productId?: string;
   /** Human-task assignee filter (exact match) */
   assignee?: string;
   /** When true, only tasks with null assignee */

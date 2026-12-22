@@ -8,7 +8,7 @@ import {
   DEFAULT_ENVIRONMENT_SLOT,
   assertAssociationIntegrity,
   assertCanActivateAssociation,
-  resolveProductTenantId,
+  resolveVerticalTenantId,
   type SubscriptionTenantAssociation,
 } from '../../domain/subscription/subscription-tenant-association.js';
 
@@ -30,7 +30,7 @@ export class GetActiveSubscriptionTenantAssociationUseCase {
 
 /**
  * Bind or replace ACTIVE association (cardinality B).
- * Used after provisioning complete / plan change keeping the same product tenant.
+ * Used after provisioning complete / plan change keeping the same vertical tenant.
  */
 export class BindSubscriptionTenantAssociationUseCase {
   constructor(
@@ -41,8 +41,8 @@ export class BindSubscriptionTenantAssociationUseCase {
   async execute(input: {
     actorId: string;
     subscriptionId: string;
-    productTenantRef: string;
-    productTenantId?: string;
+    verticalTenantRef: string;
+    verticalTenantId?: string;
     associationType?: AssociationType | string;
     environmentSlot?: string;
     correlationId?: string;
@@ -52,31 +52,31 @@ export class BindSubscriptionTenantAssociationUseCase {
     if (!sub) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Subscription not found');
     }
-    const productTenantRef = input.productTenantRef.trim();
-    if (!productTenantRef) {
-      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'productTenantRef required');
+    const verticalTenantRef = input.verticalTenantRef.trim();
+    if (!verticalTenantRef) {
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'verticalTenantRef required');
     }
-    const productTenantId =
-      input.productTenantId?.trim() || resolveProductTenantId(productTenantRef);
-    if (!productTenantId) {
+    const verticalTenantId =
+      input.verticalTenantId?.trim() || resolveVerticalTenantId(verticalTenantRef);
+    if (!verticalTenantId) {
       throw new DomainError(
         ErrorCode.VALIDATION_ERROR,
-        'productTenantId must be a UUID (or productTenantRef must embed a UUID)',
-        [{ code: 'PRODUCT_TENANT_ID_REQUIRED' }],
+        'verticalTenantId must be a UUID (or verticalTenantRef must embed a UUID)',
+        [{ code: 'VERTICAL_TENANT_ID_REQUIRED' }],
       );
     }
 
     assertAssociationIntegrity({
       subscriptionAccountId: sub.accountId,
-      subscriptionProductId: sub.productId,
+      subscriptionVerticalId: sub.verticalId,
       associationAccountId: sub.accountId,
-      associationProductId: sub.productId,
+      associationVerticalId: sub.verticalId,
     });
 
     const slot = input.environmentSlot ?? DEFAULT_ENVIRONMENT_SLOT;
     const activeSub = await this.associations.getActiveBySubscription(sub.id);
-    const activeTenant = await this.associations.getActiveByProductTenant(
-      productTenantId,
+    const activeTenant = await this.associations.getActiveByVerticalTenant(
+      verticalTenantId,
       slot,
     );
 
@@ -85,7 +85,7 @@ export class BindSubscriptionTenantAssociationUseCase {
       existingActiveForSubscription: activeSub,
       existingActiveForTenantSlot: activeTenant,
       subscriptionId: sub.id,
-      productTenantId,
+      verticalTenantId,
       allowReplace: supersede,
     });
 
@@ -122,9 +122,9 @@ export class BindSubscriptionTenantAssociationUseCase {
 
     return this.associations.create({
       accountId: sub.accountId,
-      productId: sub.productId,
-      productTenantId,
-      productTenantRef,
+      verticalId: sub.verticalId,
+      verticalTenantId,
+      verticalTenantRef,
       subscriptionId: sub.id,
       associationType,
       associationStatus: AssociationStatus.ACTIVE,

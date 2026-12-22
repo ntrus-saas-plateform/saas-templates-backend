@@ -20,7 +20,7 @@ export class GetProvisioningOverviewUseCase {
     return {
       generatedAt: new Date().toISOString(),
       filters: {
-        productId: filters.productId ?? null,
+        verticalId: filters.verticalId ?? null,
         environmentSlot: filters.environmentSlot ?? null,
         from: filters.from?.toISOString() ?? null,
         to: filters.to?.toISOString() ?? null,

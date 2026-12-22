@@ -6,7 +6,6 @@ export type MarketingStrategy = {
   readonly name: string;
   readonly description: string | null;
   readonly scopeType: string;
-  readonly productId: string | null;
   readonly verticalId: string | null;
   readonly marketId: string | null;
   readonly status: string;
@@ -22,7 +21,6 @@ export type MarketingAudience = {
   readonly name: string;
   readonly description: string | null;
   readonly audienceKind: string;
-  readonly productId: string | null;
   readonly verticalId: string | null;
   readonly status: string;
   readonly version: number;
@@ -50,8 +48,7 @@ export type MarketingCampaign = {
   readonly description: string | null;
   readonly campaignType: string;
   readonly objective: string | null;
-  readonly productId: string;
-  readonly verticalId: string | null;
+  readonly verticalId: string;
   readonly marketId: string | null;
   readonly segmentId: string | null;
   readonly icpId: string | null;
@@ -78,7 +75,7 @@ export type MarketingFormDefinition = {
   readonly name: string;
   readonly formType: string;
   readonly slug: string;
-  readonly productId: string | null;
+  readonly verticalId: string | null;
   readonly campaignId: string | null;
   readonly status: string;
   readonly version: number;
@@ -99,7 +96,7 @@ export type MarketingFormSubmission = {
   readonly utm: Record<string, unknown>;
   readonly sourceUrl: string | null;
   readonly campaignId: string | null;
-  readonly productId: string | null;
+  readonly verticalId: string | null;
   readonly status: string;
   readonly rejectionReason: string | null;
   readonly createdAt: Date;
@@ -109,7 +106,7 @@ export type MarketingLead = {
   readonly id: string;
   readonly status: string;
   readonly emailNormalized: string | null;
-  readonly primaryProductId: string | null;
+  readonly primaryVerticalId: string | null;
   readonly verticalId: string | null;
   readonly organizationId: string | null;
   readonly sourceType: string | null;
@@ -149,7 +146,6 @@ export type MarketingContent = {
   readonly code: string;
   readonly name: string;
   readonly contentType: string;
-  readonly productId: string | null;
   readonly verticalId: string | null;
   readonly locale: string;
   readonly status: string;
@@ -165,7 +161,7 @@ export type MarketingLandingPage = {
   readonly name: string;
   readonly pageType: string;
   readonly slug: string;
-  readonly productId: string | null;
+  readonly verticalId: string | null;
   readonly campaignId: string | null;
   readonly formId: string | null;
   readonly locale: string;
@@ -231,7 +227,7 @@ export type MarketingJourney = {
   readonly code: string;
   readonly name: string;
   readonly description: string | null;
-  readonly productId: string | null;
+  readonly verticalId: string | null;
   readonly triggerType: string;
   readonly status: string;
   readonly version: number;
@@ -266,23 +262,21 @@ export interface MarketingRepositoryPort {
     name: string;
     description?: string | null;
     scopeType: string;
-    productId?: string | null;
     verticalId?: string | null;
     marketId?: string | null;
     createdBy?: string | null;
   }): Promise<MarketingStrategy>;
-  listStrategies(opts?: { productId?: string; verticalId?: string }): Promise<MarketingStrategy[]>;
+  listStrategies(opts?: { verticalId?: string; }): Promise<MarketingStrategy[]>;
 
   createAudience(input: {
     code: string;
     name: string;
     description?: string | null;
     audienceKind?: string;
-    productId?: string | null;
     verticalId?: string | null;
     createdBy?: string | null;
   }): Promise<MarketingAudience>;
-  listAudiences(opts?: { productId?: string; verticalId?: string }): Promise<MarketingAudience[]>;
+  listAudiences(opts?: { verticalId?: string; }): Promise<MarketingAudience[]>;
   addAudienceRule(input: {
     audienceId: string;
     ruleType: string;
@@ -299,8 +293,7 @@ export interface MarketingRepositoryPort {
     description?: string | null;
     campaignType: string;
     objective?: string | null;
-    productId: string;
-    verticalId?: string | null;
+    verticalId: string;
     marketId?: string | null;
     segmentId?: string | null;
     icpId?: string | null;
@@ -315,7 +308,7 @@ export interface MarketingRepositoryPort {
     createdBy?: string | null;
   }): Promise<MarketingCampaign>;
   getCampaign(id: string): Promise<MarketingCampaign | null>;
-  listCampaigns(opts?: { productId?: string; status?: string; verticalId?: string }): Promise<MarketingCampaign[]>;
+  listCampaigns(opts?: { verticalId?: string; status?: string; }): Promise<MarketingCampaign[]>;
   updateCampaignStatus(id: string, status: string, bumpVersion?: boolean): Promise<MarketingCampaign>;
   createCampaignApproval(input: {
     campaignId: string;
@@ -332,7 +325,7 @@ export interface MarketingRepositoryPort {
     name: string;
     formType: string;
     slug: string;
-    productId?: string | null;
+    verticalId?: string | null;
     campaignId?: string | null;
     fields?: unknown[];
     requiredConsents?: unknown[];
@@ -341,7 +334,7 @@ export interface MarketingRepositoryPort {
   }): Promise<MarketingFormDefinition>;
   getFormBySlug(slug: string): Promise<MarketingFormDefinition | null>;
   getForm(id: string): Promise<MarketingFormDefinition | null>;
-  listForms(opts?: { productId?: string; verticalId?: string }): Promise<MarketingFormDefinition[]>;
+  listForms(opts?: { verticalId?: string; }): Promise<MarketingFormDefinition[]>;
   publishForm(id: string): Promise<MarketingFormDefinition>;
   findSubmissionByIdempotency(
     formId: string,
@@ -356,7 +349,7 @@ export interface MarketingRepositoryPort {
     utm?: Record<string, unknown>;
     sourceUrl?: string | null;
     campaignId?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     status?: string;
     rejectionReason?: string | null;
   }): Promise<MarketingFormSubmission>;
@@ -364,7 +357,7 @@ export interface MarketingRepositoryPort {
   findLeadByEmail(emailNormalized: string): Promise<MarketingLead | null>;
   createLead(input: {
     emailNormalized?: string | null;
-    primaryProductId?: string | null;
+    primaryVerticalId?: string | null;
     verticalId?: string | null;
     sourceType?: string | null;
     sourceCampaignId?: string | null;
@@ -373,7 +366,7 @@ export interface MarketingRepositoryPort {
     metadata?: Record<string, unknown>;
   }): Promise<MarketingLead>;
   getLead(id: string): Promise<MarketingLead | null>;
-  listLeads(opts?: { status?: string; productId?: string; verticalId?: string; limit?: number }): Promise<MarketingLead[]>;
+  listLeads(opts?: { status?: string; verticalId?: string;  limit?: number }): Promise<MarketingLead[]>;
   updateLeadStatus(id: string, status: string): Promise<MarketingLead>;
   markLeadDuplicate(id: string, duplicateOfLeadId: string): Promise<MarketingLead>;
   createLeadContact(input: {
@@ -427,7 +420,6 @@ export interface MarketingRepositoryPort {
     scopeType: string;
     currency: string;
     plannedAmount: string;
-    productId?: string | null;
     verticalId?: string | null;
     campaignId?: string | null;
   }): Promise<MarketingBudget>;
@@ -447,13 +439,12 @@ export interface MarketingRepositoryPort {
     code: string;
     name: string;
     contentType: string;
-    productId?: string | null;
     verticalId?: string | null;
     locale?: string;
     body?: Record<string, unknown>;
     createdBy?: string | null;
   }): Promise<MarketingContent>;
-  listContents(opts?: { productId?: string }): Promise<MarketingContent[]>;
+  listContents(opts?: { verticalId?: string }): Promise<MarketingContent[]>;
   getContent(id: string): Promise<MarketingContent | null>;
   updateContentStatus(id: string, status: string): Promise<MarketingContent>;
   updateContentBody(
@@ -466,7 +457,7 @@ export interface MarketingRepositoryPort {
     name: string;
     pageType: string;
     slug: string;
-    productId?: string | null;
+    verticalId?: string | null;
     campaignId?: string | null;
     formId?: string | null;
     locale?: string;
@@ -475,7 +466,7 @@ export interface MarketingRepositoryPort {
     cta?: Record<string, unknown>;
     createdBy?: string | null;
   }): Promise<MarketingLandingPage>;
-  listLandingPages(opts?: { productId?: string }): Promise<MarketingLandingPage[]>;
+  listLandingPages(opts?: { verticalId?: string }): Promise<MarketingLandingPage[]>;
   getLandingPage(id: string): Promise<MarketingLandingPage | null>;
   getLandingPageBySlug(slug: string): Promise<MarketingLandingPage | null>;
   updateLandingPageStatus(
@@ -569,7 +560,7 @@ export interface MarketingRepositoryPort {
     code: string;
     name: string;
     description?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     triggerType: string;
     definition: Record<string, unknown>;
     createdBy?: string | null;

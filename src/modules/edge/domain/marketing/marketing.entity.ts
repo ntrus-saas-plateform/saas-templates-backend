@@ -71,7 +71,7 @@ const CAMPAIGN_TRANSITIONS: Record<CampaignStatus, readonly CampaignStatus[]> = 
   [CampaignStatus.CANCELLED]: [CampaignStatus.ARCHIVED],
 };
 
-/** Products that cannot be promoted in acquisition campaigns. */
+/** Verticals that cannot be promoted in acquisition campaigns. */
 const BLOCKED_COMMERCIAL_AVAILABILITY = new Set([
   'UNAVAILABLE',
   'DEPRECATED',
@@ -97,22 +97,22 @@ export function assertCampaignStatusTransition(
   }
 }
 
-export function assertCampaignCanPromoteProduct(input: {
-  productLifecycleStatus: string;
+export function assertCampaignCanPromoteVertical(input: {
+  verticalLifecycleStatus: string;
   commercialAvailability: string;
-  requirePublishedProduct?: boolean;
+  requirePublishedVertical?: boolean;
 }): void {
-  if (input.requirePublishedProduct !== false && input.productLifecycleStatus !== 'PUBLISHED') {
+  if (input.requirePublishedVertical !== false && input.verticalLifecycleStatus !== 'PUBLISHED') {
     throw new DomainError(
       ErrorCode.CONFLICT,
-      'Campaign cannot promote a product that is not published',
-      [{ productLifecycleStatus: input.productLifecycleStatus }],
+      'Campaign cannot promote a vertical that is not published',
+      [{ verticalLifecycleStatus: input.verticalLifecycleStatus }],
     );
   }
   if (BLOCKED_COMMERCIAL_AVAILABILITY.has(input.commercialAvailability)) {
     throw new DomainError(
       ErrorCode.CONFLICT,
-      'Campaign cannot promote a product with incompatible commercial availability',
+      'Campaign cannot promote a vertical with incompatible commercial availability',
       [{ commercialAvailability: input.commercialAvailability }],
     );
   }

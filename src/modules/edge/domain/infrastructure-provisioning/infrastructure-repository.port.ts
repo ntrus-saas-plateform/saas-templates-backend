@@ -22,7 +22,7 @@ export type CreatePlanRow = Omit<
 export type CreateInfraResourceRow = {
   planId: string;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId?: string | null;
   providerId: string;
   resourceType: ResourceType;
@@ -43,7 +43,7 @@ export type CreateDatabaseRow = {
   resourceId: string;
   planId: string;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId?: string | null;
   databaseEngine: string;
   engineVersion?: string | null;
@@ -71,7 +71,7 @@ export interface InfrastructureRepositoryPort {
   createPlan(row: CreatePlanRow, actorId: string, client?: unknown): Promise<ResourcePlanRecord>;
   getPlan(id: string, client?: unknown): Promise<ResourcePlanRecord | null>;
   listPlans(
-    filter: { tenantId?: string; productId?: string; status?: string; limit?: number; offset?: number },
+    filter: { tenantId?: string; verticalId?: string; status?: string; limit?: number; offset?: number },
     client?: unknown,
   ): Promise<{ items: ResourcePlanRecord[]; total: number }>;
   updatePlanStatus(
@@ -96,7 +96,7 @@ export interface InfrastructureRepositoryPort {
   listInfrastructureResources(
     filter: {
       tenantId?: string;
-      productId?: string;
+      verticalId?: string;
       planId?: string;
       resourceType?: string;
       status?: string;
@@ -151,7 +151,7 @@ export interface InfrastructureRepositoryPort {
   listDatabaseResources(
     filter: {
       tenantId?: string;
-      productId?: string;
+      verticalId?: string;
       engine?: string;
       status?: string;
       limit?: number;

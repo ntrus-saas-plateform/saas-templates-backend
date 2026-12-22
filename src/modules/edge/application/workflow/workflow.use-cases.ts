@@ -54,13 +54,13 @@ import {
   type WorkflowStepRecord,
 } from '../../domain/workflow/workflow.types.js';
 import { workSignal } from './work-signal.js';
-import { PRODUCT_CONTROL_FOUNDATION_HANDLER_KEYS } from '../../domain/product-control/product-control.types.js';
+import { VERTICAL_CONTROL_FOUNDATION_HANDLER_KEYS } from '../../domain/vertical-control/vertical-control.types.js';
 
 /** Handlers that may run without a P7.1 provisioning authorization bind. */
 const NON_MUTATIVE_HANDLER_ALLOWLIST = new Set<string>([
   'noop:approve',
   'noop:checkpoint',
-  ...PRODUCT_CONTROL_FOUNDATION_HANDLER_KEYS,
+  ...VERTICAL_CONTROL_FOUNDATION_HANDLER_KEYS,
 ]);
 
 /**
@@ -481,7 +481,7 @@ export class CreateWorkflowInstanceUseCase {
           authorizationId: authView?.authorizationId ?? null,
           authorizationVersion: authView?.authorizationVersion ?? null,
           accountId: authView?.accountId ?? null,
-          productId: authView?.productId ?? null,
+          verticalId: authView?.verticalId ?? null,
           subscriptionId: authView?.subscriptionId ?? null,
           correlationId,
           causationId: input.causationId ?? null,
@@ -1908,7 +1908,6 @@ export class ListWorkflowResourcesUseCase {
     q?: string;
     workflowType?: string;
     verticalId?: string;
-    productId?: string;
     createdAfter?: string;
   }) {
     return this.repo.listInstances(filter);
@@ -2021,7 +2020,7 @@ export class ExecuteClaimedStepUseCase {
         authorizationRowId: claimed.workflow.authorizationRowId ?? claimed.workflow.authorizationId,
         authorizationId: claimed.workflow.authorizationId,
         authorizationVersion: claimed.workflow.authorizationVersion,
-        productId: claimed.workflow.productId,
+        verticalId: claimed.workflow.verticalId,
         accountId: claimed.workflow.accountId,
         workflowState: claimed.workflow.state,
       },

@@ -9,7 +9,7 @@ import {
   PAYMENT_DELINQUENCY_REASON,
 } from '../../domain/billing/dunning-policy.js';
 import { syncBbTenantLifecycle } from '../subscription/subscription-bb-lifecycle.js';
-import type { ControlV1BusinessBackendClient } from '../../infrastructure/product-control/control-v1-business-backend.client.js';
+import type { ControlV1BusinessBackendClient } from '../../infrastructure/vertical-control/control-v1-business-backend.client.js';
 
 describe('dunning lifecycle orchestration', () => {
   const rules = parseDunningPolicyRules({

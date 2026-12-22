@@ -8,7 +8,7 @@ describe('UnavailableSubscriptionBillingAdapter', () => {
       subscriptionId: 'sub-1',
       subscriptionNumber: 'SUB-1001',
       accountId: 'acc-1',
-      productId: 'prod-1',
+      verticalId: 'prod-1',
       correlationId: 'corr-1',
     });
     expect(result.outcome).toBe('UNAVAILABLE');

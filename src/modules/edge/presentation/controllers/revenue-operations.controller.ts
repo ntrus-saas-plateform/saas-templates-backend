@@ -34,7 +34,7 @@ import {
   ListRevenueTargetsUseCase,
   PublishMetricDefinitionUseCase,
   RecordMetricSnapshotUseCase,
-  RecordProductProfitabilitySnapshotUseCase,
+  RecordVerticalProfitabilitySnapshotUseCase,
   RecordRetentionSnapshotUseCase,
   RecordUnitEconomicsSnapshotUseCase,
   RegisterMetricDefinitionUseCase,
@@ -61,7 +61,7 @@ import {
   EvaluateBusinessAlertDto,
   GenerateBusinessReportDto,
   RecordMetricSnapshotDto,
-  RecordProductProfitabilitySnapshotDto,
+  RecordVerticalProfitabilitySnapshotDto,
   RecordRetentionSnapshotDto,
   RecordUnitEconomicsSnapshotDto,
   RegisterMetricDefinitionDto,
@@ -111,7 +111,7 @@ export class EdgeRevenueOperationsController {
     private readonly approveCommission: ApproveCommissionUseCase,
     private readonly getRetentionOverview: GetRetentionOverviewUseCase,
     private readonly recordRetention: RecordRetentionSnapshotUseCase,
-    private readonly recordProductProfit: RecordProductProfitabilitySnapshotUseCase,
+    private readonly recordVerticalProfit: RecordVerticalProfitabilitySnapshotUseCase,
     private readonly runAssuranceScan: RunAssuranceScanUseCase,
     private readonly assuranceAdapter: P5P6AssuranceAdapter,
     private readonly getAudit: GetBusinessAuditUseCase,
@@ -277,18 +277,18 @@ export class EdgeRevenueOperationsController {
     });
   }
 
-  // --- Product profitability ----------------------------------------------
+  // --- Vertical profitability ----------------------------------------------
 
-  @Post('edge/revenue/product-profitability/snapshots')
+  @Post('edge/revenue/vertical-profitability/snapshots')
   @RequireEdgePermissions('platform:business:metrics:manage')
   @ApiOperation({
-    summary: 'Record product profitability (revenue MEASURED; margin null if costs UNAVAILABLE)',
+    summary: 'Record vertical profitability (revenue MEASURED; margin null if costs UNAVAILABLE)',
   })
-  recordProductProfitabilitySnapshot(
+  recordVerticalProfitabilitySnapshot(
     @Req() req: EdgeRequest,
-    @Body() body: RecordProductProfitabilitySnapshotDto,
+    @Body() body: RecordVerticalProfitabilitySnapshotDto,
   ) {
-    return this.recordProductProfit.execute({
+    return this.recordVerticalProfit.execute({
       actorId: actorId(req),
       ...body,
       costAmount: body.costAmount ?? null,

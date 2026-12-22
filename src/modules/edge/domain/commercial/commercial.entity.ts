@@ -42,16 +42,16 @@ export type CommercialCapabilityRef = {
   readonly commercialAvailability: string | null;
 };
 
-export function assertSameProductOwnership(input: {
-  productId: string;
-  otherProductId: string;
+export function assertSameVerticalOwnership(input: {
+  verticalId: string;
+  otherVerticalId: string;
   context: string;
 }): void {
-  if (input.productId !== input.otherProductId) {
+  if (input.verticalId !== input.otherVerticalId) {
     throw new DomainError(
       ErrorCode.VALIDATION_ERROR,
-      `Cross-product commercial association forbidden (${input.context})`,
-      [{ productId: input.productId, otherProductId: input.otherProductId }],
+      `Cross-vertical commercial association forbidden (${input.context})`,
+      [{ verticalId: input.verticalId, otherVerticalId: input.otherVerticalId }],
     );
   }
 }
@@ -86,13 +86,13 @@ export function assertCapabilityCommerciallyIncludable(
 }
 
 export type CommercialReadinessInput = {
-  readonly productLifecycleStatus: string;
+  readonly verticalLifecycleStatus: string;
   readonly hasPlanTier: boolean;
   readonly capabilityRefs: readonly CommercialCapabilityRef[];
   readonly inclusions: readonly { capabilityId: string; inclusionType: CommercialInclusionType }[];
   readonly priceBookCurrency?: string | null;
   readonly requireCurrencyOnPriceBook?: boolean;
-  readonly requireProductPublished?: boolean;
+  readonly requireVerticalPublished?: boolean;
   readonly forbidUnvalidatedCapabilities?: boolean;
   /** When false, plan-tier check is skipped (packages/addons/enterprise templates). */
   readonly requirePlanTier?: boolean;
@@ -110,16 +110,16 @@ export function evaluateCommercialReadiness(input: CommercialReadinessInput): {
   const blockers: string[] = [];
   const warnings: string[] = [];
 
-  const requirePublished = input.requireProductPublished !== false;
-  const productPublished = input.productLifecycleStatus === 'PUBLISHED';
+  const requirePublished = input.requireVerticalPublished !== false;
+  const verticalPublished = input.verticalLifecycleStatus === 'PUBLISHED';
   checks.push({
-    code: 'product.published',
-    passed: !requirePublished || productPublished,
-    message: productPublished
-      ? 'Product is published'
-      : 'Product is not published (commercial readiness blocked)',
+    code: 'vertical.published',
+    passed: !requirePublished || verticalPublished,
+    message: verticalPublished
+      ? 'Vertical is published'
+      : 'Vertical is not published (commercial readiness blocked)',
   });
-  if (requirePublished && !productPublished) blockers.push('product_not_published');
+  if (requirePublished && !verticalPublished) blockers.push('vertical_not_published');
 
   if (input.requirePlanTier !== false) {
     checks.push({

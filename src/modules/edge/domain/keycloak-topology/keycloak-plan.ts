@@ -33,15 +33,15 @@ function str(v: unknown): string | undefined {
 /** Compact, deterministic realm name decided by Edge (never free-form user input). */
 export function deriveRealmName(input: {
   tenantId: string;
-  productId: string;
+  verticalId: string;
   topologyType: string;
   profileOptions?: Record<string, unknown>;
 }): string {
   const prefix = str(input.profileOptions?.realmPrefix) ?? 'okapi';
   const tenant = input.tenantId.replace(/-/g, '').slice(0, 8);
-  const product = input.productId.replace(/-/g, '').slice(0, 8);
+  const vertical = input.verticalId.replace(/-/g, '').slice(0, 8);
   if (input.topologyType === KeycloakTopologyType.DEDICATED_REALM) {
-    return `${prefix}-t-${tenant}-p-${product}`.toLowerCase();
+    return `${prefix}-t-${tenant}-p-${vertical}`.toLowerCase();
   }
   return `${prefix}-shared`.toLowerCase();
 }
@@ -212,7 +212,7 @@ export function validateResourcePlan(
 
   const resolvedRealmName = deriveRealmName({
     tenantId: input.tenantId,
-    productId: input.productId,
+    verticalId: input.verticalId,
     topologyType,
     profileOptions: input.profileOptions,
   });
@@ -246,7 +246,7 @@ export function validateResourcePlan(
 export function computePlanFingerprint(input: KeycloakPlanInput): string {
   const material = {
     tenantId: input.tenantId,
-    productId: input.productId,
+    verticalId: input.verticalId,
     providerId: input.providerId,
     serverId: input.serverId,
     topologyType: input.topologyType,

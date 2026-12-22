@@ -32,7 +32,7 @@ const conflict = (message: string, code: string) =>
   new DomainError(ErrorCode.CONFLICT, message, [{ code }]);
 
 /**
- * Domains of the Product Tenants. A custom domain is ACTIVE only when the provider reports the
+ * Domains of the Vertical Tenants. A custom domain is ACTIVE only when the provider reports the
  * hostname AND the certificate active, the OIDC clients accept the host and the Business Backend
  * knows it. Every failure is recorded and retried by the worker.
  */
@@ -59,14 +59,14 @@ export class TenantDomainService {
     return this.repo.list(filter);
   }
 
-  async forTenant(productTenantId: string) {
+  async forTenant(verticalTenantId: string) {
     const [context, domains] = await Promise.all([
-      this.repo.tenantContext(productTenantId),
-      this.repo.listByTenant(productTenantId),
+      this.repo.tenantContext(verticalTenantId),
+      this.repo.listByTenant(verticalTenantId),
     ]);
-    if (!context) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product Tenant not found');
+    if (!context) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical Tenant not found');
     return {
-      productTenantId,
+      verticalTenantId,
       provisioned: context.provisioned,
       maxCustomDomains: this.limitOf(context.maxCustomDomains),
       organizations: context.organizations,
@@ -79,19 +79,19 @@ export class TenantDomainService {
    * Gives the tenant its only subdomain, shared by all its organizations (idempotent).
    * Null when no base domain is configured: the caller reports it, nothing is invented.
    */
-  async reserveSubdomain(productTenantId: string, actorId: string): Promise<TenantDomain | null> {
+  async reserveSubdomain(verticalTenantId: string, actorId: string): Promise<TenantDomain | null> {
     if (!this.options.baseDomain) return null;
-    const context = await this.repo.tenantContext(productTenantId);
-    if (!context) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product Tenant not found');
+    const context = await this.repo.tenantContext(verticalTenantId);
+    if (!context) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical Tenant not found');
     const candidates = subdomainCandidates({
       requested: context.requestedSubdomain,
       name: context.displayName,
-      tenantId: productTenantId,
+      tenantId: verticalTenantId,
     });
     for (const label of candidates) {
       const reserved = await this.repo.reserveSubdomain({
-        productTenantId,
-        productId: context.productId,
+        verticalTenantId,
+        verticalId: context.verticalId,
         hostname: `${label}.${this.options.baseDomain}`,
         actorId,
       });
@@ -105,8 +105,8 @@ export class TenantDomainService {
   }
 
   /** Active only once the Business Backend has confirmed that this host serves the tenant. */
-  async activateSubdomain(productTenantId: string, actorId: string): Promise<TenantDomain | null> {
-    const domain = (await this.repo.listByTenant(productTenantId)).find(
+  async activateSubdomain(verticalTenantId: string, actorId: string): Promise<TenantDomain | null> {
+    const domain = (await this.repo.listByTenant(verticalTenantId)).find(
       (d) => d.kind === 'SUBDOMAIN',
     );
     if (!domain || domain.status === 'ACTIVE') return domain ?? null;
@@ -124,7 +124,7 @@ export class TenantDomainService {
   }
 
   /** Tenants provisioned before subdomains existed. */
-  async assignSubdomain(productTenantId: string, actorId: string): Promise<TenantDomain> {
+  async assignSubdomain(verticalTenantId: string, actorId: string): Promise<TenantDomain> {
     if (!this.options.baseDomain) {
       throw new DomainError(
         ErrorCode.DEPENDENCY_UNAVAILABLE,
@@ -132,15 +132,15 @@ export class TenantDomainService {
         [{ code: 'BASE_DOMAIN_UNAVAILABLE' }],
       );
     }
-    await this.provisionedContext(productTenantId);
-    const domain = (await this.reserveSubdomain(productTenantId, actorId))!;
+    await this.provisionedContext(verticalTenantId);
+    const domain = (await this.reserveSubdomain(verticalTenantId, actorId))!;
     if (domain.status === 'ACTIVE') return domain;
-    await this.identity.allowHost(productTenantId, domain.hostname);
-    return (await this.activateSubdomain(productTenantId, actorId))!;
+    await this.identity.allowHost(verticalTenantId, domain.hostname);
+    return (await this.activateSubdomain(verticalTenantId, actorId))!;
   }
 
   async addCustom(input: {
-    productTenantId: string;
+    verticalTenantId: string;
     hostname: string;
     actorId: string;
   }): Promise<TenantDomain> {
@@ -156,8 +156,8 @@ export class TenantDomainService {
       this.options.cnameTarget,
     ]);
     const [context, domains] = await Promise.all([
-      this.provisionedContext(input.productTenantId),
-      this.repo.listByTenant(input.productTenantId),
+      this.provisionedContext(input.verticalTenantId),
+      this.repo.listByTenant(input.verticalTenantId),
     ]);
     const already = domains.find((d) => d.hostname === hostname && COUNTED.has(d.status));
     if (already) return already;
@@ -169,8 +169,8 @@ export class TenantDomainService {
       );
     }
     const created = await this.repo.createCustom({
-      productTenantId: input.productTenantId,
-      productId: context.productId,
+      verticalTenantId: input.verticalTenantId,
+      verticalId: context.verticalId,
       hostname,
       actorId: input.actorId,
     });
@@ -236,11 +236,11 @@ export class TenantDomainService {
   }
 
   private async handleRequest(
-    r: { productTenantId: string; hostname: string; request: 'ADD' | 'REMOVE' },
+    r: { verticalTenantId: string; hostname: string; request: 'ADD' | 'REMOVE' },
     actorId: string,
   ) {
     const refuse = (message: string) =>
-      this.remote!.apply(r.productTenantId, {
+      this.remote!.apply(r.verticalTenantId, {
         hostname: r.hostname,
         type: 'CUSTOM',
         status: 'DISABLED',
@@ -249,7 +249,7 @@ export class TenantDomainService {
         message,
       });
     if (r.request === 'REMOVE') {
-      const domain = (await this.repo.listByTenant(r.productTenantId)).find(
+      const domain = (await this.repo.listByTenant(r.verticalTenantId)).find(
         (d) => d.hostname === r.hostname && d.kind === 'CUSTOM',
       );
       if (domain) await this.remove(domain.id, actorId, 'Requested by the tenant');
@@ -349,7 +349,7 @@ export class TenantDomainService {
 
   private async serve(domain: TenantDomain, actorId: string): Promise<TenantDomain> {
     try {
-      await this.identity.allowHost(domain.productTenantId, domain.hostname);
+      await this.identity.allowHost(domain.verticalTenantId, domain.hostname);
       await this.tell(domain, 'ACTIVE');
     } catch (e) {
       return this.repo.update(domain, { lastError: messageOf(e) });
@@ -372,7 +372,7 @@ export class TenantDomainService {
     if (!isLost(seen)) return this.repo.update(domain, patch);
     const lost = await this.repo.update(domain, { ...patch, status: 'PENDING', isPrimary: false });
     await this.tell(lost, 'PENDING');
-    if (domain.isPrimary) await this.fallBackToSubdomain(domain.productTenantId);
+    if (domain.isPrimary) await this.fallBackToSubdomain(domain.verticalTenantId);
     await this.log('custom.lost', actorId, lost, {
       hostnameStatus: seen.hostnameStatus,
       tlsStatus: seen.tlsStatus,
@@ -383,7 +383,7 @@ export class TenantDomainService {
   /** Stops serving first, deletes at the provider last: a failure never leaves an orphan host. */
   private async detach(domain: TenantDomain, actorId: string): Promise<TenantDomain> {
     await this.tell(domain, 'DISABLED');
-    await this.identity.revokeHost(domain.productTenantId, domain.hostname);
+    await this.identity.revokeHost(domain.verticalTenantId, domain.hostname);
     if (domain.providerHostnameId) await this.provider.remove(domain.providerHostnameId);
     const removed = await this.repo.update(domain, {
       status: 'REMOVED',
@@ -392,13 +392,13 @@ export class TenantDomainService {
       providerTlsStatus: 'deleted',
       lastError: null,
     });
-    if (domain.isPrimary) await this.fallBackToSubdomain(domain.productTenantId);
+    if (domain.isPrimary) await this.fallBackToSubdomain(domain.verticalTenantId);
     await this.log('custom.removed', actorId, removed);
     return removed;
   }
 
-  private async fallBackToSubdomain(productTenantId: string) {
-    const subdomain = (await this.repo.listByTenant(productTenantId)).find(
+  private async fallBackToSubdomain(verticalTenantId: string) {
+    const subdomain = (await this.repo.listByTenant(verticalTenantId)).find(
       (d) => d.kind === 'SUBDOMAIN',
     );
     if (subdomain) await this.tell(await this.repo.setPrimary(subdomain), 'ACTIVE');
@@ -408,7 +408,7 @@ export class TenantDomainService {
     if (!this.remote) {
       throw new DomainError(ErrorCode.DEPENDENCY_UNAVAILABLE, 'Business Backend is not configured');
     }
-    await this.remote.apply(domain.productTenantId, {
+    await this.remote.apply(domain.verticalTenantId, {
       hostname: domain.hostname,
       type: domain.kind,
       status,
@@ -422,9 +422,9 @@ export class TenantDomainService {
     return planned ?? this.options.defaultMaxCustomDomains;
   }
 
-  private async provisionedContext(productTenantId: string) {
-    const context = await this.repo.tenantContext(productTenantId);
-    if (!context) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product Tenant not found');
+  private async provisionedContext(verticalTenantId: string) {
+    const context = await this.repo.tenantContext(verticalTenantId);
+    if (!context) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical Tenant not found');
     if (!context.provisioned) {
       throw conflict('The tenant is not active yet', 'TENANT_NOT_ACTIVE');
     }
@@ -452,7 +452,7 @@ export class TenantDomainService {
       actorId,
       subjectType: 'TENANT_DOMAIN',
       subjectId: domain.id,
-      details: { hostname: domain.hostname, productTenantId: domain.productTenantId, ...details },
+      details: { hostname: domain.hostname, verticalTenantId: domain.verticalTenantId, ...details },
     });
   }
 }

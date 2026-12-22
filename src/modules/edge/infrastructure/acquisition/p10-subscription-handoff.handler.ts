@@ -25,7 +25,7 @@ function metaString(
 /**
  * P10 → P5 bridge: subscription handoff requested creates a real P5 subscription
  * then completes the acquisition handoff with evidence. Honest failures only —
- * never invents commercialAccountId / commercialPlanId / productId.
+ * never invents commercialAccountId / commercialPlanId / verticalId.
  */
 @Injectable()
 export class P10SubscriptionHandoffHandler implements IntegrationEventHandler {
@@ -63,15 +63,15 @@ export class P10SubscriptionHandoffHandler implements IntegrationEventHandler {
 
     let commercialAccountId = handoff.commercialAccountId?.trim() || null;
     let commercialPlanId = handoff.commercialPlanId?.trim() || null;
-    let productId = metaString(handoff.metadata, 'productId');
+    let verticalId = metaString(handoff.metadata, 'verticalId');
 
     if (handoff.applicationId) {
       const application = await this.acquisition.getApplication(handoff.applicationId);
       if (application) {
-        productId =
-          productId ||
-          application.productId?.trim() ||
-          metaString(application.metadata, 'productId');
+        verticalId =
+          verticalId ||
+          application.verticalId?.trim() ||
+          metaString(application.metadata, 'verticalId');
         commercialPlanId =
           commercialPlanId ||
           application.commercialPlanId?.trim() ||
@@ -79,10 +79,10 @@ export class P10SubscriptionHandoffHandler implements IntegrationEventHandler {
       }
     }
 
-    if (!productId || !commercialAccountId || !commercialPlanId) {
+    if (!verticalId || !commercialAccountId || !commercialPlanId) {
       const prospect = await this.acquisition.getProspect(handoff.prospectId);
       if (prospect) {
-        productId = productId || prospect.productId?.trim() || null;
+        verticalId = verticalId || prospect.verticalId?.trim() || null;
         commercialAccountId =
           commercialAccountId || prospect.commercialAccountId?.trim() || null;
         commercialPlanId =
@@ -94,11 +94,11 @@ export class P10SubscriptionHandoffHandler implements IntegrationEventHandler {
       commercialPlanId ||
       metaString(handoff.metadata, 'commercialPlanId', 'planId');
 
-    if (!commercialAccountId || !commercialPlanId || !productId) {
+    if (!commercialAccountId || !commercialPlanId || !verticalId) {
       const missing = [
         !commercialAccountId ? 'commercialAccountId' : null,
         !commercialPlanId ? 'commercialPlanId' : null,
-        !productId ? 'productId' : null,
+        !verticalId ? 'verticalId' : null,
       ]
         .filter(Boolean)
         .join(', ');
@@ -122,7 +122,7 @@ export class P10SubscriptionHandoffHandler implements IntegrationEventHandler {
       const sub = await this.createSubscription.execute({
         actorId,
         accountId: commercialAccountId,
-        productId,
+        verticalId,
         planId: commercialPlanId,
         correlationId,
       });

@@ -151,10 +151,9 @@ export class EdgeMarketingController {
   @Get('strategies')
   @RequireEdgePermissions('platform:marketing:strategy:read')
   async strategies(
-    @Query('productId') productId?: string,
     @Query('verticalId') verticalId?: string,
   ) {
-    return { data: await this.listStrategies.execute({ productId, verticalId }) };
+    return { data: await this.listStrategies.execute({ verticalId }) };
   }
 
   @Post('strategies')
@@ -166,7 +165,6 @@ export class EdgeMarketingController {
       name: string;
       description?: string | null;
       scopeType: string;
-      productId?: string | null;
       verticalId?: string | null;
       marketId?: string | null;
     },
@@ -183,10 +181,9 @@ export class EdgeMarketingController {
   @Get('audiences')
   @RequireEdgePermissions('platform:marketing:audience:read')
   async audiences(
-    @Query('productId') productId?: string,
     @Query('verticalId') verticalId?: string,
   ) {
-    return { data: await this.listAudiences.execute({ productId, verticalId }) };
+    return { data: await this.listAudiences.execute({ verticalId }) };
   }
 
   @Post('audiences')
@@ -198,7 +195,6 @@ export class EdgeMarketingController {
       name: string;
       description?: string | null;
       audienceKind?: string;
-      productId?: string | null;
       verticalId?: string | null;
       rules?: {
         ruleType: string;
@@ -220,11 +216,10 @@ export class EdgeMarketingController {
   @Get('campaigns')
   @RequireEdgePermissions('platform:marketing:campaign:read')
   async campaigns(
-    @Query('productId') productId?: string,
-    @Query('status') status?: string,
     @Query('verticalId') verticalId?: string,
+    @Query('status') status?: string,
   ) {
-    return { data: await this.listCampaigns.execute({ productId, status, verticalId }) };
+    return { data: await this.listCampaigns.execute({ verticalId, status }) };
   }
 
   @Get('campaigns/:id')
@@ -243,8 +238,7 @@ export class EdgeMarketingController {
       description?: string | null;
       campaignType: string;
       objective?: string | null;
-      productId: string;
-      verticalId?: string | null;
+      verticalId: string;
       marketId?: string | null;
       segmentId?: string | null;
       icpId?: string | null;
@@ -317,10 +311,9 @@ export class EdgeMarketingController {
   @Get('forms')
   @RequireEdgePermissions('platform:marketing:form:manage')
   async forms(
-    @Query('productId') productId?: string,
     @Query('verticalId') verticalId?: string,
   ) {
-    return { data: await this.listForms.execute({ productId, verticalId }) };
+    return { data: await this.listForms.execute({ verticalId }) };
   }
 
   @Post('forms')
@@ -332,7 +325,7 @@ export class EdgeMarketingController {
       name: string;
       formType: string;
       slug: string;
-      productId?: string | null;
+      verticalId?: string | null;
       campaignId?: string | null;
       fields?: unknown[];
       requiredConsents?: unknown[];
@@ -394,10 +387,9 @@ export class EdgeMarketingController {
   @RequireEdgePermissions('platform:marketing:lead:read')
   async leads(
     @Query('status') status?: string,
-    @Query('productId') productId?: string,
     @Query('verticalId') verticalId?: string,
   ) {
-    return { data: await this.listLeads.execute({ status, productId, verticalId }) };
+    return { data: await this.listLeads.execute({ status, verticalId }) };
   }
 
   @Get('leads/:id')
@@ -477,7 +469,6 @@ export class EdgeMarketingController {
       scopeType: string;
       currency: string;
       plannedAmount: string;
-      productId?: string | null;
       verticalId?: string | null;
       campaignId?: string | null;
     },
@@ -487,8 +478,8 @@ export class EdgeMarketingController {
 
   @Get('contents')
   @RequireEdgePermissions('platform:marketing:content:read')
-  async contents(@Query('productId') productId?: string) {
-    return { data: await this.listContents.execute({ productId }) };
+  async contents(@Query('verticalId') verticalId?: string) {
+    return { data: await this.listContents.execute({ verticalId }) };
   }
 
   @Post('contents')
@@ -499,7 +490,6 @@ export class EdgeMarketingController {
       code: string;
       name: string;
       contentType: string;
-      productId?: string | null;
       verticalId?: string | null;
       locale?: string;
       body?: Record<string, unknown>;
@@ -512,7 +502,6 @@ export class EdgeMarketingController {
         code: payload.code,
         name: payload.name,
         contentType: payload.contentType,
-        productId: payload.productId,
         verticalId: payload.verticalId,
         locale: payload.locale,
         body: payload.body,
@@ -545,8 +534,8 @@ export class EdgeMarketingController {
 
   @Get('landing-pages')
   @RequireEdgePermissions('platform:marketing:landing_page:manage')
-  async landingPages(@Query('productId') productId?: string) {
-    return { data: await this.listLandings.execute({ productId }) };
+  async landingPages(@Query('verticalId') verticalId?: string) {
+    return { data: await this.listLandings.execute({ verticalId }) };
   }
 
   @Post('landing-pages')
@@ -558,7 +547,7 @@ export class EdgeMarketingController {
       name: string;
       pageType: string;
       slug: string;
-      productId?: string | null;
+      verticalId?: string | null;
       campaignId?: string | null;
       formId?: string | null;
       locale?: string;
@@ -777,7 +766,7 @@ export class EdgeMarketingController {
       code: string;
       name: string;
       description?: string | null;
-      productId?: string | null;
+      verticalId?: string | null;
       triggerType: string;
       definition: {
         entryStepKey: string;

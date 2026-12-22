@@ -18,8 +18,8 @@ export type StoredProvisioningAuthorization = {
   operation: string;
   accountId: string;
   subscriptionId: string;
-  productId: string;
-  productTenantId: string | null;
+  verticalId: string;
+  verticalTenantId: string | null;
   correlationId: string;
   causationId: string | null;
   idempotencyKey: string;
@@ -71,9 +71,8 @@ export type ProvisioningRequestHistoryEntry = {
 export type ListProvisioningRequestsFilter = {
   status?: string;
   accountId?: string;
-  productId?: string;
-  /** Workspace switch scope — only requests of products in this vertical. */
   verticalId?: string;
+  /** Workspace switch scope — only requests of verticals in this vertical. */
   subscriptionId?: string;
   environmentSlot?: string;
   from?: Date;
@@ -133,9 +132,9 @@ export interface ProvisioningRepositoryPort {
     authorizationRowId: string | null;
     operation: string;
     accountId: string;
-    productId: string;
+    verticalId: string;
     subscriptionId: string;
-    productTenantId: string | null;
+    verticalTenantId: string | null;
     correlationId: string;
     causationId: string | null;
     requestStatus: ProvisioningRequestStatus;

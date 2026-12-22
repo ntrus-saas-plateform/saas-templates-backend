@@ -364,7 +364,7 @@ export function assertSalesOrderStatusTransition(
 
 export function assertHandoffPackageComplete(input: {
   accountId?: string | null;
-  productId?: string | null;
+  verticalId?: string | null;
   commercialTermsPresent?: boolean;
   contractExecutedWhenRequired?: boolean;
   requireContract?: boolean;
@@ -374,8 +374,8 @@ export function assertHandoffPackageComplete(input: {
   if (!input.accountId) {
     throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Handoff requires commercial account');
   }
-  if (!input.productId) {
-    throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Handoff requires product');
+  if (!input.verticalId) {
+    throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Handoff requires vertical');
   }
   if (!input.commercialTermsPresent) {
     throw new DomainError(

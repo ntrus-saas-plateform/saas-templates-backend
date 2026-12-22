@@ -1,21 +1,21 @@
 /**
  * Public ecosystem + get-started catalog projections for the marketing site.
- * Composes P1 profiles/products/compatibilities + P7 experience applications.
+ * Composes P1 profiles/verticals/compatibilities + P7 experience applications.
  * Never invents commercial prices; empty enrichment is valid when catalog is sparse.
  */
 
 import {
   CompatibilityStatus,
   CompatibilityTargetType,
-} from '../../domain/product/product-compatibility.entity.js';
-import { ProductLifecycleStatus } from '../../domain/product/product.entity.js';
+} from '../../domain/vertical/vertical-compatibility.entity.js';
+import { CatalogLifecycleStatus } from '../../domain/vertical/vertical-catalog.entity.js';
 import type { CompatibilityRepositoryPort } from '../../domain/ports/compatibility-repository.port.js';
-import type { ProductRepositoryPort } from '../../domain/ports/product-repository.port.js';
+import type { VerticalCatalogRepositoryPort } from '../../domain/ports/vertical-catalog-repository.port.js';
 import type { ProfileRepositoryPort } from '../../domain/ports/profile-repository.port.js';
-import type { ExperienceRepositoryPort } from '../../domain/product-experience/experience-repository.port.js';
-import { ApplicationStatus } from '../../domain/product-experience/experience.types.js';
+import type { ExperienceRepositoryPort } from '../../domain/vertical-experience/experience-repository.port.js';
+import { ApplicationStatus } from '../../domain/vertical-experience/experience.types.js';
 import type { BusinessProfileTemplate } from '../../domain/market/business-profile.entity.js';
-import type { EdgeProduct } from '../../domain/product/product.entity.js';
+import type { VerticalCatalog } from '../../domain/vertical/vertical-catalog.entity.js';
 import {
   extractArchitecture,
   type ProfileArchitecture,
@@ -52,14 +52,14 @@ export type PublicEcosystemApplication = {
   name: string;
   description: string | null;
   family: string;
-  productId: string | null;
-  productSlug: string | null;
+  verticalId: string | null;
+  verticalSlug: string | null;
   status: string;
   metadata: Record<string, unknown>;
 };
 
 export type PublicEcosystemRelationship = {
-  type: 'profile_product' | 'product_application' | 'profile_application';
+  type: 'profile_vertical' | 'vertical_application' | 'profile_application';
   fromId: string;
   fromSlug: string;
   toId: string;
@@ -72,7 +72,7 @@ export type PublicEcosystemBundle = {
   profiles: PublicEcosystemProfile[];
   applications: PublicEcosystemApplication[];
   relationships: PublicEcosystemRelationship[];
-  products: Array<{
+  verticals: Array<{
     id: string;
     code: string;
     slug: string;
@@ -81,22 +81,22 @@ export type PublicEcosystemBundle = {
     commercialAvailability: string;
     hasPricing: boolean;
     configurable: boolean;
-    family: PublicGetStartedProductFamily;
-    /** Localized name / short description from product metadata.copy. */
-    copy?: Partial<Record<'en' | 'fr' | 'sw', PublicProductCopy>>;
+    family: PublicGetStartedVerticalFamily;
+    /** Localized name / short description from vertical metadata.copy. */
+    copy?: Partial<Record<'en' | 'fr' | 'sw', PublicVerticalCopy>>;
   }>;
 };
 
-export type PublicProductCopy = { name?: string; shortDescription?: string };
+export type PublicVerticalCopy = { name?: string; shortDescription?: string };
 
-function productCopyOf(
+function verticalCopyOf(
   meta: Record<string, unknown>,
-): Partial<Record<'en' | 'fr' | 'sw', PublicProductCopy>> {
+): Partial<Record<'en' | 'fr' | 'sw', PublicVerticalCopy>> {
   const copy = asRecord(meta.copy);
-  const out: Partial<Record<'en' | 'fr' | 'sw', PublicProductCopy>> = {};
+  const out: Partial<Record<'en' | 'fr' | 'sw', PublicVerticalCopy>> = {};
   for (const locale of ['en', 'fr', 'sw'] as const) {
     const row = asRecord(copy[locale]);
-    const entry: PublicProductCopy = {};
+    const entry: PublicVerticalCopy = {};
     if (typeof row.name === 'string' && row.name.trim()) entry.name = row.name.trim();
     if (typeof row.shortDescription === 'string' && row.shortDescription.trim()) {
       entry.shortDescription = row.shortDescription.trim();
@@ -106,17 +106,17 @@ function productCopyOf(
   return out;
 }
 
-export type PublicGetStartedProductFamily =
+export type PublicGetStartedVerticalFamily =
   | 'pos'
   | 'operations'
   | 'specialized'
   | 'other';
 
-export type PublicGetStartedProductCard = {
+export type PublicGetStartedVerticalCard = {
   slug: string;
   name: string;
   shortDescription: string;
-  family: PublicGetStartedProductFamily;
+  family: PublicGetStartedVerticalFamily;
   hasPricing: boolean;
   configurable: boolean;
 };
@@ -134,12 +134,12 @@ export type PublicGetStartedActivityCard = {
   label: string;
   headline: string;
   orientation: string | null;
-  products: PublicGetStartedProductCard[];
+  verticals: PublicGetStartedVerticalCard[];
   applications: PublicGetStartedAppCard[];
 };
 
-/** Products whose configurator page exists on the site; a price is never assumed from it. */
-const CONFIGURABLE_PRODUCT_SLUGS = new Set(['syntix-pharma', 'restaurant']);
+/** Verticals whose configurator page exists on the site; a price is never assumed from it. */
+const CONFIGURABLE_VERTICAL_SLUGS = new Set(['syntix-pharma', 'restaurant']);
 
 const COMPATIBLE_STATUSES = new Set<string>([
   CompatibilityStatus.COMPATIBLE,
@@ -207,7 +207,7 @@ function profileHeadlineOf(
   };
 }
 
-function productFamily(slug: string): PublicGetStartedProductFamily {
+function verticalFamily(slug: string): PublicGetStartedVerticalFamily {
   if (slug === 'okapi-pos') return 'pos';
   if (slug === 'restaurant') return 'operations';
   if (
@@ -251,13 +251,13 @@ function isActiveProfile(status: string): boolean {
   return s === 'ACTIVE' || s === 'PUBLISHED' || s === 'AVAILABLE' || s === 'PILOT';
 }
 
-async function loadPublishedProducts(
-  products: ProductRepositoryPort,
-): Promise<EdgeProduct[]> {
-  const listed = await products.list({
+async function loadPublishedVerticals(
+  verticals: VerticalCatalogRepositoryPort,
+): Promise<VerticalCatalog[]> {
+  const listed = await verticals.list({
     page: 1,
     limit: 200,
-    status: ProductLifecycleStatus.PUBLISHED,
+    status: CatalogLifecycleStatus.PUBLISHED,
   });
   return [...listed.items];
 }
@@ -265,17 +265,17 @@ async function loadPublishedProducts(
 export class GetPublicEcosystemBundleUseCase {
   constructor(
     private readonly profiles: ProfileRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly verticals: VerticalCatalogRepositoryPort,
     private readonly compatibilities: CompatibilityRepositoryPort,
     private readonly experience: ExperienceRepositoryPort,
   ) {}
 
   async execute(input?: { verticalId?: string }): Promise<PublicEcosystemBundle> {
-    const [profileRows, productRows, appListed] = await Promise.all([
+    const [profileRows, verticalRows, appListed] = await Promise.all([
       this.profiles.list(
         input?.verticalId ? { verticalId: input.verticalId } : undefined,
       ),
-      loadPublishedProducts(this.products),
+      loadPublishedVerticals(this.verticals),
       this.experience.listApplications({
         status: ApplicationStatus.PUBLISHED,
         limit: 200,
@@ -284,7 +284,7 @@ export class GetPublicEcosystemBundleUseCase {
     ]);
 
     const activeProfiles = profileRows.filter((p) => isActiveProfile(p.status));
-    const productById = new Map(productRows.map((p) => [p.id, p]));
+    const verticalById = new Map(verticalRows.map((p) => [p.id, p]));
 
     const publicProfiles: PublicEcosystemProfile[] = activeProfiles.map((p) => {
       const meta = asRecord(p.metadata);
@@ -314,7 +314,7 @@ export class GetPublicEcosystemBundleUseCase {
 
     const profileById = new Map(publicProfiles.map((p) => [p.id, p]));
 
-    const publicProducts = productRows.map((p) => {
+    const publicVerticals = verticalRows.map((p) => {
       const meta = asRecord(p.metadata);
       const marketingSlug =
         typeof meta.marketingSlug === 'string' && meta.marketingSlug.trim()
@@ -323,8 +323,8 @@ export class GetPublicEcosystemBundleUseCase {
       const slug = marketingSlug || p.slug;
       const configurable =
         meta.configurable === true ||
-        CONFIGURABLE_PRODUCT_SLUGS.has(slug) ||
-        CONFIGURABLE_PRODUCT_SLUGS.has(p.slug);
+        CONFIGURABLE_VERTICAL_SLUGS.has(slug) ||
+        CONFIGURABLE_VERTICAL_SLUGS.has(p.slug);
       const hasPricing =
         meta.hasPricing === true ||
         Boolean(meta.pricing);
@@ -337,19 +337,19 @@ export class GetPublicEcosystemBundleUseCase {
         commercialAvailability: String(p.commercialAvailability),
         hasPricing,
         configurable,
-        family: productFamily(slug),
-        copy: productCopyOf(meta),
+        family: verticalFamily(slug),
+        copy: verticalCopyOf(meta),
       };
     });
 
-    const publicProductById = new Map(publicProducts.map((p) => [p.id, p]));
+    const publicVerticalById = new Map(publicVerticals.map((p) => [p.id, p]));
 
     const publicApps: PublicEcosystemApplication[] = appListed.items.map((app) => {
       const meta = asRecord(app.metadata);
-      const publicProduct = app.productId
-        ? publicProductById.get(app.productId)
+      const publicVertical = app.verticalId
+        ? publicVerticalById.get(app.verticalId)
         : undefined;
-      const product = app.productId ? productById.get(app.productId) : undefined;
+      const vertical = app.verticalId ? verticalById.get(app.verticalId) : undefined;
       return {
         id: app.id,
         code: app.code,
@@ -357,8 +357,8 @@ export class GetPublicEcosystemBundleUseCase {
         name: app.name,
         description: app.description,
         family: appFamilyOf(String(app.applicationKind), meta),
-        productId: app.productId,
-        productSlug: publicProduct?.slug ?? product?.slug ?? null,
+        verticalId: app.verticalId,
+        verticalSlug: publicVertical?.slug ?? vertical?.slug ?? null,
         status: String(app.applicationStatus),
         metadata: meta,
       };
@@ -366,10 +366,10 @@ export class GetPublicEcosystemBundleUseCase {
 
     const relationships: PublicEcosystemRelationship[] = [];
 
-    for (const product of productRows) {
-      const publicProduct = publicProductById.get(product.id);
-      const productSlug = publicProduct?.slug ?? product.slug;
-      const comps = await this.compatibilities.listByProduct(product.id);
+    for (const vertical of verticalRows) {
+      const publicVertical = publicVerticalById.get(vertical.id);
+      const verticalSlug = publicVertical?.slug ?? vertical.slug;
+      const comps = await this.compatibilities.listByVertical(vertical.id);
       // Compatibility rows are history: only the latest decision per profile counts.
       const seenTargets = new Set<string>();
       for (const comp of [...comps].sort(
@@ -382,36 +382,36 @@ export class GetPublicEcosystemBundleUseCase {
         const profile = profileById.get(comp.targetId);
         if (!profile) continue;
         relationships.push({
-          type: 'profile_product',
+          type: 'profile_vertical',
           fromId: profile.id,
           fromSlug: profile.slug,
-          toId: product.id,
-          toSlug: productSlug,
+          toId: vertical.id,
+          toSlug: verticalSlug,
           status: String(comp.status),
         });
       }
     }
 
     for (const app of publicApps) {
-      if (!app.productId || !app.productSlug) continue;
+      if (!app.verticalId || !app.verticalSlug) continue;
       relationships.push({
-        type: 'product_application',
-        fromId: app.productId,
-        fromSlug: app.productSlug,
+        type: 'vertical_application',
+        fromId: app.verticalId,
+        fromSlug: app.verticalSlug,
         toId: app.id,
         toSlug: app.slug,
       });
     }
 
-    // Derive profile→application via shared products
-    const productsByProfile = new Map<string, Set<string>>();
+    // Derive profile→application via shared verticals
+    const verticalsByProfile = new Map<string, Set<string>>();
     for (const rel of relationships) {
-      if (rel.type !== 'profile_product') continue;
-      const set = productsByProfile.get(rel.fromSlug) ?? new Set<string>();
+      if (rel.type !== 'profile_vertical') continue;
+      const set = verticalsByProfile.get(rel.fromSlug) ?? new Set<string>();
       set.add(rel.toSlug);
-      productsByProfile.set(rel.fromSlug, set);
+      verticalsByProfile.set(rel.fromSlug, set);
     }
-    for (const [profileSlug, productSlugs] of productsByProfile) {
+    for (const [profileSlug, verticalSlugs] of verticalsByProfile) {
       const profile = publicProfiles.find((p) => p.slug === profileSlug);
       if (!profile) continue;
       const fitmentByAppSlug = new Map(
@@ -421,7 +421,7 @@ export class GetPublicEcosystemBundleUseCase {
         ]),
       );
       for (const app of publicApps) {
-        if (!app.productSlug || !productSlugs.has(app.productSlug)) continue;
+        if (!app.verticalSlug || !verticalSlugs.has(app.verticalSlug)) continue;
         const fitment = fitmentByAppSlug.get(app.slug);
         relationships.push({
           type: 'profile_application',
@@ -462,7 +462,7 @@ export class GetPublicEcosystemBundleUseCase {
       profiles: publicProfiles,
       applications: publicApps,
       relationships,
-      products: publicProducts,
+      verticals: publicVerticals,
     };
   }
 }
@@ -490,27 +490,27 @@ export class GetPublicGetStartedCatalogUseCase {
       profileBySlug.set(p.code.toLowerCase().replace(/_/g, '-'), p);
     }
 
-    const productsByProfile = new Map<string, PublicGetStartedProductCard[]>();
+    const verticalsByProfile = new Map<string, PublicGetStartedVerticalCard[]>();
     const appsByProfile = new Map<string, PublicGetStartedAppCard[]>();
 
     for (const rel of bundle.relationships) {
-      if (rel.type === 'profile_product') {
-        const product = bundle.products.find((p) => p.slug === rel.toSlug);
-        if (!product) continue;
-        const list = productsByProfile.get(rel.fromSlug) ?? [];
-        if (!list.some((x) => x.slug === product.slug)) {
+      if (rel.type === 'profile_vertical') {
+        const vertical = bundle.verticals.find((p) => p.slug === rel.toSlug);
+        if (!vertical) continue;
+        const list = verticalsByProfile.get(rel.fromSlug) ?? [];
+        if (!list.some((x) => x.slug === vertical.slug)) {
           const key = locale.trim().toLowerCase().slice(0, 2) as 'en' | 'fr' | 'sw';
-          const localized = product.copy?.[key];
+          const localized = vertical.copy?.[key];
           list.push({
-            slug: product.slug,
-            name: localized?.name ?? product.name,
+            slug: vertical.slug,
+            name: localized?.name ?? vertical.name,
             shortDescription:
-              localized?.shortDescription ?? product.shortDescription ?? '',
-            family: product.family,
-            hasPricing: product.hasPricing,
-            configurable: product.configurable,
+              localized?.shortDescription ?? vertical.shortDescription ?? '',
+            family: vertical.family,
+            hasPricing: vertical.hasPricing,
+            configurable: vertical.configurable,
           });
-          productsByProfile.set(rel.fromSlug, list);
+          verticalsByProfile.set(rel.fromSlug, list);
         }
       }
       if (rel.type === 'profile_application') {
@@ -605,7 +605,7 @@ export class GetPublicGetStartedCatalogUseCase {
         label,
         headline,
         orientation: profile?.orientation ?? null,
-        products: productsByProfile.get(seed.profileSlug) ?? [],
+        verticals: verticalsByProfile.get(seed.profileSlug) ?? [],
         applications: appsByProfile.get(seed.profileSlug) ?? [],
       };
     });

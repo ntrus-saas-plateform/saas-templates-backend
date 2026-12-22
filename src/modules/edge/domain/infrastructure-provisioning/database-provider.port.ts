@@ -11,7 +11,7 @@ export const INFRASTRUCTURE_PROVIDER_REGISTRY_PORT = Symbol(
 
 export type ProvisionNetworkInput = {
   tenantId: string;
-  productId: string;
+  verticalId: string;
   region: string;
   denyByDefault: boolean;
   publicEndpointAllowed: boolean;
@@ -27,7 +27,7 @@ export type ProvisionNetworkResult = {
 
 export type ProvisionStorageInput = {
   tenantId: string;
-  productId: string;
+  verticalId: string;
   region: string;
   sizeGb: number;
   encrypted: boolean;
@@ -42,7 +42,7 @@ export type ProvisionStorageResult = {
 
 export type ProvisionComputeInput = {
   tenantId: string;
-  productId: string;
+  verticalId: string;
   region: string;
   requirements: Record<string, unknown>;
 };

@@ -3,7 +3,7 @@
  * Distinct from Pharma — no copied plan contents. No invented prices.
  */
 
-export const RESTAURANT_PRODUCT_CODE = 'OKAPI_RESTAURANT';
+export const RESTAURANT_BRAND_CODE = 'OKAPI_RESTAURANT';
 export const RESTAURANT_VERTICAL_CODE = 'RESTAURANT';
 
 export const RESTAURANT_SEGMENTS = [
@@ -69,7 +69,7 @@ export const RESTAURANT_CAPABILITIES = [
   { code: 'max_users', name: 'Max users', category: 'QUOTA', status: 'AVAILABLE' as const },
   { code: 'max_pos_terminals', name: 'Max POS terminals', category: 'QUOTA', status: 'AVAILABLE' as const },
   { code: 'max_customers', name: 'Max customers', category: 'QUOTA', status: 'AVAILABLE' as const },
-  { code: 'max_products', name: 'Max products / menu items', category: 'QUOTA', status: 'AVAILABLE' as const },
+  { code: 'max_verticals', name: 'Max verticals / menu items', category: 'QUOTA', status: 'AVAILABLE' as const },
 ] as const;
 
 export const RESTAURANT_PACKAGES = [
@@ -91,7 +91,7 @@ export const RESTAURANT_PLANS = [
       max_users: 8,
       max_pos_terminals: 2,
       max_customers: 2000,
-      max_products: 500,
+      max_verticals: 500,
     },
   },
   {
@@ -105,7 +105,7 @@ export const RESTAURANT_PLANS = [
       max_users: 25,
       max_pos_terminals: 5,
       max_customers: 10000,
-      max_products: 2000,
+      max_verticals: 2000,
     },
   },
   {
@@ -130,7 +130,7 @@ export const RESTAURANT_PLANS = [
       max_users: 80,
       max_pos_terminals: 20,
       max_customers: 50000,
-      max_products: 5000,
+      max_verticals: 5000,
     },
   },
   {
@@ -157,7 +157,7 @@ export const RESTAURANT_PLANS = [
       max_users: 500,
       max_pos_terminals: 100,
       max_customers: 200000,
-      max_products: 20000,
+      max_verticals: 20000,
     },
   },
 ] as const;
@@ -167,8 +167,8 @@ export function restaurantPlanHasNoPlannedCaps(): boolean {
 }
 
 /**
- * CAFE pack under OKAPI_RESTAURANT (ADR-021 same Product Tenant).
- * commercialAvailability CONTROLLED — not a separate Product Tenant.
+ * CAFE pack under OKAPI_RESTAURANT (ADR-021 same Vertical Tenant).
+ * commercialAvailability CONTROLLED — not a separate Vertical Tenant.
  * No invented prices.
  */
 export const RESTAURANT_CAFE_CONTROLLED_PACK = {
@@ -182,7 +182,7 @@ export const RESTAURANT_CAFE_CONTROLLED_PACK = {
     max_users: 15,
     max_pos_terminals: 4,
     max_customers: 5000,
-    max_products: 800,
+    max_verticals: 800,
   },
   note: 'G11 Controlled rollout — same tenant family OKAPI_RESTAURANT (doc 39 Phase B)',
 } as const;

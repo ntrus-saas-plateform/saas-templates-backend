@@ -22,7 +22,7 @@ export interface ConnectivityAgentRepositoryPort {
   listAgents(filter: {
     status?: string;
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     q?: string;
     limit?: number;
     offset?: number;

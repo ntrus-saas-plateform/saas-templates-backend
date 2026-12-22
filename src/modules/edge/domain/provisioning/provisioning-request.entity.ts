@@ -13,9 +13,9 @@ export type ProvisioningRequestProps = {
   authorizationRowId: string | null;
   operation: string;
   accountId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId: string;
-  productTenantId: string | null;
+  verticalTenantId: string | null;
   correlationId: string;
   causationId: string | null;
   requestStatus: ProvisioningRequestStatus;
@@ -81,12 +81,12 @@ export function assertEnvironmentSlotRules(input: {
   }
 }
 
-export function assertAccountProductIntegrity(input: {
+export function assertAccountVerticalIntegrity(input: {
   authAccountId: string;
-  authProductId: string;
+  authVerticalId: string;
   authSubscriptionId: string;
   requestAccountId: string;
-  requestProductId: string;
+  requestVerticalId: string;
   requestSubscriptionId: string;
 }): void {
   if (input.authAccountId !== input.requestAccountId) {
@@ -94,9 +94,9 @@ export function assertAccountProductIntegrity(input: {
       { field: 'account_id' },
     ]);
   }
-  if (input.authProductId !== input.requestProductId) {
-    throw new DomainError(ErrorCode.FORBIDDEN, 'Authorization product mismatch', [
-      { field: 'product_id' },
+  if (input.authVerticalId !== input.requestVerticalId) {
+    throw new DomainError(ErrorCode.FORBIDDEN, 'Authorization vertical mismatch', [
+      { field: 'vertical_id' },
     ]);
   }
   if (input.authSubscriptionId !== input.requestSubscriptionId) {
@@ -111,19 +111,19 @@ export function assertAccountProductIntegrity(input: {
  * it does not create or bind infrastructure.
  */
 export function evaluateConditionalTenantReuse(input: {
-  proposedProductTenantId: string | null | undefined;
+  proposedVerticalTenantId: string | null | undefined;
   sameAccount: boolean;
-  sameProduct: boolean;
+  sameVertical: boolean;
   lifecycleCompatible: boolean;
   legalHold: boolean;
   securityHold: boolean;
   explicitReuseApproved: boolean;
 }): { reuse: boolean; reasonCode: string } {
-  if (!input.proposedProductTenantId) {
+  if (!input.proposedVerticalTenantId) {
     return { reuse: false, reasonCode: 'NO_EXISTING_TENANT' };
   }
-  if (!input.sameAccount || !input.sameProduct) {
-    return { reuse: false, reasonCode: 'ACCOUNT_OR_PRODUCT_MISMATCH' };
+  if (!input.sameAccount || !input.sameVertical) {
+    return { reuse: false, reasonCode: 'ACCOUNT_OR_VERTICAL_MISMATCH' };
   }
   if (input.legalHold) return { reuse: false, reasonCode: 'LEGAL_HOLD' };
   if (input.securityHold) return { reuse: false, reasonCode: 'SECURITY_HOLD' };

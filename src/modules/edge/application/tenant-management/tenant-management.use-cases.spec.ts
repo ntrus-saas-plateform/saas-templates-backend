@@ -26,13 +26,13 @@ import {
 function baseTenant() {
   return {
     id: '11111111-1111-4111-8111-111111111111',
-    productTenantId: '22222222-2222-4222-8222-222222222222',
+    verticalTenantId: '22222222-2222-4222-8222-222222222222',
     tenantCode: 'tn-demo',
     tenantSlug: 'tn-demo',
     displayName: 'Demo',
     legalNameRef: null,
-    productId: '33333333-3333-4333-8333-333333333333',
-    productCode: null,
+    verticalId: '33333333-3333-4333-8333-333333333333',
+    verticalCode: null,
     accountId: null,
     subscriptionId: null,
     classification: 'STANDARD',
@@ -227,8 +227,8 @@ describe('P8 tenant-management use cases', () => {
     const existing = { ...baseTenant(), legalHold: true, version: 4 };
     let upsertArg: { legalHold: boolean } | undefined;
     const repo = {
-      getByProductTenantId: vi.fn().mockResolvedValue(existing),
-      upsertByProductTenantId: vi.fn().mockImplementation(async (input) => {
+      getByVerticalTenantId: vi.fn().mockResolvedValue(existing),
+      upsertByVerticalTenantId: vi.fn().mockImplementation(async (input) => {
         upsertArg = input;
         return { ...existing, ...input, displayName: input.displayName };
       }),
@@ -242,10 +242,10 @@ describe('P8 tenant-management use cases', () => {
     const uc = new RegisterTenantUseCase(repo, outbox as never, audit as never);
     await uc.execute({
       actorId: 'registrar',
-      productTenantId: existing.productTenantId,
+      verticalTenantId: existing.verticalTenantId,
       tenantCode: existing.tenantCode,
       displayName: 'Updated display',
-      productId: existing.productId,
+      verticalId: existing.verticalId,
     });
 
     expect(upsertArg?.legalHold).toBe(true);
@@ -254,14 +254,14 @@ describe('P8 tenant-management use cases', () => {
   it('RunReconciliationUseCase persists uppercase reconciliation mode', async () => {
     let capturedMode: string | undefined;
     const repo = {
-      listDistinctProductTenantIdsFromP7: vi.fn().mockResolvedValue([]),
-      listRegistryProductTenantIds: vi.fn().mockResolvedValue([]),
+      listDistinctVerticalTenantIdsFromP7: vi.fn().mockResolvedValue([]),
+      listRegistryVerticalTenantIds: vi.fn().mockResolvedValue([]),
       createReconciliationRun: vi.fn().mockImplementation(async (input) => {
         capturedMode = input.mode;
         return { id: 'run-1', ...input };
       }),
       detectDuplicateRegistryRows: vi.fn().mockResolvedValue([]),
-      detectDuplicateAccountProductRefs: vi.fn().mockResolvedValue([]),
+      detectDuplicateAccountVerticalRefs: vi.fn().mockResolvedValue([]),
       updateReconciliationRun: vi.fn(),
     } as unknown as TenantManagementRepositoryPort;
 

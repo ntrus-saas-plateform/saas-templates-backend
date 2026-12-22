@@ -181,7 +181,7 @@ export type KeycloakCapabilitiesRecord = {
 export type KeycloakTopologyRecord = {
   id: string;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId: string | null;
   authorizationId: string | null;
   authorizationVersion: number | null;
@@ -404,7 +404,7 @@ export type KeycloakServerCapabilities = {
 
 export type KeycloakPlanInput = {
   tenantId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId?: string | null;
   authorizationId?: string | null;
   authorizationVersion?: number | null;

@@ -43,7 +43,7 @@ export class LifecyclePaginationQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productId?: string;
+  verticalId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

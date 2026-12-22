@@ -5,7 +5,7 @@
 
 import { EntitlementCapabilityKind, type EntitlementSource } from '../subscription/subscription.entity.js';
 
-export const SYNTIX_PRODUCT_CODE = 'SYNTIX_PHARMA';
+export const SYNTIX_BRAND_CODE = 'SYNTIX_PHARMA';
 export const SYNTIX_VERTICAL_CODE = 'PHARMACY';
 
 export type SeedCapabilityDef = {
@@ -202,8 +202,8 @@ export const SYNTIX_CAPABILITIES: readonly SeedCapabilityDef[] = [
     defaultLimit: 500,
   },
   {
-    code: 'max_products',
-    name: 'Max products',
+    code: 'max_verticals',
+    name: 'Max verticals',
     category: 'QUOTA',
     technicalStatus: 'AVAILABLE',
     commercialAvailability: 'AVAILABLE',
@@ -322,8 +322,8 @@ export const SYNTIX_VALUE_PROPOSITIONS = [
     segmentCode: 'PHARMA_CHAIN',
     customerProblem: 'Inconsistent branch operations and weak transfer control',
     proposedSolution: 'Chain package with transfers, reporting, and establishment quotas',
-    expectedOutcome: 'Centralized visibility across establishments of the same product',
-    differentiation: 'Multi-establishment = same product footprint, not multi-product',
+    expectedOutcome: 'Centralized visibility across establishments of the same vertical',
+    differentiation: 'Multi-establishment = same vertical footprint, not multi-vertical',
   },
   {
     code: 'VP_WHOLESALE_WAREHOUSE',
@@ -431,7 +431,7 @@ export const SYNTIX_PLANS: readonly SeedPlanDef[] = [
       max_users: 5,
       max_warehouses: 0,
       max_customers: 500,
-      max_products: 2000,
+      max_verticals: 2000,
     },
   },
   {
@@ -445,7 +445,7 @@ export const SYNTIX_PLANS: readonly SeedPlanDef[] = [
       max_users: 25,
       max_warehouses: 1,
       max_customers: 5000,
-      max_products: 10000,
+      max_verticals: 10000,
     },
   },
   {
@@ -468,7 +468,7 @@ export const SYNTIX_PLANS: readonly SeedPlanDef[] = [
       max_users: 100,
       max_warehouses: 5,
       max_customers: 25000,
-      max_products: 50000,
+      max_verticals: 50000,
     },
   },
   {
@@ -493,7 +493,7 @@ export const SYNTIX_PLANS: readonly SeedPlanDef[] = [
       max_users: 1000,
       max_warehouses: 50,
       max_customers: 100000,
-      max_products: 200000,
+      max_verticals: 200000,
     },
   },
 ];

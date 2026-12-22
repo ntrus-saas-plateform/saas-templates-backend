@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { InvoiceStatus } from '../../domain/billing/billing.entity.js';
 import { SandboxPaymentProviderAdapter } from '../../infrastructure/billing/sandbox-payment.adapter.js';
 import { LabBbProvisioningAdapter } from '../../infrastructure/provisioning/lab-bb-provisioning.adapter.js';
-import type { ControlV1BusinessBackendClient } from '../../infrastructure/product-control/control-v1-business-backend.client.js';
+import type { ControlV1BusinessBackendClient } from '../../infrastructure/vertical-control/control-v1-business-backend.client.js';
 import { MarkInvoicePaidIfSettledUseCase } from '../billing/billing.use-cases.js';
 import {
   PublishEntitlementsUseCase,
@@ -60,7 +60,7 @@ describe('live-complete orchestration PAID → lab_bb → portal ready', () => {
       id: 'sub-1',
       subscriptionNumber: 'SUB-1',
       accountId: 'acc-1',
-      productId: 'prod-pharmacy',
+      verticalId: 'prod-pharmacy',
       metadata: {},
       enterpriseProfile: {},
     };

@@ -2,32 +2,32 @@ import { describe, expect, it } from 'vitest';
 import {
   CompatibilityStatus,
   CompatibilityTargetType,
-  type ProductCompatibility,
-} from '../../domain/product/product-compatibility.entity.js';
+  type VerticalCompatibility,
+} from '../../domain/vertical/vertical-compatibility.entity.js';
 import {
   CommercialAvailability,
-  ProductLifecycleStatus,
-  type EdgeProduct,
-} from '../../domain/product/product.entity.js';
+  CatalogLifecycleStatus,
+  type VerticalCatalog,
+} from '../../domain/vertical/vertical-catalog.entity.js';
 import type { CompatibilityRepositoryPort } from '../../domain/ports/compatibility-repository.port.js';
-import type { ProductRepositoryPort } from '../../domain/ports/product-repository.port.js';
+import type { VerticalCatalogRepositoryPort } from '../../domain/ports/vertical-catalog-repository.port.js';
 import type { ProfileRepositoryPort } from '../../domain/ports/profile-repository.port.js';
-import type { ExperienceRepositoryPort } from '../../domain/product-experience/experience-repository.port.js';
+import type { ExperienceRepositoryPort } from '../../domain/vertical-experience/experience-repository.port.js';
 import type { BusinessProfileTemplate } from '../../domain/market/business-profile.entity.js';
 import {
   GetPublicEcosystemBundleUseCase,
   GetPublicGetStartedCatalogUseCase,
 } from './public-ecosystem.use-cases.js';
 
-function product(
-  partial: Partial<EdgeProduct> & Pick<EdgeProduct, 'id' | 'code' | 'slug' | 'name'>,
-): EdgeProduct {
+function vertical(
+  partial: Partial<VerticalCatalog> & Pick<VerticalCatalog, 'id' | 'code' | 'slug' | 'name'>,
+): VerticalCatalog {
   return {
     shortDescription: null,
     description: null,
     verticalId: 'vert-1',
-    productType: 'SAAS',
-    lifecycleStatus: ProductLifecycleStatus.PUBLISHED,
+    verticalType: 'SAAS',
+    lifecycleStatus: CatalogLifecycleStatus.PUBLISHED,
     commercialAvailability: CommercialAvailability.AVAILABLE,
     technicalStatus: null,
     defaultVersionId: null,
@@ -62,11 +62,11 @@ function profile(
 
 function buildUseCases(input: {
   profiles?: BusinessProfileTemplate[];
-  products?: EdgeProduct[];
-  compat?: ProductCompatibility[];
+  verticals?: VerticalCatalog[];
+  compat?: VerticalCompatibility[];
 }) {
   const profiles = input.profiles ?? [];
-  const products = input.products ?? [];
+  const verticals = input.verticals ?? [];
   const compat = input.compat ?? [];
 
   const profileRepo: ProfileRepositoryPort = {
@@ -81,10 +81,10 @@ function buildUseCases(input: {
     },
   };
 
-  const productRepo: ProductRepositoryPort = {
-    findById: async (id) => products.find((p) => p.id === id) ?? null,
-    findByCode: async (code) => products.find((p) => p.code === code) ?? null,
-    list: async () => ({ items: products, total: products.length }),
+  const verticalRepo: VerticalCatalogRepositoryPort = {
+    findById: async (id) => verticals.find((p) => p.id === id) ?? null,
+    findByCode: async (code) => verticals.find((p) => p.code === code) ?? null,
+    list: async () => ({ items: verticals, total: verticals.length }),
     create: async () => {
       throw new Error('not used');
     },
@@ -97,8 +97,8 @@ function buildUseCases(input: {
   };
 
   const compatibilityRepo: CompatibilityRepositoryPort = {
-    listByProduct: async (productId) =>
-      compat.filter((c) => c.productId === productId),
+    listByVertical: async (verticalId) =>
+      compat.filter((c) => c.verticalId === verticalId),
     upsert: async () => {
       throw new Error('not used');
     },
@@ -110,7 +110,7 @@ function buildUseCases(input: {
 
   const ecosystem = new GetPublicEcosystemBundleUseCase(
     profileRepo,
-    productRepo,
+    verticalRepo,
     compatibilityRepo,
     experienceRepo,
   );
@@ -119,7 +119,7 @@ function buildUseCases(input: {
 }
 
 describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', () => {
-  it('exposes marketingSlug on products and profile_product relationships', async () => {
+  it('exposes marketingSlug on verticals and profile_vertical relationships', async () => {
     const pharmacy = profile({
       id: 'prof-pharmacy',
       code: 'INDEPENDENT_RETAIL_PHARMACY',
@@ -136,7 +136,7 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
         headline: { en: 'Run your pharmacy', fr: 'Gérez votre pharmacie' },
       },
     });
-    const syntix = product({
+    const syntix = vertical({
       id: 'prod-syntix',
       code: 'SYNTIX_PHARMA',
       slug: 'syntix-pharma',
@@ -148,7 +148,7 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
         copy: { fr: { name: 'Syntix Pharma (FR)', shortDescription: 'Opérations officine' } },
       },
     });
-    const restaurantProduct = product({
+    const restaurantVertical = vertical({
       id: 'prod-rest',
       code: 'OKAPI_RESTAURANT',
       slug: 'okapi-restaurant',
@@ -173,12 +173,12 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
 
     const { ecosystem, getStarted } = buildUseCases({
       profiles: [pharmacy, restaurantProfile],
-      products: [syntix, restaurantProduct],
+      verticals: [syntix, restaurantVertical],
       compat: [
         {
           id: 'c1',
-          productId: syntix.id,
-          productVersionId: null,
+          verticalId: syntix.id,
+          verticalVersionId: null,
           targetType: CompatibilityTargetType.PROFILE,
           targetId: pharmacy.id,
           status: CompatibilityStatus.COMPATIBLE,
@@ -191,8 +191,8 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
         },
         {
           id: 'c2',
-          productId: restaurantProduct.id,
-          productVersionId: null,
+          verticalId: restaurantVertical.id,
+          verticalVersionId: null,
           targetType: CompatibilityTargetType.PROFILE,
           targetId: restaurantProfile.id,
           status: CompatibilityStatus.COMPATIBLE,
@@ -207,12 +207,12 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
     });
 
     const bundle = await ecosystem.execute();
-    expect(bundle.products.map((p) => p.slug).sort()).toEqual([
+    expect(bundle.verticals.map((p) => p.slug).sort()).toEqual([
       'restaurant',
       'syntix-pharma',
     ]);
     expect(
-      bundle.relationships.filter((r) => r.type === 'profile_product'),
+      bundle.relationships.filter((r) => r.type === 'profile_vertical'),
     ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -231,30 +231,30 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
     const pharmacyCard = catalog.activities.find((a) => a.id === 'pharmacy');
     expect(pharmacyCard?.label).toBe('Pharmacie');
     expect(pharmacyCard?.headline).toBe('Gérez votre pharmacie');
-    expect(pharmacyCard?.products.map((p) => p.slug)).toContain('syntix-pharma');
-    // Product cards use the requested locale from metadata.copy, else the base copy
-    const syntixCard = pharmacyCard?.products.find((p) => p.slug === 'syntix-pharma');
+    expect(pharmacyCard?.verticals.map((p) => p.slug)).toContain('syntix-pharma');
+    // Vertical cards use the requested locale from metadata.copy, else the base copy
+    const syntixCard = pharmacyCard?.verticals.find((p) => p.slug === 'syntix-pharma');
     expect(syntixCard?.name).toBe('Syntix Pharma (FR)');
     expect(syntixCard?.shortDescription).toBe('Opérations officine');
     expect(
-      catalog.activities.find((a) => a.id === 'restaurant')?.products[0]?.name,
+      catalog.activities.find((a) => a.id === 'restaurant')?.verticals[0]?.name,
     ).toBe('Okapi Restaurant');
 
     // Only activities described by published metadata are offered
     expect(catalog.activities.some((a) => a.id === 'construction')).toBe(false);
-    expect(catalog.activities.find((a) => a.id === 'restaurant')?.products[0]?.slug).toBe(
+    expect(catalog.activities.find((a) => a.id === 'restaurant')?.verticals[0]?.slug).toBe(
       'restaurant',
     );
   });
 
   it('uses only the latest compatibility decision per profile', async () => {
     const boutique = profile({ id: 'prof-boutique', code: 'BOUTIQUE', name: 'Boutique' });
-    const shared = product({ id: 'prod-retail', code: 'OKAPI_RETAIL', slug: 'okapi-retail', name: 'Okapi Retail' });
-    const own = product({ id: 'prod-boutique', code: 'OKAPI_BOUTIQUE', slug: 'okapi-boutique', name: 'Okapi Boutique' });
-    const row = (id: string, productId: string, status: CompatibilityStatus, at: string) => ({
+    const shared = vertical({ id: 'prod-retail', code: 'OKAPI_RETAIL', slug: 'okapi-retail', name: 'Okapi Retail' });
+    const own = vertical({ id: 'prod-boutique', code: 'OKAPI_BOUTIQUE', slug: 'okapi-boutique', name: 'Okapi Boutique' });
+    const row = (id: string, verticalId: string, status: CompatibilityStatus, at: string) => ({
       id,
-      productId,
-      productVersionId: null,
+      verticalId,
+      verticalVersionId: null,
       targetType: CompatibilityTargetType.PROFILE,
       targetId: boutique.id,
       status,
@@ -267,7 +267,7 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
     });
     const { ecosystem } = buildUseCases({
       profiles: [boutique],
-      products: [shared, own],
+      verticals: [shared, own],
       compat: [
         row('old', shared.id, CompatibilityStatus.COMPATIBLE, '2026-12-01T00:00:00Z'),
         row('new', shared.id, CompatibilityStatus.DEPRECATED, '2026-12-22T00:00:00Z'),
@@ -276,7 +276,7 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
     });
     const bundle = await ecosystem.execute();
     expect(
-      bundle.relationships.filter((r) => r.type === 'profile_product').map((r) => r.toSlug),
+      bundle.relationships.filter((r) => r.type === 'profile_vertical').map((r) => r.toSlug),
     ).toEqual(['okapi-boutique']);
   });
 
@@ -292,7 +292,7 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
           metadata: {},
         }),
       ],
-      products: [],
+      verticals: [],
     });
     const catalog = await getStarted.execute({ locale: 'en' });
     expect(catalog.activities.map((a) => a.label)).toEqual(['Some profile']);
@@ -304,7 +304,7 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
         profile({ id: 'p1', code: 'FLAGGED', name: 'Flagged', metadata: { getStarted: true } }),
         profile({ id: 'p2', code: 'NOT_FLAGGED', name: 'Not flagged', metadata: {} }),
       ],
-      products: [],
+      verticals: [],
     });
     const catalog = await getStarted.execute({ locale: 'en' });
     expect(catalog.activities.map((a) => a.label)).toEqual(['Flagged']);

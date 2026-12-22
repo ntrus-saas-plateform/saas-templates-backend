@@ -6,8 +6,8 @@ import {
   commercialPlanEntitlementSnapshot,
   EDGE_FAMILY_BY_PROFILE,
   entitlementSourcesForCommercialPlan,
-  productFamilyForProfileCode,
-  profileCodeForProductOrFamily,
+  verticalFamilyForProfileCode,
+  profileCodeForVerticalOrFamily,
 } from './commercial-plan-entitlements.js';
 import { RESTAURANT_CAFE_CONTROLLED_PACK } from './okapi-restaurant-catalog.seed.js';
 import { RETAIL_PLANS } from './okapi-retail-catalog.seed.js';
@@ -16,7 +16,7 @@ import { HOSPITALITY_PLANS } from './okapi-hospitality-catalog.seed.js';
 describe('commercial-plan-entitlements', () => {
   it('resolves beachhead Syntix Lite with PHARMACY profile', () => {
     const snap = commercialPlanEntitlementSnapshot('SYNTIX_LITE');
-    expect(snap?.productCode).toBe('SYNTIX_PHARMA');
+    expect(snap?.verticalCode).toBe('SYNTIX_PHARMA');
     expect(snap?.profileCode).toBe('PHARMACY');
     expect(snap?.capabilities.length).toBeGreaterThan(0);
     expect(snap?.roadmapStatus).toBe('BEACHHEAD');
@@ -24,20 +24,20 @@ describe('commercial-plan-entitlements', () => {
 
   it('resolves restaurant starter with RESTAURANT profile', () => {
     const snap = commercialPlanEntitlementSnapshot('OKAPI_REST_STARTER');
-    expect(snap?.productCode).toBe('OKAPI_RESTAURANT');
+    expect(snap?.verticalCode).toBe('OKAPI_RESTAURANT');
     expect(snap?.profileCode).toBe('RESTAURANT');
   });
 
-  it('maps product codes to BB profiles via bindings', () => {
-    expect(profileCodeForProductOrFamily('OKAPI_HOSPITALITY')).toBe('HOTEL_HOSPITALITY');
-    expect(profileCodeForProductOrFamily('OKAPI_RETAIL')).toBe('SUPERMARKET');
+  it('maps vertical codes to BB profiles via bindings', () => {
+    expect(profileCodeForVerticalOrFamily('OKAPI_HOSPITALITY')).toBe('HOTEL_HOSPITALITY');
+    expect(profileCodeForVerticalOrFamily('OKAPI_RETAIL')).toBe('SUPERMARKET');
   });
 
   it('keeps CAFE pack controlled under restaurant tenant', () => {
     expect(RESTAURANT_CAFE_CONTROLLED_PACK.bbProfileCode).toBe('CAFE');
     expect(RESTAURANT_CAFE_CONTROLLED_PACK.commercialAvailability).toBe('CONTROLLED_ROLLOUT');
     expect(RESTAURANT_CAFE_CONTROLLED_PACK.quotas.max_customers).toBe(5000);
-    expect(RESTAURANT_CAFE_CONTROLLED_PACK.quotas.max_products).toBe(800);
+    expect(RESTAURANT_CAFE_CONTROLLED_PACK.quotas.max_verticals).toBe(800);
   });
 
   it('resolves retail/hospitality stubs as non-sellable', () => {
@@ -60,10 +60,10 @@ describe('commercial-plan-entitlements', () => {
     expect(matrix.length).toBeGreaterThanOrEqual(4 * 4);
     for (const row of matrix) {
       expect(row.moduleCapabilityCodes.length).toBeGreaterThan(0);
-      expect(productFamilyForProfileCode(row.profileCode)).toBe(row.productFamily);
+      expect(verticalFamilyForProfileCode(row.profileCode)).toBe(row.verticalFamily);
       expect(() => assertPlanCapsAlignCapabilityCatalog(row.planCode)).not.toThrow();
     }
-    const families = new Set(matrix.map((r) => r.productFamily));
+    const families = new Set(matrix.map((r) => r.verticalFamily));
     for (const f of [
       'SYNTIX_PHARMA',
       'OKAPI_RESTAURANT',
@@ -86,7 +86,7 @@ describe('commercial-plan-entitlements', () => {
     expect(HOSPITALITY_PLANS).toHaveLength(4);
     for (const p of [...RETAIL_PLANS, ...HOSPITALITY_PLANS]) {
       expect(commercialPlanEntitlementSnapshot(p.code)?.sellable).toBe(false);
-      expect(() => assertCommercialPlanSellableOrThrow(p.code)).toThrow(/PRODUCT_NOT_SELLABLE/);
+      expect(() => assertCommercialPlanSellableOrThrow(p.code)).toThrow(/VERTICAL_NOT_SELLABLE/);
     }
     expect(() => assertCommercialPlanSellableOrThrow('SYNTIX_LITE')).not.toThrow();
   });

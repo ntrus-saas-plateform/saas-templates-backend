@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateProductReadiness, ReadinessResult } from './readiness.entity.js';
+import { evaluateVerticalReadiness, ReadinessResult } from './readiness.entity.js';
 
 describe('Readiness evaluate blockers', () => {
   it('returns READY when all checks pass', () => {
-    const result = evaluateProductReadiness({
-      productId: 'p1',
-      verticalId: 'v1',
+    const result = evaluateVerticalReadiness({
+      verticalId: 'p1',
       hasVersion: true,
       requiredCapabilityIds: ['c1'],
       validatedCapabilityIds: ['c1'],
@@ -17,9 +16,8 @@ describe('Readiness evaluate blockers', () => {
   });
 
   it('blocks when vertical or version missing', () => {
-    const result = evaluateProductReadiness({
-      productId: 'p1',
-      verticalId: null,
+    const result = evaluateVerticalReadiness({
+      verticalId: '',
       hasVersion: false,
       requiredCapabilityIds: [],
       validatedCapabilityIds: [],
@@ -33,9 +31,8 @@ describe('Readiness evaluate blockers', () => {
   });
 
   it('blocks unvalidated required capabilities and missing primary binding', () => {
-    const result = evaluateProductReadiness({
-      productId: 'p1',
-      verticalId: 'v1',
+    const result = evaluateVerticalReadiness({
+      verticalId: 'p1',
       hasVersion: true,
       requiredCapabilityIds: ['c1', 'c2'],
       validatedCapabilityIds: ['c1'],

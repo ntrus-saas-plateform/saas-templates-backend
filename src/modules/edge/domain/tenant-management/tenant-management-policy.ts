@@ -368,7 +368,7 @@ export type OperatorTenantAccess = {
   global: boolean;
   regions: string[];
   accountIds: string[];
-  productIds: string[];
+  verticalIds: string[];
   ownerIds: string[];
 };
 
@@ -377,7 +377,7 @@ export function buildOperatorTenantAccess(
   scopes: Array<{
     region?: string | null;
     accountId?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     ownerSubjectId?: string | null;
   }>,
 ): OperatorTenantAccess {
@@ -386,7 +386,7 @@ export function buildOperatorTenantAccess(
     global,
     regions: scopes.map((s) => s.region?.trim()).filter((v): v is string => Boolean(v)),
     accountIds: scopes.map((s) => s.accountId?.trim()).filter((v): v is string => Boolean(v)),
-    productIds: scopes.map((s) => s.productId?.trim()).filter((v): v is string => Boolean(v)),
+    verticalIds: scopes.map((s) => s.verticalId?.trim()).filter((v): v is string => Boolean(v)),
     ownerIds: scopes
       .map((s) => s.ownerSubjectId?.trim())
       .filter((v): v is string => Boolean(v)),
@@ -397,7 +397,7 @@ export function assertTenantInOperatorScope(
   tenant: {
     region: string | null;
     accountId: string | null;
-    productId: string;
+    verticalId: string;
     internalOwnerId: string | null;
   },
   access: OperatorTenantAccess,
@@ -410,7 +410,7 @@ export function assertTenantInOperatorScope(
     (access.accountIds.length > 0 &&
       tenant.accountId !== null &&
       access.accountIds.includes(tenant.accountId)) ||
-    (access.productIds.length > 0 && access.productIds.includes(tenant.productId)) ||
+    (access.verticalIds.length > 0 && access.verticalIds.includes(tenant.verticalId)) ||
     (access.ownerIds.length > 0 &&
       tenant.internalOwnerId !== null &&
       access.ownerIds.includes(tenant.internalOwnerId));

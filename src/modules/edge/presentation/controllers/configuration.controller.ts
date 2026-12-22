@@ -98,7 +98,7 @@ export class EdgeConfigurationController {
       code: body.code,
       name: body.name,
       description: body.description,
-      productId: body.productId,
+      verticalId: body.verticalId,
       schemaVersion: body.schemaVersion,
       jsonSchema: body.jsonSchema,
       metadata: body.metadata,
@@ -135,7 +135,7 @@ export class EdgeConfigurationController {
       code: body.code,
       name: body.name,
       description: body.description,
-      productId: body.productId,
+      verticalId: body.verticalId,
       schemaId: body.schemaId,
       runtimeProfileCode: body.runtimeProfileCode,
       deploymentProfileCode: body.deploymentProfileCode,
@@ -189,7 +189,7 @@ export class EdgeConfigurationController {
       code: body.code,
       name: body.name,
       description: body.description,
-      productId: body.productId,
+      verticalId: body.verticalId,
       templateRefs: body.templateRefs,
       dependencyRefs: body.dependencyRefs,
       payload: body.payload,
@@ -220,7 +220,7 @@ export class EdgeConfigurationController {
   async listAssignments(@Query() query: ConfigurationPaginationQueryDto) {
     return this.lists.assignments({
       tenantId: query.tenantId,
-      productId: query.productId,
+      verticalId: query.verticalId,
       limit: query.limit,
       offset: query.offset,
     });
@@ -248,7 +248,7 @@ export class EdgeConfigurationController {
     return this.assign.execute({
       actorId: actorId(req),
       tenantId: body.tenantId,
-      productId: body.productId,
+      verticalId: body.verticalId,
       provisioningRequestId: body.provisioningRequestId,
       bundleId: body.bundleId,
       bundleVersion: body.bundleVersion,

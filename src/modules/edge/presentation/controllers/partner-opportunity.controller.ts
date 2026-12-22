@@ -34,7 +34,7 @@ export class EdgePartnerOpportunityController {
       partnerCode: string;
       accountName: string;
       territoryCode?: string | null;
-      productSegment?: string | null;
+      verticalSegment?: string | null;
       estimatedMrr?: number | null;
       conflictWindowDays?: number;
       notes?: string | null;

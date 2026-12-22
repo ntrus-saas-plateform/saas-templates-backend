@@ -353,7 +353,7 @@ export class ListConfigurationUseCase {
   }
   assignments(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     limit?: number;
     offset?: number;
   }) {
@@ -389,7 +389,7 @@ export class CreateConfigurationSchemaUseCase {
     code: string;
     name: string;
     description?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     schemaVersion?: number;
     jsonSchema: Record<string, unknown>;
     metadata?: Record<string, unknown>;
@@ -406,7 +406,7 @@ export class CreateConfigurationSchemaUseCase {
           code: input.code.trim().toLowerCase(),
           name: input.name.trim(),
           description: input.description ?? null,
-          productId: input.productId ?? null,
+          verticalId: input.verticalId ?? null,
           schemaVersion: input.schemaVersion ?? 1,
           jsonSchema: input.jsonSchema,
           checksum,
@@ -455,7 +455,7 @@ export class CreateConfigurationTemplateUseCase {
     code: string;
     name: string;
     description?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     schemaId: string;
     runtimeProfileCode?: string | null;
     deploymentProfileCode?: string | null;
@@ -481,7 +481,7 @@ export class CreateConfigurationTemplateUseCase {
           code: input.code.trim().toLowerCase(),
           name: input.name.trim(),
           description: input.description ?? null,
-          productId: input.productId ?? null,
+          verticalId: input.verticalId ?? null,
           schemaId: input.schemaId,
           runtimeProfileCode: input.runtimeProfileCode ?? null,
           deploymentProfileCode: input.deploymentProfileCode ?? null,
@@ -590,7 +590,7 @@ export class CreateConfigurationBundleUseCase {
     code: string;
     name: string;
     description?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     templateRefs: Array<{ templateId: string; versionNumber: number }>;
     dependencyRefs?: string[];
     payload?: Record<string, unknown>;
@@ -624,7 +624,7 @@ export class CreateConfigurationBundleUseCase {
           code: input.code.trim().toLowerCase(),
           name: input.name.trim(),
           description: input.description ?? null,
-          productId: input.productId ?? null,
+          verticalId: input.verticalId ?? null,
           bundleStatus: ConfigurationBundleStatus.DRAFT,
           metadata: input.metadata ?? {},
           createdBy: input.actorId,
@@ -752,7 +752,7 @@ export class AssignTenantConfigurationUseCase {
   async execute(input: {
     actorId: string;
     tenantId: string;
-    productId: string;
+    verticalId: string;
     provisioningRequestId: string;
     bundleId: string;
     bundleVersion: number;
@@ -842,7 +842,7 @@ export class AssignTenantConfigurationUseCase {
       const assignment = await this.repo.createAssignment(
         {
           tenantId: input.tenantId,
-          productId: input.productId,
+          verticalId: input.verticalId,
           subscriptionId: input.subscriptionId ?? revalidated.subscriptionId ?? null,
           accountId: input.accountId ?? revalidated.accountId ?? null,
           bundleId: input.bundleId,
@@ -891,7 +891,7 @@ export class AssignTenantConfigurationUseCase {
           actorId: input.actorId,
           subjectType: 'TENANT_CONFIGURATION_ASSIGNMENT',
           subjectId: assignment.id,
-          details: { tenantId: assignment.tenantId, productId: assignment.productId },
+          details: { tenantId: assignment.tenantId, verticalId: assignment.verticalId },
         },
         client,
       );
@@ -988,7 +988,7 @@ export class RequestConfigurationDeploymentUseCase {
       inputSnapshot: {
         assignmentId: assignment.id,
         tenantId: assignment.tenantId,
-        productId: assignment.productId,
+        verticalId: assignment.verticalId,
         bundleId: assignment.bundleId,
         bundleVersion: assignment.bundleVersion,
         bundleChecksum: assignment.bundleChecksum,
@@ -1101,7 +1101,7 @@ export class RequestConfigurationRollbackUseCase {
       inputSnapshot: {
         assignmentId: assignment.id,
         tenantId: assignment.tenantId,
-        productId: assignment.productId,
+        verticalId: assignment.verticalId,
         authorizationRowId: assignment.authorizationRowId,
         authorizationVersion: assignment.authorizationVersion,
         provisioningRequestId: assignment.provisioningRequestId,
@@ -1222,7 +1222,7 @@ export class RequestConfigurationReconcileUseCase {
       inputSnapshot: {
         assignmentId: assignment.id,
         tenantId: assignment.tenantId,
-        productId: assignment.productId,
+        verticalId: assignment.verticalId,
         authorizationRowId: assignment.authorizationRowId,
         authorizationVersion: assignment.authorizationVersion,
         provisioningRequestId: assignment.provisioningRequestId,

@@ -86,7 +86,7 @@ export class PgConnectivityAgentRepository implements ConnectivityAgentRepositor
       agentCode: str(row.agent_code),
       displayName: str(row.display_name),
       tenantId: strOrNull(row.tenant_id),
-      productId: strOrNull(row.product_id),
+      verticalId: strOrNull(row.vertical_id),
       deploymentProfileCode: strOrNull(row.deployment_profile_code),
       agentStatus: str(row.agent_status) as AgentStatus,
       publicKeyRef: str(row.public_key_ref),
@@ -173,7 +173,7 @@ export class PgConnectivityAgentRepository implements ConnectivityAgentRepositor
     try {
       const rows = await this.q(
         `INSERT INTO edge_p7_connectivity_agents (
-           id, agent_code, display_name, tenant_id, product_id, deployment_profile_code,
+           id, agent_code, display_name, tenant_id, vertical_id, deployment_profile_code,
            agent_status, public_key_ref, certificate_ref, outbound_only,
            last_seen_at, revoked_at, revocation_reason, metadata, created_by, updated_by, version
          ) VALUES (
@@ -185,7 +185,7 @@ export class PgConnectivityAgentRepository implements ConnectivityAgentRepositor
           input.agentCode,
           input.displayName,
           input.tenantId,
-          input.productId,
+          input.verticalId,
           input.deploymentProfileCode,
           input.agentStatus,
           input.publicKeyRef,
@@ -222,7 +222,7 @@ export class PgConnectivityAgentRepository implements ConnectivityAgentRepositor
   async listAgents(filter: {
     status?: string;
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     q?: string;
     limit?: number;
     offset?: number;
@@ -239,9 +239,9 @@ export class PgConnectivityAgentRepository implements ConnectivityAgentRepositor
       params.push(filter.tenantId);
       where.push(`tenant_id = $${params.length}::uuid`);
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}::uuid`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}::uuid`);
     }
     if (filter.q) {
       params.push(`%${filter.q}%`);
@@ -274,7 +274,7 @@ export class PgConnectivityAgentRepository implements ConnectivityAgentRepositor
       `UPDATE edge_p7_connectivity_agents SET
          display_name = COALESCE($3, display_name),
          tenant_id = COALESCE($4::uuid, tenant_id),
-         product_id = COALESCE($5::uuid, product_id),
+         vertical_id = COALESCE($5::uuid, vertical_id),
          deployment_profile_code = COALESCE($6, deployment_profile_code),
          agent_status = COALESCE($7, agent_status),
          public_key_ref = COALESCE($8, public_key_ref),
@@ -294,7 +294,7 @@ export class PgConnectivityAgentRepository implements ConnectivityAgentRepositor
         expectedVersion,
         patch.displayName ?? null,
         patch.tenantId === undefined ? null : patch.tenantId,
-        patch.productId === undefined ? null : patch.productId,
+        patch.verticalId === undefined ? null : patch.verticalId,
         patch.deploymentProfileCode === undefined ? null : patch.deploymentProfileCode,
         patch.agentStatus ?? null,
         patch.publicKeyRef ?? null,

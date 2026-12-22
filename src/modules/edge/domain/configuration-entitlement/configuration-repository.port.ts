@@ -95,11 +95,11 @@ export interface ConfigurationRepositoryPort {
   getAssignment(id: string): Promise<TenantConfigurationAssignmentRecord | null>;
   getActiveAssignment(
     tenantId: string,
-    productId: string,
+    verticalId: string,
   ): Promise<TenantConfigurationAssignmentRecord | null>;
   listAssignments(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     limit?: number;
     offset?: number;
   }): Promise<{ items: TenantConfigurationAssignmentRecord[]; total: number }>;
@@ -120,7 +120,7 @@ export interface ConfigurationRepositoryPort {
   ): Promise<EntitlementDeploymentRecord>;
   getEntitlementByDigest(
     tenantId: string,
-    productId: string,
+    verticalId: string,
     payloadDigest: string,
   ): Promise<EntitlementDeploymentRecord | null>;
   listEntitlementDeployments(

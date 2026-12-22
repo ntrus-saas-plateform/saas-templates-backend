@@ -40,7 +40,7 @@ export class ActivationPaginationQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productId?: string;
+  verticalId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -55,7 +55,7 @@ export class CreateReadinessEvaluationDto {
 
   @ApiProperty()
   @IsUUID()
-  productId!: string;
+  verticalId!: string;
 
   @ApiProperty({ description: 'P7.1 provisioning request id (binds authorization)' })
   @IsUUID()
@@ -84,7 +84,7 @@ export class CreateActivationRecordDto {
 
   @ApiProperty()
   @IsUUID()
-  productId!: string;
+  verticalId!: string;
 
   @ApiProperty({ description: 'P7.1 provisioning request id (binds authorization)' })
   @IsUUID()

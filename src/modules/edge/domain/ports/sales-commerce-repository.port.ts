@@ -42,7 +42,7 @@ export type OfferConfiguration = {
   readonly accountId: string;
   readonly version: number;
   readonly status: string;
-  readonly productId: string;
+  readonly verticalId: string;
   readonly planId: string | null;
   readonly solutionPackageId: string | null;
   readonly addonIds: unknown[];
@@ -140,7 +140,7 @@ export type SalesContract = {
   readonly contractType: string;
   readonly status: string;
   readonly currentVersion: number;
-  readonly productId: string | null;
+  readonly verticalId: string | null;
   readonly currency: string;
   readonly contractValue: string | null;
   readonly commercialTermsSnapshot: Record<string, unknown>;
@@ -158,7 +158,7 @@ export type SalesOrder = {
   readonly opportunityId: string | null;
   readonly quoteId: string | null;
   readonly status: string;
-  readonly productId: string | null;
+  readonly verticalId: string | null;
   readonly currency: string;
   readonly totalAmount: string;
   readonly commercialTerms: Record<string, unknown>;
@@ -226,7 +226,7 @@ export interface SalesCommerceRepositoryPort {
     opportunityId: string;
     accountId: string;
     version: number;
-    productId: string;
+    verticalId: string;
     planId?: string | null;
     solutionPackageId?: string | null;
     addonIds?: unknown[];
@@ -265,7 +265,7 @@ export interface SalesCommerceRepositoryPort {
       discountPercent?: number;
       discountAmount?: number;
       lineTotal: number;
-      productId?: string | null;
+      verticalId?: string | null;
       planId?: string | null;
       packageId?: string | null;
       addonId?: string | null;
@@ -301,7 +301,7 @@ export interface SalesCommerceRepositoryPort {
       discountPercent?: number;
       discountAmount?: number;
       lineTotal: number;
-      productId?: string | null;
+      verticalId?: string | null;
       planId?: string | null;
       packageId?: string | null;
       addonId?: string | null;
@@ -371,7 +371,7 @@ export interface SalesCommerceRepositoryPort {
     status?: string;
     subjectType?: string;
     subjectId?: string;
-    /** Dual-mode: scope via subject → opportunity/product → vertical */
+    /** Dual-mode: scope via subject → opportunity/vertical → vertical */
     verticalId?: string;
   }): Promise<SalesApproval[]>;
   decideApproval(input: {
@@ -389,7 +389,7 @@ export interface SalesCommerceRepositoryPort {
     opportunityId?: string | null;
     quoteId?: string | null;
     contractType?: string;
-    productId?: string | null;
+    verticalId?: string | null;
     currency?: string;
     contractValue?: number | null;
     commercialTermsSnapshot?: Record<string, unknown>;
@@ -429,7 +429,6 @@ export interface SalesCommerceRepositoryPort {
     contractId?: string | null;
     opportunityId?: string | null;
     quoteId?: string | null;
-    productId?: string | null;
     verticalId?: string | null;
     currency?: string;
     totalAmount?: number;
@@ -483,7 +482,7 @@ export interface SalesCommerceRepositoryPort {
     externalSystem: string;
     externalRef: string;
     refType?: string;
-    productId?: string | null;
+    verticalId?: string | null;
     confirmed?: boolean;
   }): Promise<void>;
 
@@ -491,7 +490,6 @@ export interface SalesCommerceRepositoryPort {
     model: 'PIPELINE' | 'WEIGHTED' | 'BEST_CASE' | 'COMMIT' | 'MOST_LIKELY';
     ownerAdministratorId?: string | null;
     teamId?: string | null;
-    productId?: string | null;
     verticalId?: string | null;
   }): Promise<{
     currency: string;

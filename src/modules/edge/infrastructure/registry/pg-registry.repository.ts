@@ -6,10 +6,10 @@ import type { RegistryRepositoryPort } from '../../domain/registry/registry-repo
 import type {
   CompatibilityEvaluation,
   DeploymentProfile,
-  ProductControlContract,
-  ProductPlatform,
-  ProductRegistryRecord,
-  ProductTechnicalVersion,
+  VerticalControlContract,
+  VerticalPlatform,
+  VerticalRegistryRecord,
+  VerticalTechnicalVersion,
   RegistryHistoryEntry,
   RegistryResourceType,
   RuntimeEnvironment,
@@ -47,13 +47,13 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
     return res.rows as T[];
   }
 
-  async createProductRegistry(input: Omit<
-    ProductRegistryRecord,
+  async createVerticalRegistry(input: Omit<
+    VerticalRegistryRecord,
     'id' | 'createdAt' | 'updatedAt' | 'version' | 'provisionable'
-  > & { provisionable?: boolean }, client?: unknown): Promise<ProductRegistryRecord> {
+  > & { provisionable?: boolean }, client?: unknown): Promise<VerticalRegistryRecord> {
     const rows = await this.q(
-      `INSERT INTO edge_p7_product_registry (
-         product_id, code, name, description, vertical_category, registry_status,
+      `INSERT INTO edge_p7_vertical_registry (
+         vertical_id, code, name, description, vertical_category, registry_status,
          certification_status, provisionable, technical_constraints, declared_capabilities,
          compatible_platform_ids, compatible_environment_ids, compatible_profile_ids,
          compatible_contract_ids, metadata, created_by, updated_by
@@ -61,7 +61,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
          $1,$2,$3,$4,$5,$6,$7,FALSE,$8::jsonb,$9::jsonb,$10,$11,$12,$13,$14::jsonb,$15,$15
        ) RETURNING *`,
       [
-        input.productId,
+        input.verticalId,
         input.code,
         input.name,
         input.description,
@@ -79,17 +79,17 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
       ],
       client,
     );
-    return this.mapProduct(rows[0]!);
+    return this.mapVertical(rows[0]!);
   }
 
-  async updateProductRegistry(
+  async updateVerticalRegistry(
     id: string,
-    patch: Partial<ProductRegistryRecord>,
+    patch: Partial<VerticalRegistryRecord>,
     expectedVersion: number,
     client?: unknown,
-  ): Promise<ProductRegistryRecord> {
+  ): Promise<VerticalRegistryRecord> {
     const rows = await this.q(
-      `UPDATE edge_p7_product_registry SET
+      `UPDATE edge_p7_vertical_registry SET
          name = COALESCE($3, name),
          description = COALESCE($4, description),
          vertical_category = COALESCE($5, vertical_category),
@@ -129,24 +129,24 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
       client,
     );
     if (!rows[0]) {
-      throw new DomainError(ErrorCode.CONFLICT, 'Product registry version conflict or missing');
+      throw new DomainError(ErrorCode.CONFLICT, 'Vertical registry version conflict or missing');
     }
-    return this.mapProduct(rows[0]);
+    return this.mapVertical(rows[0]);
   }
 
-  async getProductRegistry(id: string) {
-    const rows = await this.q(`SELECT * FROM edge_p7_product_registry WHERE id = $1`, [id]);
-    return rows[0] ? this.mapProduct(rows[0]) : null;
+  async getVerticalRegistry(id: string) {
+    const rows = await this.q(`SELECT * FROM edge_p7_vertical_registry WHERE id = $1`, [id]);
+    return rows[0] ? this.mapVertical(rows[0]) : null;
   }
 
-  async getProductRegistryByProductId(productId: string) {
-    const rows = await this.q(`SELECT * FROM edge_p7_product_registry WHERE product_id = $1`, [
-      productId,
+  async getVerticalRegistryByVerticalId(verticalId: string) {
+    const rows = await this.q(`SELECT * FROM edge_p7_vertical_registry WHERE vertical_id = $1`, [
+      verticalId,
     ]);
-    return rows[0] ? this.mapProduct(rows[0]) : null;
+    return rows[0] ? this.mapVertical(rows[0]) : null;
   }
 
-  async listProductRegistries(filter: { limit?: number; offset?: number; status?: string; q?: string }) {
+  async listVerticalRegistries(filter: { limit?: number; offset?: number; status?: string; q?: string }) {
     const limit = Math.min(filter.limit ?? 20, 100);
     const offset = filter.offset ?? 0;
     const params: unknown[] = [];
@@ -161,25 +161,25 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_product_registry ${wh}`,
+      `SELECT COUNT(*)::text AS c FROM edge_p7_vertical_registry ${wh}`,
       params,
     );
     params.push(limit, offset);
     const rows = await this.q(
-      `SELECT * FROM edge_p7_product_registry ${wh}
+      `SELECT * FROM edge_p7_vertical_registry ${wh}
        ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
-    return { items: rows.map((r) => this.mapProduct(r)), total: Number(count[0]?.c ?? 0) };
+    return { items: rows.map((r) => this.mapVertical(r)), total: Number(count[0]?.c ?? 0) };
   }
 
   async createTechnicalVersion(
-    input: Omit<ProductTechnicalVersion, 'id' | 'createdAt' | 'updatedAt'>,
+    input: Omit<VerticalTechnicalVersion, 'id' | 'createdAt' | 'updatedAt'>,
     client?: unknown,
   ) {
     const rows = await this.q(
-      `INSERT INTO edge_p7_product_technical_versions (
-         product_registry_id, technical_version, release_channel, version_status,
+      `INSERT INTO edge_p7_vertical_technical_versions (
+         vertical_registry_id, technical_version, release_channel, version_status,
          compatible_contract_versions, compatible_profile_codes, compatible_runtime_types,
          schema_compatibility, api_compatibility, available_from, support_ends_at,
          certification_metadata, change_summary, immutable_after_publish, metadata,
@@ -189,7 +189,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
          $12::jsonb,$13,$14,$15::jsonb,$16,$16
        ) RETURNING *`,
       [
-        input.productRegistryId,
+        input.verticalRegistryId,
         input.technicalVersion,
         input.releaseChannel,
         input.versionStatus,
@@ -211,9 +211,9 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
     return this.mapVersion(rows[0]!);
   }
 
-  async updateTechnicalVersion(id: string, patch: Partial<ProductTechnicalVersion>, client?: unknown) {
+  async updateTechnicalVersion(id: string, patch: Partial<VerticalTechnicalVersion>, client?: unknown) {
     const rows = await this.q(
-      `UPDATE edge_p7_product_technical_versions SET
+      `UPDATE edge_p7_vertical_technical_versions SET
          release_channel = COALESCE($2, release_channel),
          version_status = COALESCE($3, version_status),
          compatible_contract_versions = COALESCE($4::jsonb, compatible_contract_versions),
@@ -254,41 +254,41 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
   }
 
   async getTechnicalVersion(id: string) {
-    const rows = await this.q(`SELECT * FROM edge_p7_product_technical_versions WHERE id = $1`, [
+    const rows = await this.q(`SELECT * FROM edge_p7_vertical_technical_versions WHERE id = $1`, [
       id,
     ]);
     return rows[0] ? this.mapVersion(rows[0]) : null;
   }
 
   async listTechnicalVersions(
-    productRegistryId: string,
+    verticalRegistryId: string,
     filter?: { limit?: number; offset?: number; status?: string },
   ) {
     const limit = Math.min(filter?.limit ?? 20, 100);
     const offset = filter?.offset ?? 0;
-    const params: unknown[] = [productRegistryId];
-    let wh = 'WHERE product_registry_id = $1';
+    const params: unknown[] = [verticalRegistryId];
+    let wh = 'WHERE vertical_registry_id = $1';
     if (filter?.status) {
       params.push(filter.status);
       wh += ` AND version_status = $${params.length}`;
     }
     const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_product_technical_versions ${wh}`,
+      `SELECT COUNT(*)::text AS c FROM edge_p7_vertical_technical_versions ${wh}`,
       params,
     );
     params.push(limit, offset);
     const rows = await this.q(
-      `SELECT * FROM edge_p7_product_technical_versions ${wh}
+      `SELECT * FROM edge_p7_vertical_technical_versions ${wh}
        ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
     return { items: rows.map((r) => this.mapVersion(r)), total: Number(count[0]?.c ?? 0) };
   }
 
-  async createPlatform(input: Omit<ProductPlatform, 'id' | 'createdAt' | 'updatedAt' | 'version'>, client?: unknown) {
+  async createPlatform(input: Omit<VerticalPlatform, 'id' | 'createdAt' | 'updatedAt' | 'version'>, client?: unknown) {
     const rows = await this.q(
-      `INSERT INTO edge_p7_product_platforms (
-         code, name, description, platform_type, business_backend_id, allowed_product_ids,
+      `INSERT INTO edge_p7_vertical_platforms (
+         code, name, description, platform_type, business_backend_id, allowed_vertical_ids,
          supported_environment_types, supported_profile_codes, connectivity_reference,
          secure_config_ref, integration_protocol_version, control_contract_version,
          certification_status, operational_status, declared_capabilities, constraints,
@@ -302,7 +302,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
         input.description,
         input.platformType,
         input.businessBackendId,
-        input.allowedProductIds ?? [],
+        input.allowedVerticalIds ?? [],
         JSON.stringify(input.supportedEnvironmentTypes ?? []),
         JSON.stringify(input.supportedProfileCodes ?? []),
         input.connectivityReference,
@@ -321,12 +321,12 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
     return this.mapPlatform(rows[0]!);
   }
 
-  async updatePlatform(id: string, patch: Partial<ProductPlatform>, expectedVersion: number, client?: unknown) {
+  async updatePlatform(id: string, patch: Partial<VerticalPlatform>, expectedVersion: number, client?: unknown) {
     const rows = await this.q(
-      `UPDATE edge_p7_product_platforms SET
+      `UPDATE edge_p7_vertical_platforms SET
          name = COALESCE($3, name),
          description = COALESCE($4, description),
-         allowed_product_ids = COALESCE($5, allowed_product_ids),
+         allowed_vertical_ids = COALESCE($5, allowed_vertical_ids),
          supported_environment_types = COALESCE($6::jsonb, supported_environment_types),
          supported_profile_codes = COALESCE($7::jsonb, supported_profile_codes),
          connectivity_reference = COALESCE($8, connectivity_reference),
@@ -348,7 +348,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
         expectedVersion,
         patch.name ?? null,
         patch.description ?? null,
-        patch.allowedProductIds ?? null,
+        patch.allowedVerticalIds ?? null,
         patch.supportedEnvironmentTypes
           ? JSON.stringify(patch.supportedEnvironmentTypes)
           : null,
@@ -371,7 +371,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
   }
 
   async getPlatform(id: string) {
-    const rows = await this.q(`SELECT * FROM edge_p7_product_platforms WHERE id = $1`, [id]);
+    const rows = await this.q(`SELECT * FROM edge_p7_vertical_platforms WHERE id = $1`, [id]);
     return rows[0] ? this.mapPlatform(rows[0]) : null;
   }
 
@@ -390,12 +390,12 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_product_platforms ${wh}`,
+      `SELECT COUNT(*)::text AS c FROM edge_p7_vertical_platforms ${wh}`,
       params,
     );
     params.push(limit, offset);
     const rows = await this.q(
-      `SELECT * FROM edge_p7_product_platforms ${wh}
+      `SELECT * FROM edge_p7_vertical_platforms ${wh}
        ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
@@ -408,7 +408,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
          (SELECT COUNT(*) FROM edge_p7_runtime_environments
            WHERE platform_id = $1 AND environment_status NOT IN ('RETIRED'))
          +
-         (SELECT COUNT(*) FROM edge_p7_product_control_contracts
+         (SELECT COUNT(*) FROM edge_p7_vertical_control_contracts
            WHERE platform_id = $1 AND contract_status IN ('CERTIFIED','PUBLISHED'))
        )::text AS c`,
       [platformId],
@@ -565,7 +565,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
          backup_requirements = COALESCE($10::jsonb, backup_requirements),
          availability_requirements = COALESCE($11::jsonb, availability_requirements),
          disaster_recovery_requirements = COALESCE($12::jsonb, disaster_recovery_requirements),
-         compatible_product_ids = COALESCE($13, compatible_product_ids),
+         compatible_vertical_ids = COALESCE($13, compatible_vertical_ids),
          compatible_platform_types = COALESCE($14::jsonb, compatible_platform_types),
          compatible_environment_types = COALESCE($15::jsonb, compatible_environment_types),
          certification_status = COALESCE($16, certification_status),
@@ -594,7 +594,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
         patch.disasterRecoveryRequirements
           ? JSON.stringify(patch.disasterRecoveryRequirements)
           : null,
-        patch.compatibleProductIds ?? null,
+        patch.compatibleVerticalIds ?? null,
         patch.compatiblePlatformTypes
           ? JSON.stringify(patch.compatiblePlatformTypes)
           : null,
@@ -649,10 +649,10 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
     return { items: rows.map((r) => this.mapProfile(r)), total: Number(count[0]?.c ?? 0) };
   }
 
-  async createContract(input: Omit<ProductControlContract, 'id' | 'createdAt' | 'updatedAt'>, client?: unknown) {
+  async createContract(input: Omit<VerticalControlContract, 'id' | 'createdAt' | 'updatedAt'>, client?: unknown) {
     const rows = await this.q(
-      `INSERT INTO edge_p7_product_control_contracts (
-         product_id, platform_id, contract_code, contract_version, schema_version,
+      `INSERT INTO edge_p7_vertical_control_contracts (
+         vertical_id, platform_id, contract_code, contract_version, schema_version,
          supported_capabilities, supported_control_operations, connectivity_model,
          s2s_auth_policy, signature_requirements, published_events, consumed_events,
          backward_compatible, forward_compatible, versioning_policy, effective_from,
@@ -663,7 +663,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
          $13,$14,$15::jsonb,$16,$17,$18,$19::jsonb,$20,$21::jsonb,$22,$22
        ) RETURNING *`,
       [
-        input.productId,
+        input.verticalId,
         input.platformId,
         input.contractCode,
         input.contractVersion,
@@ -691,9 +691,9 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
     return this.mapContract(rows[0]!);
   }
 
-  async updateContract(id: string, patch: Partial<ProductControlContract>, client?: unknown) {
+  async updateContract(id: string, patch: Partial<VerticalControlContract>, client?: unknown) {
     const rows = await this.q(
-      `UPDATE edge_p7_product_control_contracts SET
+      `UPDATE edge_p7_vertical_control_contracts SET
          supported_capabilities = COALESCE($2::jsonb, supported_capabilities),
          supported_control_operations = COALESCE($3::jsonb, supported_control_operations),
          connectivity_model = COALESCE($4, connectivity_model),
@@ -742,7 +742,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
   }
 
   async getContract(id: string) {
-    const rows = await this.q(`SELECT * FROM edge_p7_product_control_contracts WHERE id = $1`, [
+    const rows = await this.q(`SELECT * FROM edge_p7_vertical_control_contracts WHERE id = $1`, [
       id,
     ]);
     return rows[0] ? this.mapContract(rows[0]) : null;
@@ -753,16 +753,16 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
     offset?: number;
     status?: string;
     q?: string;
-    productId?: string;
+    verticalId?: string;
     platformId?: string;
   }) {
     const limit = Math.min(filter.limit ?? 20, 100);
     const offset = filter.offset ?? 0;
     const params: unknown[] = [];
     const where: string[] = [];
-    if (filter.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
     if (filter.platformId) {
       params.push(filter.platformId);
@@ -778,12 +778,12 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_product_control_contracts ${wh}`,
+      `SELECT COUNT(*)::text AS c FROM edge_p7_vertical_control_contracts ${wh}`,
       params,
     );
     params.push(limit, offset);
     const rows = await this.q(
-      `SELECT * FROM edge_p7_product_control_contracts ${wh}
+      `SELECT * FROM edge_p7_vertical_control_contracts ${wh}
        ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
@@ -792,7 +792,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
 
   async countPublishedContractsForPlatform(platformId: string, client?: unknown) {
     const rows = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_product_control_contracts
+      `SELECT COUNT(*)::text AS c FROM edge_p7_vertical_control_contracts
        WHERE platform_id = $1 AND contract_status IN ('CERTIFIED','PUBLISHED')`,
       [platformId],
       client,
@@ -803,7 +803,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
   async saveCompatibilityEvaluation(input: Omit<CompatibilityEvaluation, 'id' | 'createdAt'>, client?: unknown) {
     const rows = await this.q(
       `INSERT INTO edge_p7_compatibility_evaluations (
-         correlation_id, product_registry_id, technical_version_id, platform_id,
+         correlation_id, vertical_registry_id, technical_version_id, platform_id,
          environment_id, profile_id, contract_id, result, rules_applied, reasons,
          examined_refs, evaluated_by, evaluated_at
        ) VALUES (
@@ -811,7 +811,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
        ) RETURNING *`,
       [
         input.correlationId,
-        input.productRegistryId,
+        input.verticalRegistryId,
         input.technicalVersionId,
         input.platformId,
         input.environmentId,
@@ -925,10 +925,10 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
     return clone;
   }
 
-  private mapProduct(r: Record<string, unknown>): ProductRegistryRecord {
+  private mapVertical(r: Record<string, unknown>): VerticalRegistryRecord {
     return {
       id: String(r.id),
-      productId: String(r.product_id),
+      verticalId: String(r.vertical_id),
       code: String(r.code),
       name: String(r.name),
       description: (r.description as string | null) ?? null,
@@ -951,10 +951,10 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
     };
   }
 
-  private mapVersion(r: Record<string, unknown>): ProductTechnicalVersion {
+  private mapVersion(r: Record<string, unknown>): VerticalTechnicalVersion {
     return {
       id: String(r.id),
-      productRegistryId: String(r.product_registry_id),
+      verticalRegistryId: String(r.vertical_registry_id),
       technicalVersion: String(r.technical_version),
       releaseChannel: String(r.release_channel),
       versionStatus: r.version_status as TechnicalVersionStatus,
@@ -976,7 +976,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
     };
   }
 
-  private mapPlatform(r: Record<string, unknown>): ProductPlatform {
+  private mapPlatform(r: Record<string, unknown>): VerticalPlatform {
     return {
       id: String(r.id),
       code: String(r.code),
@@ -984,7 +984,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
       description: (r.description as string | null) ?? null,
       platformType: r.platform_type as PlatformType,
       businessBackendId: (r.business_backend_id as string | null) ?? null,
-      allowedProductIds: (r.allowed_product_ids as string[]) ?? [],
+      allowedVerticalIds: (r.allowed_vertical_ids as string[]) ?? [],
       supportedEnvironmentTypes: (r.supported_environment_types as unknown[]) ?? [],
       supportedProfileCodes: (r.supported_profile_codes as unknown[]) ?? [],
       connectivityReference: (r.connectivity_reference as string | null) ?? null,
@@ -1047,7 +1047,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
       availabilityRequirements: (r.availability_requirements as Record<string, unknown>) ?? {},
       disasterRecoveryRequirements:
         (r.disaster_recovery_requirements as Record<string, unknown>) ?? {},
-      compatibleProductIds: (r.compatible_product_ids as string[]) ?? [],
+      compatibleVerticalIds: (r.compatible_vertical_ids as string[]) ?? [],
       compatiblePlatformTypes: (r.compatible_platform_types as unknown[]) ?? [],
       compatibleEnvironmentTypes: (r.compatible_environment_types as unknown[]) ?? [],
       certificationStatus: r.certification_status as CertificationStatus,
@@ -1061,10 +1061,10 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
     };
   }
 
-  private mapContract(r: Record<string, unknown>): ProductControlContract {
+  private mapContract(r: Record<string, unknown>): VerticalControlContract {
     return {
       id: String(r.id),
-      productId: String(r.product_id),
+      verticalId: String(r.vertical_id),
       platformId: String(r.platform_id),
       contractCode: String(r.contract_code),
       contractVersion: String(r.contract_version),
@@ -1096,7 +1096,7 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
     return {
       id: String(r.id),
       correlationId: String(r.correlation_id),
-      productRegistryId: (r.product_registry_id as string | null) ?? null,
+      verticalRegistryId: (r.vertical_registry_id as string | null) ?? null,
       technicalVersionId: (r.technical_version_id as string | null) ?? null,
       platformId: (r.platform_id as string | null) ?? null,
       environmentId: (r.environment_id as string | null) ?? null,

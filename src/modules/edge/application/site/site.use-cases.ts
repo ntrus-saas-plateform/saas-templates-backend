@@ -67,26 +67,26 @@ export class UpsertSitePageUseCase {
   }
 }
 
-export class ListSiteProductsUseCase {
+export class ListSiteVerticalsUseCase {
   constructor(private readonly site: SiteRepositoryPort) {}
   execute(opts?: SiteFilterOptions) {
-    return this.site.listProducts(opts);
+    return this.site.listVerticals(opts);
   }
 }
 
-export class GetSiteProductUseCase {
+export class GetSiteVerticalUseCase {
   constructor(private readonly site: SiteRepositoryPort) {}
   async execute(slug: string) {
-    const product = await this.site.getProductBySlug(slug);
-    if (!product) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Site product not found');
-    return product;
+    const vertical = await this.site.getVerticalBySlug(slug);
+    if (!vertical) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Site vertical not found');
+    return vertical;
   }
 }
 
-export class UpsertSiteProductUseCase {
+export class UpsertSiteVerticalUseCase {
   constructor(private readonly site: SiteRepositoryPort) {}
-  execute(input: Parameters<SiteRepositoryPort['upsertProduct']>[0]) {
-    return this.site.upsertProduct(input);
+  execute(input: Parameters<SiteRepositoryPort['upsertVertical']>[0]) {
+    return this.site.upsertVertical(input);
   }
 }
 
@@ -199,8 +199,8 @@ export class UpsertSitePlanPresentationUseCase {
 
 export class GetSitePricingCopyUseCase {
   constructor(private readonly site: SiteRepositoryPort) {}
-  async execute(productSlug: string) {
-    const copy = await this.site.getPricingCopy(productSlug);
+  async execute(verticalSlug: string) {
+    const copy = await this.site.getPricingCopy(verticalSlug);
     if (!copy) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Pricing copy not found');
     return copy;
   }
@@ -307,12 +307,12 @@ export class TransitionSiteEntityUseCase {
         if (!row) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Site page not found');
         return row;
       }
-      case 'product': {
-        const bySlug = await this.site.getProductBySlug(idOrKey);
+      case 'vertical': {
+        const bySlug = await this.site.getVerticalBySlug(idOrKey);
         if (bySlug) return bySlug;
-        const products = await this.site.listProducts();
-        const row = products.find((p) => p.id === idOrKey);
-        if (!row) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Site product not found');
+        const verticals = await this.site.listVerticals();
+        const row = verticals.find((p) => p.id === idOrKey);
+        if (!row) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Site vertical not found');
         return row;
       }
       case 'industry': {
@@ -414,9 +414,9 @@ export class TransitionSiteEntityUseCase {
           pageKey: String(current.pageKey),
           ...statusPatch,
         });
-      case 'product':
-        return this.site.upsertProduct({
-          ...(current as Parameters<SiteRepositoryPort['upsertProduct']>[0]),
+      case 'vertical':
+        return this.site.upsertVertical({
+          ...(current as Parameters<SiteRepositoryPort['upsertVertical']>[0]),
           slug: String(current.slug),
           name: String(current.name),
           ...statusPatch,
@@ -466,14 +466,14 @@ export class TransitionSiteEntityUseCase {
         return this.site.upsertPlanPresentation({
           ...(current as Parameters<SiteRepositoryPort['upsertPlanPresentation']>[0]),
           code: String(current.code),
-          productSlug: String(current.productSlug),
+          verticalSlug: String(current.verticalSlug),
           planCode: String(current.planCode),
           ...statusPatch,
         });
       case 'pricing_copy':
         return this.site.upsertPricingCopy({
           ...(current as Parameters<SiteRepositoryPort['upsertPricingCopy']>[0]),
-          productSlug: String(current.productSlug),
+          verticalSlug: String(current.verticalSlug),
           ...statusPatch,
         });
       case 'media':
@@ -532,7 +532,7 @@ export class GetPublicSiteEntityUseCase {
 
   async execute(input: {
     kind:
-      | 'product'
+      | 'vertical'
       | 'industry'
       | 'segment'
       | 'solution'
@@ -543,10 +543,10 @@ export class GetPublicSiteEntityUseCase {
   }) {
     const published = 'published';
     switch (input.kind) {
-      case 'product': {
-        const row = await this.site.getProductBySlug(input.slug);
+      case 'vertical': {
+        const row = await this.site.getVerticalBySlug(input.slug);
         if (!row || row.publicationStatus !== published) {
-          throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Site product not found');
+          throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Site vertical not found');
         }
         return row;
       }

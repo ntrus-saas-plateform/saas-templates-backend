@@ -4,15 +4,15 @@ import {
   SYNTIX_CAPABILITIES,
   SYNTIX_PACKAGES,
   SYNTIX_PLANS,
-  SYNTIX_PRODUCT_CODE,
+  SYNTIX_BRAND_CODE,
   assertPlanCapabilityNesting,
   entitlementSourcesForPlan,
   planEntitlementSnapshot,
 } from './syntix-pharma-catalog.seed.js';
 
 describe('Syntix Pharma commercial catalog (RGOM E1/E2)', () => {
-  it('exposes beachhead product code', () => {
-    expect(SYNTIX_PRODUCT_CODE).toBe('SYNTIX_PHARMA');
+  it('exposes beachhead vertical code', () => {
+    expect(SYNTIX_BRAND_CODE).toBe('SYNTIX_PHARMA');
   });
 
   it('nests Lite ⊂ Professional ⊂ Business ⊂ Enterprise capabilities', () => {

@@ -5,55 +5,55 @@ import {
   type PublicationSnapshot,
 } from '../../domain/publication/publication.entity.js';
 import {
-  assertProductLifecycleTransition,
-  ProductLifecycleStatus,
-  type EdgeProduct,
-} from '../../domain/product/product.entity.js';
+  assertCatalogLifecycleTransition,
+  CatalogLifecycleStatus,
+  type VerticalCatalog,
+} from '../../domain/vertical/vertical-catalog.entity.js';
 import {
-  assertProductVersionTransition,
-  ProductVersionStatus,
-} from '../../domain/product/product-version.entity.js';
-import type { ProductRepositoryPort } from '../../domain/ports/product-repository.port.js';
-import type { ProductVersionRepositoryPort } from '../../domain/ports/product-version-repository.port.js';
+  assertVerticalVersionTransition,
+  VerticalVersionStatus,
+} from '../../domain/vertical/vertical-version.entity.js';
+import type { VerticalCatalogRepositoryPort } from '../../domain/ports/vertical-catalog-repository.port.js';
+import type { VerticalVersionRepositoryPort } from '../../domain/ports/vertical-version-repository.port.js';
 import type { CapabilityRepositoryPort } from '../../domain/ports/capability-repository.port.js';
 import type { BackendRepositoryPort } from '../../domain/ports/backend-repository.port.js';
 import type { PublicationRepositoryPort } from '../../domain/ports/publication-repository.port.js';
-import { assertProductVerticalAccess } from '../../domain/product/product-vertical-access.js';
-import { EvaluateProductReadinessUseCase } from '../readiness/readiness.use-cases.js';
+import { assertVerticalAccess } from '../../domain/vertical/vertical-access.js';
+import { EvaluateVerticalReadinessUseCase } from '../readiness/readiness.use-cases.js';
 
-export class PublishProductUseCase {
+export class PublishVerticalUseCase {
   constructor(
-    private readonly products: ProductRepositoryPort,
-    private readonly versions: ProductVersionRepositoryPort,
+    private readonly verticals: VerticalCatalogRepositoryPort,
+    private readonly versions: VerticalVersionRepositoryPort,
     private readonly capabilities: CapabilityRepositoryPort,
     private readonly backends: BackendRepositoryPort,
     private readonly publications: PublicationRepositoryPort,
-    private readonly evaluateReadiness: EvaluateProductReadinessUseCase,
+    private readonly evaluateReadiness: EvaluateVerticalReadinessUseCase,
   ) {}
 
   async execute(input: {
-    productId: string;
-    productVersionId: string;
+    verticalId: string;
+    verticalVersionId: string;
     actorId: string;
     scopeVerticalId?: string | null;
     approvalRefs?: readonly unknown[];
     profileId?: string | null;
-  }): Promise<{ product: EdgeProduct; snapshot: PublicationSnapshot }> {
-    const product = await this.products.findById(input.productId);
-    if (!product) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
-    assertProductVerticalAccess({
+  }): Promise<{ vertical: VerticalCatalog; snapshot: PublicationSnapshot }> {
+    const vertical = await this.verticals.findById(input.verticalId);
+    if (!vertical) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
+    assertVerticalAccess({
       scopeVerticalId: input.scopeVerticalId,
-      productVerticalId: product.verticalId,
+      verticalId: vertical.verticalId,
       action: 'publish',
     });
-    const version = await this.versions.findById(input.productVersionId);
-    if (!version || version.productId !== input.productId) {
-      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product version not found');
+    const version = await this.versions.findById(input.verticalVersionId);
+    if (!version || version.verticalId !== input.verticalId) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical version not found');
     }
 
     const evaluation = await this.evaluateReadiness.execute({
-      productId: product.id,
-      productVersionId: version.id,
+      verticalId: vertical.id,
+      verticalVersionId: version.id,
       actorId: input.actorId,
       scopeVerticalId: input.scopeVerticalId,
       profileId: input.profileId,
@@ -62,27 +62,27 @@ export class PublishProductUseCase {
     assertPublicationAllowed({
       readinessResult: evaluation.result,
       versionStatus: version.status,
-      productStatus: product.lifecycleStatus,
+      verticalStatus: vertical.lifecycleStatus,
     });
 
     let publishedVersion = version;
-    if (version.status === ProductVersionStatus.VALIDATED) {
-      assertProductVersionTransition(version.status, ProductVersionStatus.PUBLISHED);
+    if (version.status === VerticalVersionStatus.VALIDATED) {
+      assertVerticalVersionTransition(version.status, VerticalVersionStatus.PUBLISHED);
       publishedVersion = await this.versions.updateStatus(
         version.id,
-        ProductVersionStatus.PUBLISHED,
+        VerticalVersionStatus.PUBLISHED,
         { releaseDate: new Date(), effectiveFrom: new Date() },
       );
     }
 
-    const mappings = await this.capabilities.listMappingsByProduct(product.id);
-    const bindings = await this.backends.listBindingsByProduct(product.id);
+    const mappings = await this.capabilities.listMappingsByVertical(vertical.id);
+    const bindings = await this.backends.listBindingsByVertical(vertical.id);
 
     const snapshot = await this.publications.create({
-      productId: product.id,
-      productVersionId: publishedVersion.id,
+      verticalId: vertical.id,
+      verticalVersionId: publishedVersion.id,
       snapshot: buildPublicationSnapshotPayload({
-        product: { ...product },
+        vertical: { ...vertical },
         version: { ...publishedVersion },
         capabilities: mappings,
         bindings,
@@ -98,29 +98,29 @@ export class PublishProductUseCase {
       approvalRefs: input.approvalRefs,
     });
 
-    if (product.lifecycleStatus !== ProductLifecycleStatus.PUBLISHED) {
-      if (product.lifecycleStatus !== ProductLifecycleStatus.READY_FOR_PUBLICATION) {
+    if (vertical.lifecycleStatus !== CatalogLifecycleStatus.PUBLISHED) {
+      if (vertical.lifecycleStatus !== CatalogLifecycleStatus.READY_FOR_PUBLICATION) {
         throw new DomainError(
           ErrorCode.INVALID_STATE_TRANSITION,
-          'Product must be READY_FOR_PUBLICATION before publish',
-          [{ status: product.lifecycleStatus }],
+          'Vertical must be READY_FOR_PUBLICATION before publish',
+          [{ status: vertical.lifecycleStatus }],
         );
       }
-      assertProductLifecycleTransition(
-        product.lifecycleStatus,
-        ProductLifecycleStatus.PUBLISHED,
+      assertCatalogLifecycleTransition(
+        vertical.lifecycleStatus,
+        CatalogLifecycleStatus.PUBLISHED,
       );
     }
 
-    const publishedProduct = await this.products.updateLifecycle(
-      product.id,
-      ProductLifecycleStatus.PUBLISHED,
+    const publishedVertical = await this.verticals.updateLifecycle(
+      vertical.id,
+      CatalogLifecycleStatus.PUBLISHED,
       {
         updatedBy: input.actorId,
         defaultVersionId: publishedVersion.id,
       },
     );
 
-    return { product: publishedProduct, snapshot };
+    return { vertical: publishedVertical, snapshot };
   }
 }

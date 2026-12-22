@@ -99,7 +99,7 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
     return {
       id: str(r.id),
       tenantId: str(r.tenant_id),
-      productId: str(r.product_id),
+      verticalId: str(r.vertical_id),
       subscriptionId: optStr(r.subscription_id),
       authorizationId: optStr(r.authorization_id),
       authorizationVersion: r.authorization_version == null ? null : num(r.authorization_version),
@@ -142,7 +142,7 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
       id: str(r.id),
       planId: str(r.plan_id),
       tenantId: str(r.tenant_id),
-      productId: str(r.product_id),
+      verticalId: str(r.vertical_id),
       subscriptionId: optStr(r.subscription_id),
       providerId: str(r.provider_id),
       resourceType: str(r.resource_type) as ResourceType,
@@ -172,7 +172,7 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
       resourceId: str(r.resource_id),
       planId: str(r.plan_id),
       tenantId: str(r.tenant_id),
-      productId: str(r.product_id),
+      verticalId: str(r.vertical_id),
       subscriptionId: optStr(r.subscription_id),
       databaseEngine: str(r.database_engine) as DatabaseEngine,
       engineVersion: optStr(r.engine_version),
@@ -253,7 +253,7 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
   async createPlan(row: CreatePlanRow, actorId: string, client?: unknown) {
     const rows = await this.q(
       `INSERT INTO edge_p7_resource_plans (
-        tenant_id, product_id, subscription_id, authorization_id, authorization_version,
+        tenant_id, vertical_id, subscription_id, authorization_id, authorization_version,
         placement_decision_id, reservation_id, provider_id, region, availability_zone,
         deployment_profile_id, deployment_profile_version, runtime_profile_id,
         database_engine, database_topology, compute_requirements, storage_requirements,
@@ -266,7 +266,7 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
       ) RETURNING *`,
       [
         row.tenantId,
-        row.productId,
+        row.verticalId,
         row.subscriptionId ?? null,
         row.authorizationId ?? null,
         row.authorizationVersion ?? null,
@@ -312,9 +312,9 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
       params.push(filter.tenantId);
       conds.push(`tenant_id = $${params.length}`);
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      conds.push(`product_id = $${params.length}`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      conds.push(`vertical_id = $${params.length}`);
     }
     if (filter.status) {
       params.push(filter.status);
@@ -379,7 +379,7 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
   async createInfrastructureResource(row: CreateInfraResourceRow, client?: unknown) {
     const rows = await this.q(
       `INSERT INTO edge_p7_infrastructure_resources (
-        plan_id, tenant_id, product_id, subscription_id, provider_id, resource_type,
+        plan_id, tenant_id, vertical_id, subscription_id, provider_id, resource_type,
         provider_resource_id, environment, region, status, configuration, configuration_fingerprint,
         ownership, deletion_protection, workflow_id, evidence, metadata
       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13::jsonb,$14,$15,$16::jsonb,$17::jsonb)
@@ -387,7 +387,7 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
       [
         row.planId,
         row.tenantId,
-        row.productId,
+        row.verticalId,
         row.subscriptionId ?? null,
         row.providerId,
         row.resourceType,
@@ -426,9 +426,9 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
       params.push(filter.tenantId);
       conds.push(`tenant_id = $${params.length}`);
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      conds.push(`product_id = $${params.length}`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      conds.push(`vertical_id = $${params.length}`);
     }
     if (filter.planId) {
       params.push(filter.planId);
@@ -526,7 +526,7 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
   async createDatabaseResource(row: CreateDatabaseRow, client?: unknown) {
     const rows = await this.q(
       `INSERT INTO edge_p7_database_resources (
-        resource_id, plan_id, tenant_id, product_id, subscription_id, database_engine, engine_version,
+        resource_id, plan_id, tenant_id, vertical_id, subscription_id, database_engine, engine_version,
         provider_id, cluster_id, database_name, endpoint_ref, credential_ref, network_policy,
         encryption_policy, backup_policy, restore_policy, tls_required, status, workflow_id, evidence, metadata
       ) VALUES (
@@ -536,7 +536,7 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
         row.resourceId,
         row.planId,
         row.tenantId,
-        row.productId,
+        row.verticalId,
         row.subscriptionId ?? null,
         row.databaseEngine,
         row.engineVersion ?? null,
@@ -583,9 +583,9 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
       params.push(filter.tenantId);
       conds.push(`tenant_id = $${params.length}`);
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      conds.push(`product_id = $${params.length}`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      conds.push(`vertical_id = $${params.length}`);
     }
     if (filter.engine) {
       params.push(filter.engine);

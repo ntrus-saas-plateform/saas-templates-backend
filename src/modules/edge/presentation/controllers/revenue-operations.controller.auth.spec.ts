@@ -21,7 +21,7 @@ describe('EdgeRevenueOperationsController auth matrix', () => {
     { method: 'recordUnitEconomicsSnapshot', permission: 'platform:business:metrics:manage' },
     { method: 'renewalsIntelligence', permission: 'platform:revenue:read' },
     {
-      method: 'recordProductProfitabilitySnapshot',
+      method: 'recordVerticalProfitabilitySnapshot',
       permission: 'platform:business:metrics:manage',
     },
     { method: 'createRevenueForecast', permission: 'platform:revenue:forecast' },

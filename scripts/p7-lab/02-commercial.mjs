@@ -5,7 +5,7 @@
  */
 import { bootContext, LAB_ACTOR, loadState, saveState } from './context.mjs';
 
-const PRODUCT_ID = 'c59f3b63-9551-46db-a9d6-1bd1cbddce0d';
+const VERTICAL_ID = 'c59f3b63-9551-46db-a9d6-1bd1cbddce0d';
 // P7_LAB_PLAN / P7_LAB_ORGS ("Siège,Dépôt Limete"): 1..N organizations, bounded by the plan quota.
 const planCode = process.env.P7_LAB_PLAN ?? 'OKAPI_RETAIL_LITE';
 const organizations = (process.env.P7_LAB_ORGS ?? '').split(',').map((n) => n.trim()).filter(Boolean)
@@ -21,7 +21,7 @@ try {
     const suffix = Date.now().toString(36).toUpperCase();
     const acc = await get(sales, 'CreateCommercialAccountUseCase').execute({
       actorId: LAB_ACTOR, legalName: `Supermarché Démo ${suffix} SARL`, tradeName: `Supermarché Démo ${suffix}`,
-      accountType: 'BUSINESS_ORGANIZATION', country: 'CD', city: 'Kinshasa', industry: 'RETAIL', primaryProductId: PRODUCT_ID,
+      accountType: 'BUSINESS_ORGANIZATION', country: 'CD', city: 'Kinshasa', industry: 'RETAIL', primaryVerticalId: VERTICAL_ID,
       forceCreateDespiteDuplicates: true,
     });
     s.accountId = acc.id ?? acc.account?.id;
@@ -33,7 +33,7 @@ try {
   step(`account ${s.accountId}`);
   if (!s.subscriptionId) {
     const sub = await get(subs, 'CreateSubscriptionUseCase').execute({
-      actorId: LAB_ACTOR, accountId: s.accountId, productId: PRODUCT_ID, planCode, currency: 'USD',
+      actorId: LAB_ACTOR, accountId: s.accountId, verticalId: VERTICAL_ID, planCode, currency: 'USD',
       metadata: { ...(organizations.length ? { organizations } : {}), adminEmail: s.adminEmail, adminName: 'Admin Démo', profileCode: 'SUPERMARKET', deploymentProfileCode: 'SHARED_SAAS' },
     });
     s.subscriptionId = sub.id; saveState(s);

@@ -9,8 +9,7 @@ export type EdgeSubscription = {
   readonly contractId: string | null;
   readonly salesOrderId: string | null;
   readonly handoffId: string | null;
-  readonly productId: string;
-  readonly verticalId: string | null;
+  readonly verticalId: string;
   readonly marketId: string | null;
   readonly packageId: string | null;
   readonly planId: string | null;
@@ -45,7 +44,7 @@ export type SubscriptionItem = {
   readonly id: string;
   readonly subscriptionId: string;
   readonly itemType: string;
-  readonly productId: string | null;
+  readonly verticalId: string | null;
   readonly offerRef: string | null;
   readonly version: number | null;
   readonly quantity: string;
@@ -158,7 +157,7 @@ export type Trial = {
   readonly id: string;
   readonly subscriptionId: string | null;
   readonly accountId: string;
-  readonly productId: string;
+  readonly verticalId: string;
   readonly packageId: string | null;
   readonly status: string;
   readonly startAt: Date | null;
@@ -277,8 +276,7 @@ export interface SubscriptionRepositoryPort {
     contractId?: string | null;
     salesOrderId?: string | null;
     handoffId?: string | null;
-    productId: string;
-    verticalId?: string | null;
+    verticalId: string;
     marketId?: string | null;
     packageId?: string | null;
     planId?: string | null;
@@ -304,9 +302,8 @@ export interface SubscriptionRepositoryPort {
 
   listSubscriptions(opts?: {
     accountId?: string;
-    productId?: string;
-    /** Workspace switch scope — only subscriptions of products in this vertical. */
     verticalId?: string;
+    /** Workspace switch scope — only subscriptions of verticals in this vertical. */
     status?: string;
     handoffId?: string;
     limit?: number;
@@ -360,7 +357,7 @@ export interface SubscriptionRepositoryPort {
   addItem(input: {
     subscriptionId: string;
     itemType: string;
-    productId?: string | null;
+    verticalId?: string | null;
     offerRef?: string | null;
     version?: number | null;
     quantity?: number;
@@ -467,7 +464,7 @@ export interface SubscriptionRepositoryPort {
   createTrial(input: {
     subscriptionId?: string | null;
     accountId: string;
-    productId: string;
+    verticalId: string;
     packageId?: string | null;
     status?: string;
     startAt?: Date | null;

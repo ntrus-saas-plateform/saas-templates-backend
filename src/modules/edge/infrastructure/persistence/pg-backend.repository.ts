@@ -10,7 +10,7 @@ import type {
 import {
   BackendBindingType,
   type BusinessBackend,
-  type ProductBackendBinding,
+  type VerticalBackendBinding,
 } from '../../domain/backend/business-backend.entity.js';
 
 interface BackendRow {
@@ -32,8 +32,8 @@ interface BackendRow {
 
 interface BindingRow {
   id: string;
-  product_id: string;
-  product_version_id: string | null;
+  vertical_id: string;
+  vertical_version_id: string | null;
   backend_id: string;
   binding_type: BackendBindingType;
   deployment_mode: string | null;
@@ -101,26 +101,26 @@ export class PgBackendRepository implements BackendRepositoryPort {
     return this.mapBackend(result.rows[0]);
   }
 
-  async listBindingsByProduct(productId: string): Promise<readonly ProductBackendBinding[]> {
+  async listBindingsByVertical(verticalId: string): Promise<readonly VerticalBackendBinding[]> {
     const result = await this.pool.query<BindingRow>(
-      `SELECT * FROM edge_product_backend_bindings WHERE product_id = $1 ORDER BY created_at DESC`,
-      [productId],
+      `SELECT * FROM edge_vertical_backend_bindings WHERE vertical_id = $1 ORDER BY created_at DESC`,
+      [verticalId],
     );
     return result.rows.map((r) => this.mapBinding(r));
   }
 
-  async createBinding(params: CreateBindingParams): Promise<ProductBackendBinding> {
+  async createBinding(params: CreateBindingParams): Promise<VerticalBackendBinding> {
     const id = randomUUID();
     const result = await this.pool.query<BindingRow>(
-      `INSERT INTO edge_product_backend_bindings (
-         id, product_id, product_version_id, backend_id, binding_type,
+      `INSERT INTO edge_vertical_backend_bindings (
+         id, vertical_id, vertical_version_id, backend_id, binding_type,
          deployment_mode, compatibility_status, effective_from, metadata
        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)
        RETURNING *`,
       [
         id,
-        params.productId,
-        params.productVersionId ?? null,
+        params.verticalId,
+        params.verticalVersionId ?? null,
         params.backendId,
         params.bindingType,
         params.deploymentMode ?? null,
@@ -151,11 +151,11 @@ export class PgBackendRepository implements BackendRepositoryPort {
     };
   }
 
-  private mapBinding(row: BindingRow): ProductBackendBinding {
+  private mapBinding(row: BindingRow): VerticalBackendBinding {
     return {
       id: row.id,
-      productId: row.product_id,
-      productVersionId: row.product_version_id,
+      verticalId: row.vertical_id,
+      verticalVersionId: row.vertical_version_id,
       backendId: row.backend_id,
       bindingType: row.binding_type,
       deploymentMode: row.deployment_mode,

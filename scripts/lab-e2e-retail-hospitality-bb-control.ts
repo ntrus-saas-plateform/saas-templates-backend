@@ -30,7 +30,7 @@ const existingTenant = process.env.LAB_E2E_TENANT_ID?.trim();
 type Scenario = {
   name: string;
   planCode: string;
-  productCode: string;
+  verticalCode: string;
   profileCode: string;
 };
 
@@ -38,13 +38,13 @@ const SCENARIOS: Record<string, Scenario> = {
   SUPERMARKET: {
     name: 'retail-lite',
     planCode: 'OKAPI_RETAIL_LITE',
-    productCode: 'OKAPI_RETAIL',
+    verticalCode: 'OKAPI_RETAIL',
     profileCode: 'SUPERMARKET',
   },
   HOTEL_HOSPITALITY: {
     name: 'hospitality-lite',
     planCode: 'OKAPI_HOSP_LITE',
-    productCode: 'OKAPI_HOSPITALITY',
+    verticalCode: 'OKAPI_HOSPITALITY',
     profileCode: 'HOTEL_HOSPITALITY',
   },
 };
@@ -81,7 +81,7 @@ function commercialEntitlementsPayload(
     modules,
     ...(Object.keys(quotas).length ? { quotas } : {}),
     profile_code: snap.profileCode,
-    product_code: snap.productCode,
+    vertical_code: snap.verticalCode,
     plan_code: snap.planCode,
   };
 }
@@ -146,7 +146,7 @@ async function main(): Promise<void> {
     const provisionBody = {
       tenant_id: tenantId,
       account_id: `a_${edgeUuid}`,
-      product_id: scenario.productCode,
+      vertical_id: scenario.verticalCode,
       profile_code: scenario.profileCode,
       plan_version: scenario.planCode,
       region: 'eu-west',
@@ -226,7 +226,7 @@ async function main(): Promise<void> {
         contentHash: `lab-${scenario.planCode}`,
         entitlement_version: 2,
         metadata: {
-          productCode: scenario.productCode,
+          verticalCode: scenario.verticalCode,
           profileCode: scenario.profileCode,
           planCode: scenario.planCode,
           lab: true,

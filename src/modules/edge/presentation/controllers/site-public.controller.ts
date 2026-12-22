@@ -11,7 +11,7 @@ import {
   GetPublicSiteEntityUseCase,
   ListSiteIndustriesUseCase,
   ListSiteMediaUseCase,
-  ListSiteProductsUseCase,
+  ListSiteVerticalsUseCase,
   ListSiteResourcesUseCase,
   ListSiteSegmentsUseCase,
   ListSiteSolutionsUseCase,
@@ -38,7 +38,7 @@ export class EdgeSitePublicController {
   constructor(
     private readonly getBundle: GetPublicSiteBundleUseCase,
     private readonly getEntity: GetPublicSiteEntityUseCase,
-    private readonly listProducts: ListSiteProductsUseCase,
+    private readonly listVerticals: ListSiteVerticalsUseCase,
     private readonly listIndustries: ListSiteIndustriesUseCase,
     private readonly listSegments: ListSiteSegmentsUseCase,
     private readonly listSolutions: ListSiteSolutionsUseCase,
@@ -62,18 +62,18 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
-  @Get('products')
-  async products() {
+  @Get('verticals')
+  async verticals() {
     return {
-      data: await this.listProducts.execute({ publicationStatus: 'published' }),
+      data: await this.listVerticals.execute({ publicationStatus: 'published' }),
     };
   }
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
-  @Get('products/:slug')
-  async product(@Param('slug') slug: string) {
-    return { data: await this.getEntity.execute({ kind: 'product', slug }) };
+  @Get('verticals/:slug')
+  async vertical(@Param('slug') slug: string) {
+    return { data: await this.getEntity.execute({ kind: 'vertical', slug }) };
   }
 
   @Public()
@@ -127,11 +127,11 @@ export class EdgeSitePublicController {
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Get('resources')
-  async resources(@Query('productSlug') productSlug?: string) {
+  async resources(@Query('verticalSlug') verticalSlug?: string) {
     return {
       data: await this.listResources.execute({
         publicationStatus: 'published',
-        productSlug,
+        verticalSlug,
       }),
     };
   }
@@ -152,19 +152,19 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
-  @Get('pricing/:productSlug')
-  async pricing(@Param('productSlug') productSlug: string) {
-    return { data: await this.getEntity.execute({ kind: 'pricing', slug: productSlug }) };
+  @Get('pricing/:verticalSlug')
+  async pricing(@Param('verticalSlug') verticalSlug: string) {
+    return { data: await this.getEntity.execute({ kind: 'pricing', slug: verticalSlug }) };
   }
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Get('media')
-  async media(@Query('productSlug') productSlug?: string) {
+  async media(@Query('verticalSlug') verticalSlug?: string) {
     return {
       data: await this.listMedia.execute({
         publicationStatus: 'published',
-        productSlug,
+        verticalSlug,
       }),
     };
   }

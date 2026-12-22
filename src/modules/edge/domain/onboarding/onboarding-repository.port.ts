@@ -21,7 +21,7 @@ export interface OnboardingRepositoryPort {
   getTemplateByCode(code: string): Promise<OnboardingTemplateRecord | null>;
   listTemplates(filter: {
     status?: string;
-    productId?: string;
+    verticalId?: string;
     q?: string;
     limit?: number;
     offset?: number;
@@ -44,11 +44,11 @@ export interface OnboardingRepositoryPort {
   getJourney(id: string): Promise<OnboardingJourneyRecord | null>;
   getActiveJourney(
     tenantId: string,
-    productId: string,
+    verticalId: string,
   ): Promise<OnboardingJourneyRecord | null>;
   listJourneys(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     status?: string;
     activationRecordId?: string;
     templateId?: string;

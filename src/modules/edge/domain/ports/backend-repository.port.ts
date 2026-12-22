@@ -1,7 +1,7 @@
 import type {
   BackendBindingType,
   BusinessBackend,
-  ProductBackendBinding,
+  VerticalBackendBinding,
 } from '../backend/business-backend.entity.js';
 
 export interface CreateBackendParams {
@@ -19,8 +19,8 @@ export interface CreateBackendParams {
 }
 
 export interface CreateBindingParams {
-  productId: string;
-  productVersionId?: string | null;
+  verticalId: string;
+  verticalVersionId?: string | null;
   backendId: string;
   bindingType: BackendBindingType;
   deploymentMode?: string | null;
@@ -34,8 +34,8 @@ export interface BackendRepositoryPort {
   findByCode(code: string): Promise<BusinessBackend | null>;
   list(): Promise<readonly BusinessBackend[]>;
   create(params: CreateBackendParams): Promise<BusinessBackend>;
-  listBindingsByProduct(productId: string): Promise<readonly ProductBackendBinding[]>;
-  createBinding(params: CreateBindingParams): Promise<ProductBackendBinding>;
+  listBindingsByVertical(verticalId: string): Promise<readonly VerticalBackendBinding[]>;
+  createBinding(params: CreateBindingParams): Promise<VerticalBackendBinding>;
 }
 
 export const BACKEND_REPOSITORY_PORT = Symbol('BACKEND_REPOSITORY_PORT');

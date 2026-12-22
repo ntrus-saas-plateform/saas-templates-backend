@@ -14,8 +14,8 @@ const date = (v: unknown) => (v ? new Date(v as string) : null);
 function toDomain(r: Row): TenantDomain {
   return {
     id: String(r.id),
-    productTenantId: String(r.product_tenant_id),
-    productId: String(r.product_id),
+    verticalTenantId: String(r.vertical_tenant_id),
+    verticalId: String(r.vertical_id),
     hostname: String(r.hostname),
     kind: r.kind as TenantDomain['kind'],
     status: r.status as TenantDomain['status'],
@@ -54,24 +54,24 @@ export class PgTenantDomainRepository implements TenantDomainRepositoryPort {
     // One statement: a replayed run gets the subdomain it already has.
     const r = await this.pool().query(
       `WITH mine AS (
-         SELECT * FROM edge_p7_tenant_domains WHERE product_tenant_id = $2 AND kind = 'SUBDOMAIN'
+         SELECT * FROM edge_p7_tenant_domains WHERE vertical_tenant_id = $2 AND kind = 'SUBDOMAIN'
        ), created AS (
-         INSERT INTO edge_p7_tenant_domains (id, product_tenant_id, product_id, hostname, kind, status, is_primary, created_by)
+         INSERT INTO edge_p7_tenant_domains (id, vertical_tenant_id, vertical_id, hostname, kind, status, is_primary, created_by)
          SELECT $1::uuid, $2::uuid, $3::uuid, $4, 'SUBDOMAIN', 'RESERVED', TRUE, $5
           WHERE NOT EXISTS (SELECT 1 FROM mine)
          ON CONFLICT DO NOTHING RETURNING *
        )
        SELECT * FROM mine UNION ALL SELECT * FROM created`,
-      [randomUUID(), input.productTenantId, input.productId, input.hostname, input.actorId],
+      [randomUUID(), input.verticalTenantId, input.verticalId, input.hostname, input.actorId],
     );
     return r.rows[0] ? toDomain(r.rows[0]) : null;
   }
 
   async createCustom(input: NewDomain) {
     const r = await this.pool().query(
-      `INSERT INTO edge_p7_tenant_domains (id, product_tenant_id, product_id, hostname, kind, status, created_by, last_checked_at)
+      `INSERT INTO edge_p7_tenant_domains (id, vertical_tenant_id, vertical_id, hostname, kind, status, created_by, last_checked_at)
        VALUES ($1, $2, $3, $4, 'CUSTOM', 'PENDING', $5, NOW()) ON CONFLICT DO NOTHING RETURNING *`,
-      [randomUUID(), input.productTenantId, input.productId, input.hostname, input.actorId],
+      [randomUUID(), input.verticalTenantId, input.verticalId, input.hostname, input.actorId],
     );
     return r.rows[0] ? toDomain(r.rows[0]) : null;
   }
@@ -81,11 +81,11 @@ export class PgTenantDomainRepository implements TenantDomainRepositoryPort {
     return r.rows[0] ? toDomain(r.rows[0]) : null;
   }
 
-  async listByTenant(productTenantId: string) {
+  async listByTenant(verticalTenantId: string) {
     const r = await this.pool().query(
-      `SELECT * FROM edge_p7_tenant_domains WHERE product_tenant_id = $1 AND status <> 'REMOVED'
+      `SELECT * FROM edge_p7_tenant_domains WHERE vertical_tenant_id = $1 AND status <> 'REMOVED'
         ORDER BY kind DESC, created_at`,
-      [productTenantId],
+      [verticalTenantId],
     );
     return r.rows.map(toDomain);
   }
@@ -94,7 +94,7 @@ export class PgTenantDomainRepository implements TenantDomainRepositoryPort {
     const r = await this.pool().query(
       `SELECT *, count(*) OVER () AS total FROM edge_p7_tenant_domains
         WHERE status <> 'REMOVED'
-          AND ($1::text IS NULL OR position($1 IN hostname) > 0 OR product_tenant_id::text = $1)
+          AND ($1::text IS NULL OR position($1 IN hostname) > 0 OR vertical_tenant_id::text = $1)
         ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
       [filter.q?.trim().toLowerCase() || null, filter.limit, filter.offset],
     );
@@ -131,8 +131,8 @@ export class PgTenantDomainRepository implements TenantDomainRepositoryPort {
       await client.query('BEGIN');
       await client.query(
         `UPDATE edge_p7_tenant_domains SET is_primary = FALSE, updated_at = NOW(), version = version + 1
-          WHERE product_tenant_id = $1 AND is_primary AND id <> $2`,
-        [domain.productTenantId, domain.id],
+          WHERE vertical_tenant_id = $1 AND is_primary AND id <> $2`,
+        [domain.verticalTenantId, domain.id],
       );
       const r = await client.query(
         `UPDATE edge_p7_tenant_domains SET is_primary = TRUE, updated_at = NOW(), version = version + 1
@@ -176,18 +176,18 @@ export class PgTenantDomainRepository implements TenantDomainRepositoryPort {
         WHERE d.kind = 'CUSTOM' AND d.status IN ('PENDING','ACTIVE')
           AND (SELECT bool_and(l.lifecycle_status IN ('DEPROVISIONED','DATA_PURGED'))
                  FROM edge_p7_tenant_lifecycle_records l
-                WHERE l.tenant_id = d.product_tenant_id AND l.product_id = d.product_id)`,
+                WHERE l.tenant_id = d.vertical_tenant_id AND l.vertical_id = d.vertical_id)`,
     );
     return r.rowCount ?? 0;
   }
 
-  async tenantContext(productTenantId: string) {
+  async tenantContext(verticalTenantId: string) {
     const pool = this.pool();
     const [run, orgs] = await Promise.all([
       pool.query(
-        `SELECT run.product_id, run.status, sub.metadata, acc.trade_name, acc.legal_name,
+        `SELECT run.vertical_id, run.status, sub.metadata, acc.trade_name, acc.legal_name,
                 EXISTS (SELECT 1 FROM edge_p7_tenant_lifecycle_records l
-                         WHERE l.tenant_id = run.product_tenant_id AND l.lifecycle_status = 'ACTIVE') AS active,
+                         WHERE l.tenant_id = run.vertical_tenant_id AND l.lifecycle_status = 'ACTIVE') AS active,
                 -- The plan ceiling frozen when the subscription requested provisioning (P5 projection).
                 (SELECT p.payload->'entitlements'->'quotas'->>'max_custom_domains'
                    FROM edge_subscription_provisioning_requests p
@@ -196,13 +196,13 @@ export class PgTenantDomainRepository implements TenantDomainRepositoryPort {
            FROM edge_p7_tenant_provisioning_runs run
            LEFT JOIN edge_subscriptions sub ON sub.id = run.subscription_id
            LEFT JOIN edge_sales_commercial_accounts acc ON acc.id = run.account_id
-          WHERE run.product_tenant_id = $1 ORDER BY run.created_at DESC LIMIT 1`,
-        [productTenantId],
+          WHERE run.vertical_tenant_id = $1 ORDER BY run.created_at DESC LIMIT 1`,
+        [verticalTenantId],
       ),
       pool.query(
         `SELECT id, org_name, org_alias, is_primary, status FROM edge_p7_keycloak_organizations
           WHERE tenant_id = $1 ORDER BY is_primary DESC, org_name`,
-        [productTenantId],
+        [verticalTenantId],
       ),
     ]);
     const row = run.rows[0];
@@ -210,7 +210,7 @@ export class PgTenantDomainRepository implements TenantDomainRepositoryPort {
     const meta = (row.metadata ?? {}) as Row;
     const max = row.max == null ? null : Number(row.max);
     return {
-      productId: String(row.product_id),
+      verticalId: String(row.vertical_id),
       provisioned: row.status === 'SUCCEEDED' && row.active === true,
       displayName: String(row.trade_name ?? row.legal_name ?? meta.organizationName ?? ''),
       requestedSubdomain: typeof meta.subdomain === 'string' ? meta.subdomain : null,

@@ -117,7 +117,7 @@ export class LocalManagedInfrastructureProvider implements InfrastructureProvide
       denyByDefault: input.denyByDefault,
       cidrBlock: input.cidrBlock ?? '10.90.0.0/16',
       tenantId: input.tenantId,
-      productId: input.productId,
+      verticalId: input.verticalId,
       region: input.region,
       publicEndpointAllowed: false,
       ingress: [],
@@ -149,7 +149,7 @@ export class LocalManagedInfrastructureProvider implements InfrastructureProvide
       encrypted: true,
       encryptionAlgorithm: 'AES-256',
       tenantId: input.tenantId,
-      productId: input.productId,
+      verticalId: input.verticalId,
       region: input.region,
     };
     const fingerprint = createHash('sha256').update(JSON.stringify(configuration)).digest('hex');
@@ -180,7 +180,7 @@ export class LocalManagedInfrastructureProvider implements InfrastructureProvide
     const providerResourceId = `cmp_${randomUUID()}`;
     const configuration = {
       tenantId: input.tenantId,
-      productId: input.productId,
+      verticalId: input.verticalId,
       region: input.region,
       requirements: input.requirements,
       runtime: 'local-managed-node',

@@ -2,9 +2,9 @@ import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-er
 import {
   CreateTechnicalVersionUseCase,
   EvaluateCompatibilityUseCase,
-  RegisterProductUseCase,
+  RegisterVerticalUseCase,
   TransitionDeploymentProfileUseCase,
-  TransitionProductRegistryUseCase,
+  TransitionVerticalRegistryUseCase,
   UpdateDeploymentProfileUseCase,
 } from './registry.use-cases.js';
 import {
@@ -75,98 +75,98 @@ describe('deployment profile certification', () => {
 });
 
 describe('P7.2 registry use-cases', () => {
-  it('refuses register when canonical P1 product is missing', async () => {
+  it('refuses register when canonical P1 vertical is missing', async () => {
     const repo = {
-      getProductRegistryByProductId: vi.fn(),
-      createProductRegistry: vi.fn(),
+      getVerticalRegistryByVerticalId: vi.fn(),
+      createVerticalRegistry: vi.fn(),
     };
-    const products = { findById: vi.fn(async () => null) };
-    const uc = new RegisterProductUseCase(
+    const verticals = { findById: vi.fn(async () => null) };
+    const uc = new RegisterVerticalUseCase(
       repo as never,
-      products as never,
+      verticals as never,
       outboxOk() as never,
       auditOk() as never,
     );
     await expect(
       uc.execute({
         actorId: 'a1',
-        productId: 'missing',
+        verticalId: 'missing',
         code: 'X',
         name: 'X',
       }),
     ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_ERROR });
-    expect(repo.createProductRegistry).not.toHaveBeenCalled();
+    expect(repo.createVerticalRegistry).not.toHaveBeenCalled();
   });
 
-  it('registers product atomically in a single runWithOutbox', async () => {
+  it('registers vertical atomically in a single runWithOutbox', async () => {
     const created = {
       id: 'reg-1',
-      productId: 'prod-1',
+      verticalId: 'prod-1',
       code: 'CRM',
       registryStatus: RegistryLifecycleStatus.DRAFT,
       certificationStatus: CertificationStatus.UNCERTIFIED,
       provisionable: false,
     };
     const repo = {
-      getProductRegistryByProductId: vi.fn(async () => null),
-      createProductRegistry: vi.fn(async () => created),
+      getVerticalRegistryByVerticalId: vi.fn(async () => null),
+      createVerticalRegistry: vi.fn(async () => created),
       appendHistory: vi.fn(async () => ({})),
     };
-    const products = { findById: vi.fn(async () => ({ id: 'prod-1' })) };
+    const verticals = { findById: vi.fn(async () => ({ id: 'prod-1' })) };
     const outbox = outboxOk();
     const audit = auditOk();
-    const uc = new RegisterProductUseCase(
+    const uc = new RegisterVerticalUseCase(
       repo as never,
-      products as never,
+      verticals as never,
       outbox as never,
       audit as never,
     );
     const result = await uc.execute({
       actorId: 'a1',
-      productId: 'prod-1',
+      verticalId: 'prod-1',
       code: 'CRM',
       name: 'CRM',
     });
     expect(result.id).toBe('reg-1');
     expect(outbox.runWithOutbox).toHaveBeenCalledTimes(1);
-    expect(repo.createProductRegistry).toHaveBeenCalledWith(expect.any(Object), FAKE_CLIENT);
+    expect(repo.createVerticalRegistry).toHaveBeenCalledWith(expect.any(Object), FAKE_CLIENT);
     expect(repo.appendHistory).toHaveBeenCalledWith(expect.any(Object), FAKE_CLIENT);
     expect(outbox.enqueue).toHaveBeenCalledTimes(1);
     expect(audit.create).toHaveBeenCalledWith(
-      expect.objectContaining({ eventType: 'registry.product.registered' }),
+      expect.objectContaining({ eventType: 'registry.vertical.registered' }),
       FAKE_CLIENT,
     );
   });
 
   it('fails closed when audit is unavailable after register', async () => {
     const repo = {
-      getProductRegistryByProductId: vi.fn(async () => null),
-      createProductRegistry: vi.fn(async () => ({
+      getVerticalRegistryByVerticalId: vi.fn(async () => null),
+      createVerticalRegistry: vi.fn(async () => ({
         id: 'reg-1',
-        productId: 'prod-1',
+        verticalId: 'prod-1',
         code: 'CRM',
         registryStatus: RegistryLifecycleStatus.DRAFT,
       })),
       appendHistory: vi.fn(async () => ({})),
     };
-    const products = { findById: vi.fn(async () => ({ id: 'prod-1' })) };
+    const verticals = { findById: vi.fn(async () => ({ id: 'prod-1' })) };
     const audit = {
       create: vi.fn(async () => {
         throw new Error('audit down');
       }),
     };
-    const uc = new RegisterProductUseCase(
+    const uc = new RegisterVerticalUseCase(
       repo as never,
-      products as never,
+      verticals as never,
       outboxOk() as never,
       audit as never,
     );
     await expect(
-      uc.execute({ actorId: 'a1', productId: 'prod-1', code: 'CRM', name: 'CRM' }),
+      uc.execute({ actorId: 'a1', verticalId: 'prod-1', code: 'CRM', name: 'CRM' }),
     ).rejects.toMatchObject({ code: ErrorCode.DEPENDENCY_UNAVAILABLE });
   });
 
-  it('certifies product and sets provisionable=true', async () => {
+  it('certifies vertical and sets provisionable=true', async () => {
     const current = {
       id: 'reg-1',
       version: 1,
@@ -175,8 +175,8 @@ describe('P7.2 registry use-cases', () => {
       provisionable: false,
     };
     const repo = {
-      getProductRegistry: vi.fn(async () => current),
-      updateProductRegistry: vi.fn(async (_id, patch) => ({
+      getVerticalRegistry: vi.fn(async () => current),
+      updateVerticalRegistry: vi.fn(async (_id, patch) => ({
         ...current,
         ...patch,
         version: 2,
@@ -185,7 +185,7 @@ describe('P7.2 registry use-cases', () => {
     };
     const outbox = outboxOk();
     const audit = auditOk();
-    const uc = new TransitionProductRegistryUseCase(
+    const uc = new TransitionVerticalRegistryUseCase(
       repo as never,
       outbox as never,
       audit as never,
@@ -197,7 +197,7 @@ describe('P7.2 registry use-cases', () => {
     });
     expect(updated.provisionable).toBe(true);
     expect(outbox.runWithOutbox).toHaveBeenCalledTimes(1);
-    expect(repo.updateProductRegistry).toHaveBeenCalledWith(
+    expect(repo.updateVerticalRegistry).toHaveBeenCalledWith(
       'reg-1',
       expect.objectContaining({
         registryStatus: RegistryLifecycleStatus.CERTIFIED,
@@ -210,7 +210,7 @@ describe('P7.2 registry use-cases', () => {
     expect(audit.create).toHaveBeenCalledWith(expect.any(Object), FAKE_CLIENT);
   });
 
-  it('rejects uncertified product as provisionable via transition rules', async () => {
+  it('rejects uncertified vertical as provisionable via transition rules', async () => {
     const current = {
       id: 'reg-1',
       version: 1,
@@ -219,10 +219,10 @@ describe('P7.2 registry use-cases', () => {
       provisionable: false,
     };
     const repo = {
-      getProductRegistry: vi.fn(async () => current),
-      updateProductRegistry: vi.fn(),
+      getVerticalRegistry: vi.fn(async () => current),
+      updateVerticalRegistry: vi.fn(),
     };
-    const uc = new TransitionProductRegistryUseCase(
+    const uc = new TransitionVerticalRegistryUseCase(
       repo as never,
       outboxOk() as never,
       auditOk() as never,
@@ -239,7 +239,7 @@ describe('P7.2 registry use-cases', () => {
 
   it('normalizes release channel and emits outbox on technical version create', async () => {
     const repo = {
-      getProductRegistry: vi.fn(async () => ({ id: 'reg-1' })),
+      getVerticalRegistry: vi.fn(async () => ({ id: 'reg-1' })),
       createTechnicalVersion: vi.fn(async (input) => ({
         id: 'ver-1',
         ...input,
@@ -256,7 +256,7 @@ describe('P7.2 registry use-cases', () => {
     );
     const version = await uc.execute({
       actorId: 'a1',
-      productRegistryId: 'reg-1',
+      verticalRegistryId: 'reg-1',
       technicalVersion: '1.0.0',
       releaseChannel: 'stable',
     });
@@ -267,9 +267,9 @@ describe('P7.2 registry use-cases', () => {
   });
 
   it('evaluates compatibility and refuses retired contracts in result', async () => {
-    const product = {
+    const vertical = {
       id: 'pr-1',
-      productId: 'prod-1',
+      verticalId: 'prod-1',
       registryStatus: RegistryLifecycleStatus.CERTIFIED,
       certificationStatus: CertificationStatus.CERTIFIED,
       provisionable: true,
@@ -289,7 +289,7 @@ describe('P7.2 registry use-cases', () => {
       code: 'p',
       operationalStatus: PlatformOperationalStatus.ACTIVE,
       certificationStatus: CertificationStatus.CERTIFIED,
-      allowedProductIds: ['prod-1'],
+      allowedVerticalIds: ['prod-1'],
       supportedEnvironmentTypes: ['PRODUCTION'],
       supportedProfileCodes: ['SHARED_SAAS'],
       platformType: PlatformType.SHARED_SAAS_PLATFORM,
@@ -316,14 +316,14 @@ describe('P7.2 registry use-cases', () => {
     };
     const contract = {
       id: 'ctr-1',
-      productId: 'prod-1',
+      verticalId: 'prod-1',
       platformId: 'plat-1',
       contractStatus: ControlContractStatus.RETIRED,
       contractCode: 'c',
       contractVersion: '1',
     };
     const repo = {
-      getProductRegistry: vi.fn(async () => product),
+      getVerticalRegistry: vi.fn(async () => vertical),
       getTechnicalVersion: vi.fn(async () => version),
       getPlatform: vi.fn(async () => platform),
       getEnvironment: vi.fn(async () => environment),
@@ -340,7 +340,7 @@ describe('P7.2 registry use-cases', () => {
     );
     const result = await uc.execute({
       actorId: 'a1',
-      productRegistryId: 'pr-1',
+      verticalRegistryId: 'pr-1',
       technicalVersionId: 'ver-1',
       platformId: 'plat-1',
       environmentId: 'env-1',

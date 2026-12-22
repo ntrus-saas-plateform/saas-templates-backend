@@ -22,10 +22,10 @@ export interface BusinessBackend {
   readonly updatedAt: Date;
 }
 
-export interface ProductBackendBinding {
+export interface VerticalBackendBinding {
   readonly id: string;
-  readonly productId: string;
-  readonly productVersionId: string | null;
+  readonly verticalId: string;
+  readonly verticalVersionId: string | null;
   readonly backendId: string;
   readonly bindingType: BackendBindingType;
   readonly deploymentMode: string | null;

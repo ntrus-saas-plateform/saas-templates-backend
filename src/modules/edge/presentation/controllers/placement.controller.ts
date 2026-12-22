@@ -112,7 +112,7 @@ export class EdgePlacementController {
       actorId: actorId(req),
       idempotencyKey,
       provisioningRequestId: body.provisioningRequestId,
-      productRegistryId: body.productRegistryId,
+      verticalRegistryId: body.verticalRegistryId,
       technicalVersionId: body.technicalVersionId,
       contractId: body.contractId,
       deploymentProfileId: body.deploymentProfileId,

@@ -1,10 +1,10 @@
 import type {
   CompatibilityEvaluation,
   DeploymentProfile,
-  ProductControlContract,
-  ProductPlatform,
-  ProductRegistryRecord,
-  ProductTechnicalVersion,
+  VerticalControlContract,
+  VerticalPlatform,
+  VerticalRegistryRecord,
+  VerticalTechnicalVersion,
   RegistryHistoryEntry,
   RegistryResourceType,
   RuntimeEnvironment,
@@ -20,50 +20,50 @@ export type ListFilter = {
 };
 
 export interface RegistryRepositoryPort {
-  // Product registry
-  createProductRegistry(
-    input: Omit<ProductRegistryRecord, 'id' | 'createdAt' | 'updatedAt' | 'version' | 'provisionable'> & {
+  // Vertical registry
+  createVerticalRegistry(
+    input: Omit<VerticalRegistryRecord, 'id' | 'createdAt' | 'updatedAt' | 'version' | 'provisionable'> & {
       provisionable?: boolean;
     },
     client?: unknown,
-  ): Promise<ProductRegistryRecord>;
-  updateProductRegistry(
+  ): Promise<VerticalRegistryRecord>;
+  updateVerticalRegistry(
     id: string,
-    patch: Partial<ProductRegistryRecord>,
+    patch: Partial<VerticalRegistryRecord>,
     expectedVersion: number,
     client?: unknown,
-  ): Promise<ProductRegistryRecord>;
-  getProductRegistry(id: string): Promise<ProductRegistryRecord | null>;
-  getProductRegistryByProductId(productId: string): Promise<ProductRegistryRecord | null>;
-  listProductRegistries(filter: ListFilter): Promise<{ items: ProductRegistryRecord[]; total: number }>;
+  ): Promise<VerticalRegistryRecord>;
+  getVerticalRegistry(id: string): Promise<VerticalRegistryRecord | null>;
+  getVerticalRegistryByVerticalId(verticalId: string): Promise<VerticalRegistryRecord | null>;
+  listVerticalRegistries(filter: ListFilter): Promise<{ items: VerticalRegistryRecord[]; total: number }>;
 
   createTechnicalVersion(
-    input: Omit<ProductTechnicalVersion, 'id' | 'createdAt' | 'updatedAt'>,
+    input: Omit<VerticalTechnicalVersion, 'id' | 'createdAt' | 'updatedAt'>,
     client?: unknown,
-  ): Promise<ProductTechnicalVersion>;
+  ): Promise<VerticalTechnicalVersion>;
   updateTechnicalVersion(
     id: string,
-    patch: Partial<ProductTechnicalVersion>,
+    patch: Partial<VerticalTechnicalVersion>,
     client?: unknown,
-  ): Promise<ProductTechnicalVersion>;
-  getTechnicalVersion(id: string): Promise<ProductTechnicalVersion | null>;
+  ): Promise<VerticalTechnicalVersion>;
+  getTechnicalVersion(id: string): Promise<VerticalTechnicalVersion | null>;
   listTechnicalVersions(
-    productRegistryId: string,
+    verticalRegistryId: string,
     filter?: ListFilter,
-  ): Promise<{ items: ProductTechnicalVersion[]; total: number }>;
+  ): Promise<{ items: VerticalTechnicalVersion[]; total: number }>;
 
   createPlatform(
-    input: Omit<ProductPlatform, 'id' | 'createdAt' | 'updatedAt' | 'version'>,
+    input: Omit<VerticalPlatform, 'id' | 'createdAt' | 'updatedAt' | 'version'>,
     client?: unknown,
-  ): Promise<ProductPlatform>;
+  ): Promise<VerticalPlatform>;
   updatePlatform(
     id: string,
-    patch: Partial<ProductPlatform>,
+    patch: Partial<VerticalPlatform>,
     expectedVersion: number,
     client?: unknown,
-  ): Promise<ProductPlatform>;
-  getPlatform(id: string): Promise<ProductPlatform | null>;
-  listPlatforms(filter: ListFilter): Promise<{ items: ProductPlatform[]; total: number }>;
+  ): Promise<VerticalPlatform>;
+  getPlatform(id: string): Promise<VerticalPlatform | null>;
+  listPlatforms(filter: ListFilter): Promise<{ items: VerticalPlatform[]; total: number }>;
   countActiveDependenciesOnPlatform(platformId: string, client?: unknown): Promise<number>;
 
   createEnvironment(
@@ -91,18 +91,18 @@ export interface RegistryRepositoryPort {
   listProfiles(filter: ListFilter): Promise<{ items: DeploymentProfile[]; total: number }>;
 
   createContract(
-    input: Omit<ProductControlContract, 'id' | 'createdAt' | 'updatedAt'>,
+    input: Omit<VerticalControlContract, 'id' | 'createdAt' | 'updatedAt'>,
     client?: unknown,
-  ): Promise<ProductControlContract>;
+  ): Promise<VerticalControlContract>;
   updateContract(
     id: string,
-    patch: Partial<ProductControlContract>,
+    patch: Partial<VerticalControlContract>,
     client?: unknown,
-  ): Promise<ProductControlContract>;
-  getContract(id: string): Promise<ProductControlContract | null>;
+  ): Promise<VerticalControlContract>;
+  getContract(id: string): Promise<VerticalControlContract | null>;
   listContracts(
-    filter: ListFilter & { productId?: string; platformId?: string },
-  ): Promise<{ items: ProductControlContract[]; total: number }>;
+    filter: ListFilter & { verticalId?: string; platformId?: string },
+  ): Promise<{ items: VerticalControlContract[]; total: number }>;
   countPublishedContractsForPlatform(platformId: string, client?: unknown): Promise<number>;
 
   saveCompatibilityEvaluation(

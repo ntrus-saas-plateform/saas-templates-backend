@@ -105,9 +105,9 @@ export const LIFECYCLE_WORKFLOW_DEFINITIONS = {
           timeoutMs: 60_000,
         },
         {
-          key: 'coord_product_control_suspend',
+          key: 'coord_vertical_control_suspend',
           type: 'HANDLER',
-          handlerKey: 'lifecycle.coord_product_control_suspend',
+          handlerKey: 'lifecycle.coord_vertical_control_suspend',
           dependsOn: ['mark_suspending'],
           maxAttempts: 3,
           timeoutMs: 60_000,
@@ -119,7 +119,7 @@ export const LIFECYCLE_WORKFLOW_DEFINITIONS = {
           dependsOn: [
             'coord_experience_deactivate',
             'coord_infra_quiesce',
-            'coord_product_control_suspend',
+            'coord_vertical_control_suspend',
           ],
           maxAttempts: 1,
           timeoutMs: 60_000,
@@ -182,9 +182,9 @@ export const LIFECYCLE_WORKFLOW_DEFINITIONS = {
           timeoutMs: 60_000,
         },
         {
-          key: 'coord_product_control_resume',
+          key: 'coord_vertical_control_resume',
           type: 'HANDLER',
-          handlerKey: 'lifecycle.coord_product_control_resume',
+          handlerKey: 'lifecycle.coord_vertical_control_resume',
           dependsOn: ['mark_resuming'],
           maxAttempts: 3,
           timeoutMs: 60_000,
@@ -196,7 +196,7 @@ export const LIFECYCLE_WORKFLOW_DEFINITIONS = {
           dependsOn: [
             'coord_experience_resume',
             'coord_infra_resume',
-            'coord_product_control_resume',
+            'coord_vertical_control_resume',
           ],
           maxAttempts: 1,
           timeoutMs: 60_000,
@@ -415,7 +415,7 @@ export class ListLifecycleUseCase {
 
   records(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     status?: string;
     activationRecordId?: string;
     provisioningRequestId?: string;
@@ -480,11 +480,11 @@ export class CreateLifecycleRecordUseCase {
       );
     }
 
-    const existing = await this.repo.getActiveRecord(activation.tenantId, activation.productId);
+    const existing = await this.repo.getActiveRecord(activation.tenantId, activation.verticalId);
     if (existing) {
       throw new DomainError(
         ErrorCode.CONFLICT,
-        'Active lifecycle record already exists for tenant/product',
+        'Active lifecycle record already exists for tenant/vertical',
         [{ code: LifecycleErrorCode.CONFLICT }],
       );
     }
@@ -493,7 +493,7 @@ export class CreateLifecycleRecordUseCase {
       const created = await this.repo.createRecord(
         {
           tenantId: activation.tenantId,
-          productId: activation.productId,
+          verticalId: activation.verticalId,
           subscriptionId: activation.subscriptionId,
           accountId: activation.accountId,
           provisioningRequestId: activation.provisioningRequestId,
@@ -537,7 +537,7 @@ export class CreateLifecycleRecordUseCase {
           subjectId: created.id,
           details: {
             tenantId: created.tenantId,
-            productId: created.productId,
+            verticalId: created.verticalId,
             activationRecordId: activation.id,
           },
         },
@@ -659,7 +659,7 @@ export class RequestLifecycleSuspendUseCase {
         lifecycleRecordId: record.id,
         activationRecordId: record.activationRecordId,
         tenantId: record.tenantId,
-        productId: record.productId,
+        verticalId: record.verticalId,
         subscriptionId: record.subscriptionId,
         authorizationRowId: record.authorizationRowId,
         authorizationVersion: record.authorizationVersion,
@@ -686,7 +686,7 @@ export class RequestLifecycleSuspendUseCase {
         {
           lifecycleRecordId: record.id,
           tenantId: record.tenantId,
-          productId: record.productId,
+          verticalId: record.verticalId,
           operation: 'SUSPEND',
           workflowId: instance.id,
           outcome: 'PENDING',
@@ -799,7 +799,7 @@ export class RequestLifecycleResumeUseCase {
         lifecycleRecordId: record.id,
         activationRecordId: record.activationRecordId,
         tenantId: record.tenantId,
-        productId: record.productId,
+        verticalId: record.verticalId,
         subscriptionId: record.subscriptionId,
         authorizationRowId: record.authorizationRowId,
         authorizationVersion: record.authorizationVersion,
@@ -826,7 +826,7 @@ export class RequestLifecycleResumeUseCase {
         {
           lifecycleRecordId: record.id,
           tenantId: record.tenantId,
-          productId: record.productId,
+          verticalId: record.verticalId,
           operation: 'RESUME',
           workflowId: instance.id,
           outcome: 'PENDING',
@@ -950,7 +950,7 @@ export class RequestLifecycleDeprovisionUseCase {
         lifecycleRecordId: record.id,
         activationRecordId: record.activationRecordId,
         tenantId: record.tenantId,
-        productId: record.productId,
+        verticalId: record.verticalId,
         subscriptionId: record.subscriptionId,
         authorizationRowId: record.authorizationRowId,
         authorizationVersion: record.authorizationVersion,
@@ -984,7 +984,7 @@ export class RequestLifecycleDeprovisionUseCase {
         {
           lifecycleRecordId: record.id,
           tenantId: record.tenantId,
-          productId: record.productId,
+          verticalId: record.verticalId,
           operation: 'DEPROVISION',
           workflowId: instance.id,
           outcome: 'PENDING',

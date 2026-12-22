@@ -107,7 +107,7 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
     return {
       id: str(row.id),
       tenantId: strOrNull(row.tenant_id),
-      productId: strOrNull(row.product_id),
+      verticalId: strOrNull(row.vertical_id),
       providerCode: strOrNull(row.provider_code),
       policyId: strOrNull(row.policy_id),
       triggerKind: str(row.trigger_kind),
@@ -135,7 +135,7 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
       id: str(row.id),
       runId: str(row.run_id),
       tenantId: strOrNull(row.tenant_id),
-      productId: strOrNull(row.product_id),
+      verticalId: strOrNull(row.vertical_id),
       findingCode: str(row.finding_code),
       resourceType: str(row.resource_type),
       resourceRef: strOrNull(row.resource_ref),
@@ -180,7 +180,7 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
       id: str(row.id),
       findingId: strOrNull(row.finding_id),
       tenantId: strOrNull(row.tenant_id),
-      productId: strOrNull(row.product_id),
+      verticalId: strOrNull(row.vertical_id),
       waiverCode: str(row.waiver_code),
       reason: str(row.reason),
       waiverStatus: str(row.waiver_status),
@@ -348,7 +348,7 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
   ): Promise<ReconciliationRunRecord> {
     const rows = await this.q(
       `INSERT INTO edge_p7_reconciliation_runs (
-         id, tenant_id, product_id, provider_code, policy_id, trigger_kind, run_status,
+         id, tenant_id, vertical_id, provider_code, policy_id, trigger_kind, run_status,
          provisioning_request_id, authorization_row_id, authorization_version, workflow_id,
          desired_snapshot, observed_snapshot, summary, drift_count, started_at, finished_at,
          performed_by, correlation_id, metadata
@@ -360,7 +360,7 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
       [
         input.id ?? null,
         input.tenantId,
-        input.productId,
+        input.verticalId,
         input.providerCode,
         input.policyId,
         input.triggerKind,
@@ -391,7 +391,7 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
 
   async listRuns(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     status?: string;
     policyId?: string;
     providerCode?: string;
@@ -407,9 +407,9 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
       params.push(filter.tenantId);
       where.push(`tenant_id = $${params.length}`);
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
     if (filter.status) {
       params.push(filter.status);
@@ -487,7 +487,7 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
   ): Promise<ReconciliationFindingRecord> {
     const rows = await this.q(
       `INSERT INTO edge_p7_reconciliation_findings (
-         id, run_id, tenant_id, product_id, finding_code, resource_type, resource_ref,
+         id, run_id, tenant_id, vertical_id, finding_code, resource_type, resource_ref,
          severity, finding_status, observation_class, desired_state, observed_state,
          last_known_state, auto_remediate_eligible, message, details
        ) VALUES (
@@ -498,7 +498,7 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
         input.id ?? null,
         input.runId,
         input.tenantId,
-        input.productId,
+        input.verticalId,
         input.findingCode,
         input.resourceType,
         input.resourceRef,
@@ -737,7 +737,7 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
   ): Promise<ReconciliationWaiverRecord> {
     const rows = await this.q(
       `INSERT INTO edge_p7_reconciliation_waivers (
-         id, finding_id, tenant_id, product_id, waiver_code, reason, waiver_status,
+         id, finding_id, tenant_id, vertical_id, waiver_code, reason, waiver_status,
          expires_at, created_by, revoked_by, revoked_at, metadata
        ) VALUES (
          COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7,
@@ -747,7 +747,7 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
         input.id ?? null,
         input.findingId,
         input.tenantId,
-        input.productId,
+        input.verticalId,
         input.waiverCode,
         input.reason,
         input.waiverStatus,
@@ -800,7 +800,7 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
 
   async listActiveWaivers(filter: {
     tenantId?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     findingId?: string | null;
     now?: Date;
   }): Promise<ReconciliationWaiverRecord[]> {
@@ -811,9 +811,9 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
       params.push(filter.tenantId);
       where.push(`(tenant_id IS NULL OR tenant_id = $${params.length})`);
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      where.push(`(product_id IS NULL OR product_id = $${params.length})`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`(vertical_id IS NULL OR vertical_id = $${params.length})`);
     }
     if (filter.findingId) {
       params.push(filter.findingId);

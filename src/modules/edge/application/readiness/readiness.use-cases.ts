@@ -1,44 +1,44 @@
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
 import {
-  evaluateProductReadiness,
+  evaluateVerticalReadiness,
   type ReadinessEvaluation,
 } from '../../domain/readiness/readiness.entity.js';
 import { CapabilityMappingClassification } from '../../domain/capability/technical-capability.entity.js';
 import { BackendBindingType } from '../../domain/backend/business-backend.entity.js';
-import { assertProductVerticalAccess } from '../../domain/product/product-vertical-access.js';
-import type { ProductRepositoryPort } from '../../domain/ports/product-repository.port.js';
-import type { ProductVersionRepositoryPort } from '../../domain/ports/product-version-repository.port.js';
+import { assertVerticalAccess } from '../../domain/vertical/vertical-access.js';
+import type { VerticalCatalogRepositoryPort } from '../../domain/ports/vertical-catalog-repository.port.js';
+import type { VerticalVersionRepositoryPort } from '../../domain/ports/vertical-version-repository.port.js';
 import type { CapabilityRepositoryPort } from '../../domain/ports/capability-repository.port.js';
 import type { BackendRepositoryPort } from '../../domain/ports/backend-repository.port.js';
 import type { ReadinessRepositoryPort } from '../../domain/ports/readiness-repository.port.js';
 
-export class EvaluateProductReadinessUseCase {
+export class EvaluateVerticalReadinessUseCase {
   constructor(
-    private readonly products: ProductRepositoryPort,
-    private readonly versions: ProductVersionRepositoryPort,
+    private readonly verticals: VerticalCatalogRepositoryPort,
+    private readonly versions: VerticalVersionRepositoryPort,
     private readonly capabilities: CapabilityRepositoryPort,
     private readonly backends: BackendRepositoryPort,
     private readonly readiness: ReadinessRepositoryPort,
   ) {}
 
   async execute(input: {
-    productId: string;
-    productVersionId: string;
+    verticalId: string;
+    verticalVersionId: string;
     actorId: string;
     scopeVerticalId?: string | null;
     profileId?: string | null;
     profileCode?: string | null;
   }): Promise<ReadinessEvaluation> {
-    const product = await this.products.findById(input.productId);
-    if (!product) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
-    assertProductVerticalAccess({
+    const vertical = await this.verticals.findById(input.verticalId);
+    if (!vertical) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
+    assertVerticalAccess({
       scopeVerticalId: input.scopeVerticalId,
-      productVerticalId: product.verticalId,
+      verticalId: vertical.verticalId,
       action: 'evaluate_readiness',
     });
-    const version = await this.versions.findById(input.productVersionId);
-    if (!version || version.productId !== input.productId) {
-      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product version not found');
+    const version = await this.versions.findById(input.verticalVersionId);
+    if (!version || version.verticalId !== input.verticalId) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical version not found');
     }
 
     let profile = input.profileId
@@ -48,13 +48,13 @@ export class EvaluateProductReadinessUseCase {
       profile = await this.readiness.findProfileByCode(input.profileCode);
     }
     if (!profile) {
-      profile = await this.readiness.findProfileByCode('DEFAULT_PRODUCT_PUBLICATION');
+      profile = await this.readiness.findProfileByCode('DEFAULT_VERTICAL_PUBLICATION');
     }
 
     const rules = profile?.rules ?? {};
     const requirePrimaryBinding = Boolean(rules.requirePrimaryBackend);
 
-    const mappings = await this.capabilities.listMappingsByProduct(product.id);
+    const mappings = await this.capabilities.listMappingsByVertical(vertical.id);
     const requiredCapabilityIds = mappings
       .filter((m) => m.classification === CapabilityMappingClassification.REQUIRED)
       .map((m) => m.capabilityId);
@@ -66,12 +66,11 @@ export class EvaluateProductReadinessUseCase {
       )
       .map((m) => m.capabilityId);
 
-    const bindings = await this.backends.listBindingsByProduct(product.id);
+    const bindings = await this.backends.listBindingsByVertical(vertical.id);
     const hasPrimaryBinding = bindings.some((b) => b.bindingType === BackendBindingType.PRIMARY);
 
-    const evaluated = evaluateProductReadiness({
-      productId: product.id,
-      verticalId: product.verticalId,
+    const evaluated = evaluateVerticalReadiness({
+      verticalId: vertical.id,
       hasVersion: true,
       requiredCapabilityIds,
       validatedCapabilityIds,
@@ -81,8 +80,8 @@ export class EvaluateProductReadinessUseCase {
     });
 
     return this.readiness.createEvaluation({
-      productId: product.id,
-      productVersionId: version.id,
+      verticalId: vertical.id,
+      verticalVersionId: version.id,
       profileId: profile?.id ?? null,
       result: evaluated.result,
       checks: evaluated.checks,
@@ -96,7 +95,7 @@ export class EvaluateProductReadinessUseCase {
 export class ListReadinessEvaluationsUseCase {
   constructor(private readonly readiness: ReadinessRepositoryPort) {}
 
-  async execute(input: { page: number; limit: number; productId?: string }) {
+  async execute(input: { page: number; limit: number; verticalId?: string }) {
     return this.readiness.listEvaluations(input);
   }
 }

@@ -18,7 +18,7 @@ const QUOTA_CODES = new Set([
   'max_warehouses',
   'max_pos_terminals',
   'max_customers',
-  'max_products',
+  'max_verticals',
 ]);
 
 export function restaurantEntitlementSourcesForPlan(planCode: string): EntitlementSource[] {
@@ -62,7 +62,7 @@ export function restaurantPlanEntitlementSnapshot(planCode: string): {
 /** Resolve beachhead snapshot by commercial plan code (Syntix or Restaurant). */
 export function beachheadPlanEntitlementSnapshot(planCode: string | null | undefined): {
   planCode: string;
-  productFamily: 'SYNTIX_PHARMA' | 'OKAPI_RESTAURANT';
+  verticalFamily: 'SYNTIX_PHARMA' | 'OKAPI_RESTAURANT';
   capabilities: EntitlementSource[];
 } | null {
   const code = planCode?.trim();
@@ -71,7 +71,7 @@ export function beachheadPlanEntitlementSnapshot(planCode: string | null | undef
     const snap = syntixPlanEntitlementSnapshot(code);
     return {
       planCode: code,
-      productFamily: 'SYNTIX_PHARMA',
+      verticalFamily: 'SYNTIX_PHARMA',
       capabilities: snap.capabilities,
     };
   }
@@ -79,7 +79,7 @@ export function beachheadPlanEntitlementSnapshot(planCode: string | null | undef
     const snap = restaurantPlanEntitlementSnapshot(code);
     return {
       planCode: code,
-      productFamily: 'OKAPI_RESTAURANT',
+      verticalFamily: 'OKAPI_RESTAURANT',
       capabilities: snap.capabilities,
     };
   }

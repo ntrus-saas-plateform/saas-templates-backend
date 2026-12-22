@@ -2,11 +2,11 @@ import { Module } from '@nestjs/common';
 import { MessagingModule } from '../../shared/messaging/messaging.module.js';
 import { EXTRA_INTEGRATION_EVENT_HANDLERS } from '../../core/domain/ports/integration-event-handler.port.js';
 import { EdgePersistenceModule } from './infrastructure/persistence/edge-persistence.module.js';
-import { productWorkspaceProviders } from './infrastructure/product-workspace/product-workspace.providers.js';
+import { verticalWorkspaceProviders } from './infrastructure/vertical-workspace/vertical-workspace.providers.js';
 import {
-  EdgeProductWorkspaceController,
-  EdgeProductWorkspacePublicController,
-} from './presentation/controllers/product-workspace.controller.js';
+  EdgeVerticalWorkspaceController,
+  EdgeVerticalWorkspacePublicController,
+} from './presentation/controllers/vertical-workspace.controller.js';
 import { tenantDomainProviders } from './infrastructure/tenant-domain/tenant-domain.providers.js';
 import { edgeApplicationProviders } from './infrastructure/edge-application.providers.js';
 import { MarketingLeadQualifiedSalesHandler } from './infrastructure/sales/marketing-lead-qualified.handler.js';
@@ -29,7 +29,7 @@ import { EdgeAuthorizationController } from './presentation/controllers/authoriz
 import { EdgeWorkspacesController } from './presentation/controllers/workspaces.controller.js';
 import { EdgeSecurityController } from './presentation/controllers/security.controller.js';
 import { EdgeIamGovernanceController } from './presentation/controllers/iam-governance.controller.js';
-import { EdgeProductsController } from './presentation/controllers/products.controller.js';
+import { EdgeVerticalCatalogController } from './presentation/controllers/vertical-catalog.controller.js';
 import {
   EdgeBackendsController,
   EdgeBusinessProfilesController,
@@ -40,7 +40,7 @@ import {
   EdgeReadinessEvaluationsController,
 } from './presentation/controllers/catalog.controller.js';
 import { EdgeCommercialController } from './presentation/controllers/commercial.controller.js';
-import { EdgeProductMarketController } from './presentation/controllers/product-market.controller.js';
+import { EdgeVerticalMarketController } from './presentation/controllers/vertical-market.controller.js';
 import { EdgeMarketingController } from './presentation/controllers/marketing.controller.js';
 import { EdgeSalesController } from './presentation/controllers/sales.controller.js';
 import { EdgeSalesPlatformController } from './presentation/controllers/sales-platform.controller.js';
@@ -62,7 +62,7 @@ import {
   EdgeWorkflowTasksController,
 } from './presentation/controllers/workflow.controller.js';
 import { EdgeWorkflowWorkerController } from './presentation/controllers/workflow-worker.controller.js';
-import { EdgeProductControlController } from './presentation/controllers/product-control.controller.js';
+import { EdgeVerticalControlController } from './presentation/controllers/vertical-control.controller.js';
 import { EdgeInfrastructureController } from './presentation/controllers/infrastructure.controller.js';
 import { EdgeKeycloakController } from './presentation/controllers/keycloak.controller.js';
 import { EdgeConfigurationController } from './presentation/controllers/configuration.controller.js';
@@ -115,7 +115,7 @@ import { EdgeIndustryClassificationController } from './presentation/controllers
     EdgeWorkspacesController,
     EdgeSecurityController,
     EdgeIamGovernanceController,
-    EdgeProductsController,
+    EdgeVerticalCatalogController,
     EdgeMarketSegmentsController,
     EdgeIndustryClassificationController,
     EdgeBusinessProfilesController,
@@ -125,7 +125,7 @@ import { EdgeIndustryClassificationController } from './presentation/controllers
     EdgeIntegrationContractsController,
     EdgeReadinessEvaluationsController,
     EdgeCommercialController,
-    EdgeProductMarketController,
+    EdgeVerticalMarketController,
     EdgeMarketingController,
     EdgeSalesController,
     EdgeSalesPlatformController,
@@ -135,8 +135,8 @@ import { EdgeIndustryClassificationController } from './presentation/controllers
     EdgeProvisioningOverviewController,
     EdgeTenantProvisioningController,
     EdgeTenantDomainController,
-    EdgeProductWorkspaceController,
-    EdgeProductWorkspacePublicController,
+    EdgeVerticalWorkspaceController,
+    EdgeVerticalWorkspacePublicController,
     EdgeProvisioningJobsController,
     EdgeP5ProvisioningIntegrationController,
     EdgeRegistryController,
@@ -145,7 +145,7 @@ import { EdgeIndustryClassificationController } from './presentation/controllers
     EdgeWorkflowController,
     EdgeWorkflowTasksController,
     EdgeWorkflowWorkerController,
-    EdgeProductControlController,
+    EdgeVerticalControlController,
     EdgeInfrastructureController,
     EdgeKeycloakController,
     EdgeConfigurationController,
@@ -175,7 +175,7 @@ import { EdgeIndustryClassificationController } from './presentation/controllers
   providers: [
     ...edgeApplicationProviders,
     ...tenantDomainProviders,
-    ...productWorkspaceProviders,
+    ...verticalWorkspaceProviders,
     {
       provide: IndustryClassificationUseCases,
       useFactory: (repository: IndustryClassificationRepositoryPort) =>

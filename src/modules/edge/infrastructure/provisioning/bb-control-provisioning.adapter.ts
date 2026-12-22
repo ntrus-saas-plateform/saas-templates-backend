@@ -13,7 +13,7 @@ import { assessEntitlementPayload } from '../../domain/provisioning/entitlement-
 import {
   CONTROL_V1_BB_CLIENT_PORT,
   type ControlV1BusinessBackendClient,
-} from '../product-control/control-v1-business-backend.client.js';
+} from '../vertical-control/control-v1-business-backend.client.js';
 
 /**
  * Production P7 adapter — calls Business Backend `/control/v1/provision` with
@@ -72,14 +72,14 @@ export class BbControlProvisioningAdapter implements SubscriptionProvisioningCoo
           ? payload.entitlementVersion
           : 1;
 
-    const productCode =
-      (typeof payload.product_code === 'string' && payload.product_code.trim()) ||
-      (typeof payload.productCode === 'string' && payload.productCode.trim()) ||
+    const verticalCode =
+      (typeof payload.vertical_code === 'string' && payload.vertical_code.trim()) ||
+      (typeof payload.verticalCode === 'string' && payload.verticalCode.trim()) ||
       null;
     const profileCode =
       (typeof payload.profile_code === 'string' && payload.profile_code.trim()) ||
       (typeof payload.profileCode === 'string' && payload.profileCode.trim()) ||
-      beachheadProfileForProduct(productCode ?? input.productId);
+      beachheadProfileForVertical(verticalCode ?? input.verticalId);
 
     const admin = resolveAdminContact(payload, tenantId);
     const contentHash = hashEntitlements(entitlementsRaw!, grants);
@@ -94,7 +94,7 @@ export class BbControlProvisioningAdapter implements SubscriptionProvisioningCoo
       tenant_id: tenantId,
       account_id: input.accountId,
       subscription_id: input.subscriptionId,
-      product_id: productCode ?? input.productId,
+      vertical_id: verticalCode ?? input.verticalId,
       profile_code: profileCode ?? undefined,
       plan_version:
         typeof payload.plan_version === 'string'
@@ -213,11 +213,11 @@ function hashEntitlements(
     .digest('hex');
 }
 
-/** ADR-021 — product code → BB business profile (bindings registry). */
-function beachheadProfileForProduct(productRef: string | null | undefined): string | null {
-  if (!productRef?.trim()) return null;
-  // Lazy import avoided for adapter purity — mirror product-family-bindings defaults.
-  const key = productRef.trim().toUpperCase().replace(/-/g, '_');
+/** ADR-021 — vertical code → BB business profile (bindings registry). */
+function beachheadProfileForVertical(verticalRef: string | null | undefined): string | null {
+  if (!verticalRef?.trim()) return null;
+  // Lazy import avoided for adapter purity — mirror vertical-family-bindings defaults.
+  const key = verticalRef.trim().toUpperCase().replace(/-/g, '_');
   const table: Record<string, string> = {
     SYNTIX_PHARMA: 'PHARMACY',
     OKAPI_RESTAURANT: 'RESTAURANT',

@@ -161,7 +161,7 @@ export class EdgeWorkflowController {
   @Get()
   @RequireEdgePermissions('platform:workflow:read')
   @ApiOperation({
-    summary: 'List workflow instances (dual-mode: verticalId scopes via product)',
+    summary: 'List workflow instances (dual-mode: verticalId scopes via vertical)',
   })
   list(@Query() query: WorkflowPaginationQueryDto) {
     return this.lists.listInstances({
@@ -170,7 +170,6 @@ export class EdgeWorkflowController {
       status: query.status,
       q: query.q,
       verticalId: query.verticalId,
-      productId: query.productId,
       createdAfter: query.createdAfter,
     });
   }

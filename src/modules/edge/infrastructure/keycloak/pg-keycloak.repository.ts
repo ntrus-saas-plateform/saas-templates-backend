@@ -304,7 +304,7 @@ export class PgKeycloakRepository implements KeycloakRepositoryPort {
     return {
       id: str(row.id),
       tenantId: str(row.tenant_id),
-      productId: str(row.product_id),
+      verticalId: str(row.vertical_id),
       subscriptionId: strOrNull(row.subscription_id),
       authorizationId: strOrNull(row.authorization_id),
       authorizationVersion: row.authorization_version == null ? null : num(row.authorization_version),
@@ -350,7 +350,7 @@ export class PgKeycloakRepository implements KeycloakRepositoryPort {
     try {
       const rows = await this.q(
         `INSERT INTO edge_p7_keycloak_topologies (
-           id, tenant_id, product_id, subscription_id, authorization_id, authorization_version,
+           id, tenant_id, vertical_id, subscription_id, authorization_id, authorization_version,
            placement_decision_id, deployment_profile_id, deployment_profile_version, runtime_profile_id,
            provider_id, server_id, topology_type, realm_ref, organization_ref, oidc_configuration_ref,
            external_realm_id, external_organization_id, keycloak_version, desired_config_version,
@@ -364,7 +364,7 @@ export class PgKeycloakRepository implements KeycloakRepositoryPort {
         [
           input.id,
           input.tenantId,
-          input.productId,
+          input.verticalId,
           input.subscriptionId,
           input.authorizationId,
           input.authorizationVersion,
@@ -409,15 +409,15 @@ export class PgKeycloakRepository implements KeycloakRepositoryPort {
 
   async getActiveTopologyByKey(
     tenantId: string,
-    productId: string,
+    verticalId: string,
     serverId: string,
     client?: unknown,
   ): Promise<KeycloakTopologyRecord | null> {
     const rows = await this.q(
       `SELECT * FROM edge_p7_keycloak_topologies
-       WHERE tenant_id = $1 AND product_id = $2 AND server_id = $3 AND status <> 'DEPROVISIONED'
+       WHERE tenant_id = $1 AND vertical_id = $2 AND server_id = $3 AND status <> 'DEPROVISIONED'
        LIMIT 1`,
-      [tenantId, productId, serverId],
+      [tenantId, verticalId, serverId],
       client,
     );
     return rows[0] ? this.mapTopology(rows[0]) : null;
@@ -434,7 +434,7 @@ export class PgKeycloakRepository implements KeycloakRepositoryPort {
       where.push(clause.replace('$?', `$${params.length}`));
     };
     if (filter.tenantId) add('tenant_id = $?', filter.tenantId);
-    if (filter.productId) add('product_id = $?', filter.productId);
+    if (filter.verticalId) add('vertical_id = $?', filter.verticalId);
     if (filter.status) add('status = $?', filter.status);
     if (filter.topologyType) add('topology_type = $?', filter.topologyType);
     if (filter.serverId) add('server_id = $?', filter.serverId);

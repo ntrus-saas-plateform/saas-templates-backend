@@ -132,7 +132,6 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     name: string;
     description?: string | null;
     verticalId: string;
-    productId: string;
     attributes?: Record<string, unknown>;
     scoring?: Record<string, unknown>;
     segmentIds?: readonly string[];
@@ -144,9 +143,9 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       await client.query('BEGIN');
       const result = await client.query(
         `INSERT INTO edge_icp_definitions (
-           id, code, name, description, vertical_id, product_id,
+           id, code, name, description, vertical_id,
            attributes, scoring, created_by
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9)
+         ) VALUES ($1,$2,$3,$4,COALESCE($5::uuid, $6::uuid),$7::jsonb,$8::jsonb,$9)
          RETURNING *`,
         [
           id,
@@ -154,7 +153,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
           input.name,
           input.description ?? null,
           input.verticalId,
-          input.productId,
+          input.verticalId,
           JSON.stringify(input.attributes ?? {}),
           JSON.stringify(input.scoring ?? {}),
           input.createdBy ?? null,
@@ -177,11 +176,11 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     }
   }
 
-  async listIcps(productId?: string): Promise<readonly IcpDefinition[]> {
-    if (productId) {
+  async listIcps(verticalId?: string): Promise<readonly IcpDefinition[]> {
+    if (verticalId) {
       const result = await this.pool.query(
-        `SELECT * FROM edge_icp_definitions WHERE product_id = $1 ORDER BY code`,
-        [productId],
+        `SELECT * FROM edge_icp_definitions WHERE vertical_id = $1 ORDER BY code`,
+        [verticalId],
       );
       return result.rows.map((r) => this.mapIcp(r));
     }
@@ -203,7 +202,6 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     code: string;
     name: string;
     description?: string | null;
-    productId: string;
     verticalId: string;
     packageType?: string | null;
     createdBy?: string | null;
@@ -211,15 +209,15 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     const id = randomUUID();
     const result = await this.pool.query(
       `INSERT INTO edge_solution_packages (
-         id, code, name, description, product_id, vertical_id, package_type, created_by
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+         id, code, name, description, vertical_id, package_type, created_by
+       ) VALUES ($1,$2,$3,$4,COALESCE($5::uuid, $6::uuid),$7,$8)
        RETURNING *`,
       [
         id,
         input.code,
         input.name,
         input.description ?? null,
-        input.productId,
+        input.verticalId,
         input.verticalId,
         input.packageType ?? null,
         input.createdBy ?? null,
@@ -228,11 +226,11 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     return this.mapPackage(result.rows[0]);
   }
 
-  async listPackages(productId?: string): Promise<readonly SolutionPackage[]> {
-    if (productId) {
+  async listPackages(verticalId?: string): Promise<readonly SolutionPackage[]> {
+    if (verticalId) {
       const result = await this.pool.query(
-        `SELECT * FROM edge_solution_packages WHERE product_id = $1 ORDER BY code`,
-        [productId],
+        `SELECT * FROM edge_solution_packages WHERE vertical_id = $1 ORDER BY code`,
+        [verticalId],
       );
       return result.rows.map((r) => this.mapPackage(r));
     }
@@ -332,7 +330,6 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     code: string;
     name: string;
     description?: string | null;
-    productId: string;
     verticalId: string;
     planTier: PlanTier;
     solutionPackageId?: string | null;
@@ -341,16 +338,16 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     const id = randomUUID();
     const result = await this.pool.query(
       `INSERT INTO edge_commercial_plans (
-         id, code, name, description, product_id, vertical_id,
+         id, code, name, description, vertical_id,
          plan_tier, solution_package_id, created_by
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+       ) VALUES ($1,$2,$3,$4,COALESCE($5::uuid, $6::uuid),$7,$8,$9)
        RETURNING *`,
       [
         id,
         input.code,
         input.name,
         input.description ?? null,
-        input.productId,
+        input.verticalId,
         input.verticalId,
         input.planTier,
         input.solutionPackageId ?? null,
@@ -360,11 +357,11 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     return this.mapPlan(result.rows[0]);
   }
 
-  async listPlans(productId?: string): Promise<readonly CommercialPlan[]> {
-    if (productId) {
+  async listPlans(verticalId?: string): Promise<readonly CommercialPlan[]> {
+    if (verticalId) {
       const result = await this.pool.query(
-        `SELECT * FROM edge_commercial_plans WHERE product_id = $1 ORDER BY plan_tier, code`,
-        [productId],
+        `SELECT * FROM edge_commercial_plans WHERE vertical_id = $1 ORDER BY plan_tier, code`,
+        [verticalId],
       );
       return result.rows.map((r) => this.mapPlan(r));
     }
@@ -475,14 +472,14 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     code: string;
     name: string;
     description?: string | null;
-    productId: string;
+    verticalId: string;
     addonType?: string;
     createdBy?: string | null;
   }): Promise<CommercialAddon> {
     const id = randomUUID();
     const result = await this.pool.query(
       `INSERT INTO edge_commercial_addons (
-         id, code, name, description, product_id, addon_type, created_by
+         id, code, name, description, vertical_id, addon_type, created_by
        ) VALUES ($1,$2,$3,$4,$5,$6,$7)
        RETURNING *`,
       [
@@ -490,7 +487,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
         input.code,
         input.name,
         input.description ?? null,
-        input.productId,
+        input.verticalId,
         input.addonType ?? 'CAPABILITY',
         input.createdBy ?? null,
       ],
@@ -498,11 +495,11 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     return this.mapAddon(result.rows[0]);
   }
 
-  async listAddons(productId?: string): Promise<readonly CommercialAddon[]> {
-    if (productId) {
+  async listAddons(verticalId?: string): Promise<readonly CommercialAddon[]> {
+    if (verticalId) {
       const result = await this.pool.query(
-        `SELECT * FROM edge_commercial_addons WHERE product_id = $1 ORDER BY code`,
-        [productId],
+        `SELECT * FROM edge_commercial_addons WHERE vertical_id = $1 ORDER BY code`,
+        [verticalId],
       );
       return result.rows.map((r) => this.mapAddon(r));
     }
@@ -628,7 +625,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
   async createPriceBook(input: {
     code: string;
     name: string;
-    productId: string;
+    verticalId: string;
     currency: string;
     geographicScope?: string | null;
     createdBy?: string | null;
@@ -636,14 +633,14 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     const id = randomUUID();
     const result = await this.pool.query(
       `INSERT INTO edge_price_books (
-         id, code, name, product_id, currency, geographic_scope, created_by
+         id, code, name, vertical_id, currency, geographic_scope, created_by
        ) VALUES ($1,$2,$3,$4,$5,$6,$7)
        RETURNING *`,
       [
         id,
         input.code,
         input.name,
-        input.productId,
+        input.verticalId,
         input.currency,
         input.geographicScope ?? null,
         input.createdBy ?? null,
@@ -652,11 +649,11 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     return this.mapPriceBook(result.rows[0]);
   }
 
-  async listPriceBooks(productId?: string): Promise<readonly PriceBook[]> {
-    if (productId) {
+  async listPriceBooks(verticalId?: string): Promise<readonly PriceBook[]> {
+    if (verticalId) {
       const result = await this.pool.query(
-        `SELECT * FROM edge_price_books WHERE product_id = $1 ORDER BY code`,
-        [productId],
+        `SELECT * FROM edge_price_books WHERE vertical_id = $1 ORDER BY code`,
+        [verticalId],
       );
       return result.rows.map((r) => this.mapPriceBook(r));
     }
@@ -715,7 +712,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
   async createReadinessEvaluation(input: {
     offerType: string;
     offerId: string;
-    productId: string;
+    verticalId: string;
     result: CommercialReadinessResult;
     checks: readonly unknown[];
     blockers: readonly unknown[];
@@ -725,14 +722,14 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     const id = randomUUID();
     const result = await this.pool.query(
       `INSERT INTO edge_commercial_readiness_evaluations (
-         id, offer_type, offer_id, product_id, result, checks, blockers, warnings, triggered_by
+         id, offer_type, offer_id, vertical_id, result, checks, blockers, warnings, triggered_by
        ) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8::jsonb,$9)
        RETURNING *`,
       [
         id,
         input.offerType,
         input.offerId,
-        input.productId,
+        input.verticalId,
         input.result,
         JSON.stringify(input.checks),
         JSON.stringify(input.blockers),
@@ -745,7 +742,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       id: row.id as string,
       offerType: row.offer_type as string,
       offerId: row.offer_id as string,
-      productId: row.product_id as string,
+      verticalId: row.vertical_id as string,
       result: row.result as CommercialReadinessResult,
       checks: row.checks as unknown[],
       blockers: row.blockers as unknown[],
@@ -757,7 +754,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
   async createPublicationSnapshot(input: {
     offerType: string;
     offerId: string;
-    productId: string;
+    verticalId: string;
     snapshot: Record<string, unknown>;
     readinessEvaluationId?: string | null;
     publishedBy?: string | null;
@@ -765,7 +762,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     const id = randomUUID();
     const result = await this.pool.query(
       `INSERT INTO edge_commercial_publication_snapshots (
-         id, offer_type, offer_id, product_id, snapshot,
+         id, offer_type, offer_id, vertical_id, snapshot,
          readiness_evaluation_id, published_by
        ) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7)
        RETURNING id, published_at`,
@@ -773,7 +770,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
         id,
         input.offerType,
         input.offerId,
-        input.productId,
+        input.verticalId,
         JSON.stringify(input.snapshot),
         input.readinessEvaluationId ?? null,
         input.publishedBy ?? null,
@@ -808,7 +805,6 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       name: row.name as string,
       description: (row.description as string | null) ?? null,
       verticalId: row.vertical_id as string,
-      productId: row.product_id as string,
       status: row.status as string,
       version: Number(row.version),
       attributes: (row.attributes as Record<string, unknown>) ?? {},
@@ -824,7 +820,6 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       code: row.code as string,
       name: row.name as string,
       description: (row.description as string | null) ?? null,
-      productId: row.product_id as string,
       verticalId: row.vertical_id as string,
       status: row.status as string,
       version: Number(row.version),
@@ -840,7 +835,6 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       code: row.code as string,
       name: row.name as string,
       description: (row.description as string | null) ?? null,
-      productId: row.product_id as string,
       verticalId: row.vertical_id as string,
       planTier: row.plan_tier as PlanTier,
       solutionPackageId: (row.solution_package_id as string | null) ?? null,
@@ -858,7 +852,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       code: row.code as string,
       name: row.name as string,
       description: (row.description as string | null) ?? null,
-      productId: row.product_id as string,
+      verticalId: row.vertical_id as string,
       addonType: row.addon_type as string,
       status: row.status as string,
       version: Number(row.version),
@@ -873,7 +867,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       id: row.id as string,
       code: row.code as string,
       name: row.name as string,
-      productId: row.product_id as string,
+      verticalId: row.vertical_id as string,
       currency: row.currency as string,
       geographicScope: (row.geographic_scope as string | null) ?? null,
       status: row.status as string,
@@ -901,7 +895,6 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     name: string;
     roleLabel: string;
     verticalId?: string | null;
-    productId?: string | null;
     attributes?: Record<string, unknown>;
     influenceLevel?: string | null;
     decisionAuthority?: string | null;
@@ -915,9 +908,9 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     const id = randomUUID();
     const result = await this.pool.query(
       `INSERT INTO edge_persona_definitions (
-         id, code, name, role_label, vertical_id, product_id,
+         id, code, name, role_label, vertical_id,
          attributes, influence_level, decision_authority
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9)
+       ) VALUES ($1,$2,$3,$4,COALESCE($5::uuid, $6::uuid),$7::jsonb,$8,$9)
        RETURNING id, code, name, role_label, status`,
       [
         id,
@@ -925,7 +918,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
         input.name,
         input.roleLabel,
         input.verticalId ?? null,
-        input.productId ?? null,
+        input.verticalId ?? null,
         JSON.stringify(input.attributes ?? {}),
         input.influenceLevel ?? null,
         input.decisionAuthority ?? null,
@@ -940,25 +933,24 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     };
   }
 
-  async listPersonas(productId?: string): Promise<
+  async listPersonas(verticalId?: string): Promise<
     readonly {
       id: string;
       code: string;
       name: string;
       roleLabel: string;
       status: string;
-      productId: string | null;
       verticalId: string | null;
     }[]
   > {
-    const result = productId
+    const result = verticalId
       ? await this.pool.query(
-          `SELECT id, code, name, role_label, status, product_id, vertical_id
-           FROM edge_persona_definitions WHERE product_id = $1 ORDER BY code`,
-          [productId],
+          `SELECT id, code, name, role_label, status, vertical_id, vertical_id
+           FROM edge_persona_definitions WHERE vertical_id = $1 ORDER BY code`,
+          [verticalId],
         )
       : await this.pool.query(
-          `SELECT id, code, name, role_label, status, product_id, vertical_id
+          `SELECT id, code, name, role_label, status, vertical_id, vertical_id
            FROM edge_persona_definitions ORDER BY code`,
         );
     return result.rows.map((r) => ({
@@ -967,7 +959,6 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       name: r.name as string,
       roleLabel: r.role_label as string,
       status: r.status as string,
-      productId: (r.product_id as string | null) ?? null,
       verticalId: (r.vertical_id as string | null) ?? null,
     }));
   }
@@ -975,7 +966,6 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
   async createValueProposition(input: {
     code: string;
     name: string;
-    productId: string;
     verticalId: string;
     segmentId?: string | null;
     icpId?: string | null;
@@ -991,23 +981,23 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     id: string;
     code: string;
     name: string;
-    productId: string;
+    verticalId: string;
     status: string;
     validationStatus: string;
   }> {
     const id = randomUUID();
     const result = await this.pool.query(
       `INSERT INTO edge_value_propositions (
-         id, code, name, product_id, vertical_id, segment_id, icp_id,
+         id, code, name, vertical_id, segment_id, icp_id,
          target_audience, customer_problem, proposed_solution, expected_outcome,
          differentiation, positioning_statement, evidence, limitations
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15)
-       RETURNING id, code, name, product_id, status, validation_status`,
+       ) VALUES ($1,$2,$3,COALESCE($4::uuid, $5::uuid),$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15)
+       RETURNING id, code, name, vertical_id, status, validation_status`,
       [
         id,
         input.code,
         input.name,
-        input.productId,
+        input.verticalId,
         input.verticalId,
         input.segmentId ?? null,
         input.icpId ?? null,
@@ -1025,37 +1015,37 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       id: result.rows[0].id as string,
       code: result.rows[0].code as string,
       name: result.rows[0].name as string,
-      productId: result.rows[0].product_id as string,
+      verticalId: result.rows[0].vertical_id as string,
       status: result.rows[0].status as string,
       validationStatus: result.rows[0].validation_status as string,
     };
   }
 
-  async listValuePropositions(productId?: string): Promise<
+  async listValuePropositions(verticalId?: string): Promise<
     readonly {
       id: string;
       code: string;
       name: string;
-      productId: string;
+      verticalId: string;
       status: string;
       validationStatus: string;
     }[]
   > {
-    const result = productId
+    const result = verticalId
       ? await this.pool.query(
-          `SELECT id, code, name, product_id, status, validation_status
-           FROM edge_value_propositions WHERE product_id = $1 ORDER BY code`,
-          [productId],
+          `SELECT id, code, name, vertical_id, status, validation_status
+           FROM edge_value_propositions WHERE vertical_id = $1 ORDER BY code`,
+          [verticalId],
         )
       : await this.pool.query(
-          `SELECT id, code, name, product_id, status, validation_status
+          `SELECT id, code, name, vertical_id, status, validation_status
            FROM edge_value_propositions ORDER BY code`,
         );
     return result.rows.map((r) => ({
       id: r.id as string,
       code: r.code as string,
       name: r.name as string,
-      productId: r.product_id as string,
+      verticalId: r.vertical_id as string,
       status: r.status as string,
       validationStatus: r.validation_status as string,
     }));
@@ -1064,7 +1054,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
   async createDiscountPolicy(input: {
     code: string;
     name: string;
-    productId?: string | null;
+    verticalId?: string | null;
     discountType: string;
     maxPercentage?: string | null;
     maxAmount?: string | null;
@@ -1079,7 +1069,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     const id = randomUUID();
     const result = await this.pool.query(
       `INSERT INTO edge_discount_policies (
-         id, code, name, product_id, discount_type,
+         id, code, name, vertical_id, discount_type,
          max_percentage, max_amount, approval_matrix
        ) VALUES ($1,$2,$3,$4,$5,$6::numeric,$7::numeric,$8::jsonb)
        RETURNING id, code, name, discount_type, status`,
@@ -1087,7 +1077,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
         id,
         input.code,
         input.name,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.discountType,
         input.maxPercentage ?? null,
         input.maxAmount ?? null,
@@ -1103,7 +1093,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     };
   }
 
-  async listDiscountPolicies(productId?: string): Promise<
+  async listDiscountPolicies(verticalId?: string): Promise<
     readonly {
       id: string;
       code: string;
@@ -1114,13 +1104,13 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       maxAmount: string | null;
     }[]
   > {
-    const result = productId
+    const result = verticalId
       ? await this.pool.query(
           `SELECT id, code, name, discount_type, status, max_percentage, max_amount
            FROM edge_discount_policies
-           WHERE product_id = $1 OR product_id IS NULL
+           WHERE vertical_id = $1 OR vertical_id IS NULL
            ORDER BY code`,
-          [productId],
+          [verticalId],
         )
       : await this.pool.query(
           `SELECT id, code, name, discount_type, status, max_percentage, max_amount
@@ -1269,7 +1259,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     lifecycleStatus?: string;
     attractivenessScore?: string | null;
     strategicFitScore?: string | null;
-    productReadinessScore?: string | null;
+    verticalReadinessScore?: string | null;
     overallPriorityScore?: string | null;
     researchConfidence?: string;
     notes?: string | null;
@@ -1278,7 +1268,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     const result = await this.pool.query(
       `INSERT INTO edge_segment_intelligence (
          id, segment_id, commercial_description, lifecycle_status,
-         attractiveness_score, strategic_fit_score, product_readiness_score,
+         attractiveness_score, strategic_fit_score, vertical_readiness_score,
          overall_priority_score, research_confidence, notes, metadata
        ) VALUES ($1,$2,$3,$4,$5::numeric,$6::numeric,$7::numeric,$8::numeric,$9,$10,$11::jsonb)
        ON CONFLICT (segment_id) DO UPDATE SET
@@ -1286,7 +1276,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
          lifecycle_status = COALESCE(EXCLUDED.lifecycle_status, edge_segment_intelligence.lifecycle_status),
          attractiveness_score = COALESCE(EXCLUDED.attractiveness_score, edge_segment_intelligence.attractiveness_score),
          strategic_fit_score = COALESCE(EXCLUDED.strategic_fit_score, edge_segment_intelligence.strategic_fit_score),
-         product_readiness_score = COALESCE(EXCLUDED.product_readiness_score, edge_segment_intelligence.product_readiness_score),
+         vertical_readiness_score = COALESCE(EXCLUDED.vertical_readiness_score, edge_segment_intelligence.vertical_readiness_score),
          overall_priority_score = COALESCE(EXCLUDED.overall_priority_score, edge_segment_intelligence.overall_priority_score),
          research_confidence = COALESCE(EXCLUDED.research_confidence, edge_segment_intelligence.research_confidence),
          notes = COALESCE(EXCLUDED.notes, edge_segment_intelligence.notes),
@@ -1303,7 +1293,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
         input.lifecycleStatus ?? 'DISCOVERY',
         input.attractivenessScore ?? null,
         input.strategicFitScore ?? null,
-        input.productReadinessScore ?? null,
+        input.verticalReadinessScore ?? null,
         input.overallPriorityScore ?? null,
         input.researchConfidence ?? 'NEEDS_RESEARCH',
         input.notes ?? null,
@@ -1358,7 +1348,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     code: string;
     name: string;
     modelType: string;
-    productId: string;
+    verticalId: string;
     pricingUnitId?: string | null;
     components?: Record<string, unknown>;
     currency?: string | null;
@@ -1366,15 +1356,15 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     const id = randomUUID();
     const result = await this.pool.query(
       `INSERT INTO edge_pricing_models (
-         id, code, name, model_type, product_id, pricing_unit_id, components, currency
+         id, code, name, model_type, vertical_id, pricing_unit_id, components, currency
        ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8)
-       RETURNING id, code, model_type, product_id`,
+       RETURNING id, code, model_type, vertical_id`,
       [
         id,
         input.code,
         input.name,
         input.modelType,
-        input.productId,
+        input.verticalId,
         input.pricingUnitId ?? null,
         JSON.stringify(input.components ?? {}),
         input.currency ?? null,
@@ -1384,26 +1374,26 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       id: result.rows[0].id as string,
       code: result.rows[0].code as string,
       modelType: result.rows[0].model_type as string,
-      productId: result.rows[0].product_id as string,
+      verticalId: result.rows[0].vertical_id as string,
     };
   }
 
-  async listPricingModels(productId?: string) {
-    const result = productId
+  async listPricingModels(verticalId?: string) {
+    const result = verticalId
       ? await this.pool.query(
-          `SELECT id, code, name, model_type, product_id FROM edge_pricing_models
-           WHERE product_id = $1 ORDER BY code`,
-          [productId],
+          `SELECT id, code, name, model_type, vertical_id FROM edge_pricing_models
+           WHERE vertical_id = $1 ORDER BY code`,
+          [verticalId],
         )
       : await this.pool.query(
-          `SELECT id, code, name, model_type, product_id FROM edge_pricing_models ORDER BY code`,
+          `SELECT id, code, name, model_type, vertical_id FROM edge_pricing_models ORDER BY code`,
         );
     return result.rows.map((r) => ({
       id: r.id as string,
       code: r.code as string,
       name: r.name as string,
       modelType: r.model_type as string,
-      productId: r.product_id as string,
+      verticalId: r.vertical_id as string,
     }));
   }
 
@@ -1458,7 +1448,6 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
   async createBuyingCommittee(input: {
     code: string;
     name: string;
-    productId?: string | null;
     verticalId?: string | null;
     segmentId?: string | null;
     roles?: readonly unknown[];
@@ -1466,14 +1455,14 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     const id = randomUUID();
     const result = await this.pool.query(
       `INSERT INTO edge_buying_committee_models (
-         id, code, name, product_id, vertical_id, segment_id, roles
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb)
+         id, code, name, vertical_id, segment_id, roles
+       ) VALUES ($1,$2,$3,COALESCE($4::uuid, $5::uuid),$6,$7::jsonb)
        RETURNING id, code, name`,
       [
         id,
         input.code,
         input.name,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.verticalId ?? null,
         input.segmentId ?? null,
         JSON.stringify(input.roles ?? []),
@@ -1486,12 +1475,12 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     };
   }
 
-  async listBuyingCommittees(productId?: string) {
-    const result = productId
+  async listBuyingCommittees(verticalId?: string) {
+    const result = verticalId
       ? await this.pool.query(
           `SELECT id, code, name, status FROM edge_buying_committee_models
-           WHERE product_id = $1 ORDER BY code`,
-          [productId],
+           WHERE vertical_id = $1 ORDER BY code`,
+          [verticalId],
         )
       : await this.pool.query(
           `SELECT id, code, name, status FROM edge_buying_committee_models ORDER BY code`,
@@ -1507,21 +1496,20 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
   async createDecisionJourney(input: {
     code: string;
     name: string;
-    productId?: string | null;
     verticalId?: string | null;
     stages?: readonly unknown[];
   }) {
     const id = randomUUID();
     const result = await this.pool.query(
       `INSERT INTO edge_decision_journey_models (
-         id, code, name, product_id, vertical_id, stages
-       ) VALUES ($1,$2,$3,$4,$5,$6::jsonb)
+         id, code, name, vertical_id, stages
+       ) VALUES ($1,$2,$3,COALESCE($4::uuid, $5::uuid),$6::jsonb)
        RETURNING id, code, name`,
       [
         id,
         input.code,
         input.name,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.verticalId ?? null,
         JSON.stringify(input.stages ?? []),
       ],
@@ -1533,12 +1521,12 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     };
   }
 
-  async listDecisionJourneys(productId?: string) {
-    const result = productId
+  async listDecisionJourneys(verticalId?: string) {
+    const result = verticalId
       ? await this.pool.query(
           `SELECT id, code, name, status FROM edge_decision_journey_models
-           WHERE product_id = $1 ORDER BY code`,
-          [productId],
+           WHERE vertical_id = $1 ORDER BY code`,
+          [verticalId],
         )
       : await this.pool.query(
           `SELECT id, code, name, status FROM edge_decision_journey_models ORDER BY code`,
@@ -1555,7 +1543,6 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     code: string;
     name: string;
     description?: string | null;
-    productId: string;
     verticalId: string;
     solutionPackageId?: string | null;
     basePlanId?: string | null;
@@ -1570,18 +1557,18 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     const id = randomUUID();
     const result = await this.pool.query(
       `INSERT INTO edge_enterprise_offer_templates (
-         id, code, name, description, product_id, vertical_id,
+         id, code, name, description, vertical_id,
          solution_package_id, base_plan_id, deployment_profile, support_profile,
          sla_profile, negotiable_terms, non_negotiable_terms,
          approval_level_required, created_by
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,$11::jsonb,$12::jsonb,$13::jsonb,$14,$15)
+       ) VALUES ($1,$2,$3,$4,COALESCE($5::uuid, $6::uuid),$7,$8,$9::jsonb,$10::jsonb,$11::jsonb,$12::jsonb,$13::jsonb,$14,$15)
        RETURNING id, code, name, status, version`,
       [
         id,
         input.code,
         input.name,
         input.description ?? null,
-        input.productId,
+        input.verticalId,
         input.verticalId,
         input.solutionPackageId ?? null,
         input.basePlanId ?? null,
@@ -1603,29 +1590,28 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     };
   }
 
-  async listEnterpriseTemplates(productId?: string) {
-    const result = productId
+  async listEnterpriseTemplates(verticalId?: string) {
+    const result = verticalId
       ? await this.pool.query(
-          `SELECT id, code, name, status, product_id, vertical_id FROM edge_enterprise_offer_templates
-           WHERE product_id = $1 ORDER BY code`,
-          [productId],
+          `SELECT id, code, name, status, vertical_id, vertical_id FROM edge_enterprise_offer_templates
+           WHERE vertical_id = $1 ORDER BY code`,
+          [verticalId],
         )
       : await this.pool.query(
-          `SELECT id, code, name, status, product_id, vertical_id FROM edge_enterprise_offer_templates ORDER BY code`,
+          `SELECT id, code, name, status, vertical_id, vertical_id FROM edge_enterprise_offer_templates ORDER BY code`,
         );
     return result.rows.map((r) => ({
       id: r.id as string,
       code: r.code as string,
       name: r.name as string,
       status: r.status as string,
-      productId: r.product_id as string,
       verticalId: r.vertical_id as string,
     }));
   }
 
   async getEnterpriseTemplate(id: string) {
     const result = await this.pool.query(
-      `SELECT id, code, name, status, product_id, vertical_id, version,
+      `SELECT id, code, name, status, vertical_id, vertical_id, version,
               deployment_profile, base_plan_id, solution_package_id
        FROM edge_enterprise_offer_templates WHERE id = $1`,
       [id],
@@ -1637,7 +1623,6 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       code: r.code as string,
       name: r.name as string,
       status: r.status as string,
-      productId: r.product_id as string,
       verticalId: r.vertical_id as string,
       version: Number(r.version),
       deploymentProfile: (r.deployment_profile as Record<string, unknown>) ?? {},
@@ -1651,7 +1636,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       `UPDATE edge_enterprise_offer_templates
        SET status = $2, updated_at = NOW(), version = version + 1
        WHERE id = $1
-       RETURNING id, code, name, status, product_id, version`,
+       RETURNING id, code, name, status, vertical_id, version`,
       [id, status],
     );
     const r = result.rows[0];
@@ -1660,7 +1645,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       code: r.code as string,
       name: r.name as string,
       status: r.status as string,
-      productId: r.product_id as string,
+      verticalId: r.vertical_id as string,
       version: Number(r.version),
     };
   }
@@ -1679,7 +1664,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
   async createEligibilityPolicy(input: {
     code: string;
     name: string;
-    productId?: string | null;
+    verticalId?: string | null;
     offerType?: string;
     offerId?: string | null;
     rules?: Record<string, unknown>;
@@ -1687,14 +1672,14 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     const id = randomUUID();
     const result = await this.pool.query(
       `INSERT INTO edge_eligibility_policies (
-         id, code, name, product_id, offer_type, offer_id, rules
+         id, code, name, vertical_id, offer_type, offer_id, rules
        ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb)
        RETURNING id, code, name, version`,
       [
         id,
         input.code,
         input.name,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.offerType ?? 'PLAN',
         input.offerId ?? null,
         JSON.stringify(input.rules ?? {}),
@@ -1708,12 +1693,12 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     };
   }
 
-  async listEligibilityPolicies(productId?: string) {
-    const result = productId
+  async listEligibilityPolicies(verticalId?: string) {
+    const result = verticalId
       ? await this.pool.query(
           `SELECT id, code, name, offer_type, version FROM edge_eligibility_policies
-           WHERE product_id = $1 OR product_id IS NULL ORDER BY code`,
-          [productId],
+           WHERE vertical_id = $1 OR vertical_id IS NULL ORDER BY code`,
+          [verticalId],
         )
       : await this.pool.query(
           `SELECT id, code, name, offer_type, version FROM edge_eligibility_policies ORDER BY code`,
@@ -1729,7 +1714,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
 
   async getEligibilityPolicy(id: string) {
     const result = await this.pool.query(
-      `SELECT id, code, rules, version, product_id FROM edge_eligibility_policies WHERE id = $1`,
+      `SELECT id, code, rules, version, vertical_id FROM edge_eligibility_policies WHERE id = $1`,
       [id],
     );
     if (!result.rows[0]) return null;
@@ -1738,7 +1723,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       code: result.rows[0].code as string,
       rules: result.rows[0].rules as Record<string, unknown>,
       version: Number(result.rows[0].version),
-      productId: (result.rows[0].product_id as string | null) ?? null,
+      verticalId: (result.rows[0].vertical_id as string | null) ?? null,
     };
   }
 
@@ -1881,13 +1866,13 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
   async listPublicationSnapshots(input?: {
     offerType?: string;
     offerId?: string;
-    productId?: string;
+    verticalId?: string;
   }): Promise<
     readonly {
       id: string;
       offerType: string;
       offerId: string;
-      productId: string;
+      verticalId: string;
       publishedAt: Date;
       publishedBy: string | null;
     }[]
@@ -1902,13 +1887,13 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       params.push(input.offerId);
       clauses.push(`offer_id = $${params.length}`);
     }
-    if (input?.productId) {
-      params.push(input.productId);
-      clauses.push(`product_id = $${params.length}`);
+    if (input?.verticalId) {
+      params.push(input.verticalId);
+      clauses.push(`vertical_id = $${params.length}`);
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const result = await this.pool.query(
-      `SELECT id, offer_type, offer_id, product_id, published_at, published_by
+      `SELECT id, offer_type, offer_id, vertical_id, published_at, published_by
        FROM edge_commercial_publication_snapshots
        ${where}
        ORDER BY published_at DESC
@@ -1919,7 +1904,7 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       id: r.id as string,
       offerType: r.offer_type as string,
       offerId: r.offer_id as string,
-      productId: r.product_id as string,
+      verticalId: r.vertical_id as string,
       publishedAt: r.published_at as Date,
       publishedBy: (r.published_by as string | null) ?? null,
     }));

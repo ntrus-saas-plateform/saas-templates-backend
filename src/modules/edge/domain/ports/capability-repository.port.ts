@@ -2,7 +2,7 @@ import type {
   CapabilityDependency,
   CapabilityDependencyKind,
   CapabilityMappingClassification,
-  ProductCapabilityMapping,
+  VerticalCapabilityMapping,
   TechnicalCapability,
 } from '../capability/technical-capability.entity.js';
 
@@ -25,8 +25,8 @@ export interface AddDependencyParams {
 }
 
 export interface UpsertCapabilityMappingParams {
-  productId: string;
-  productVersionId?: string | null;
+  verticalId: string;
+  verticalVersionId?: string | null;
   capabilityId: string;
   classification: CapabilityMappingClassification;
   technicalStatus?: string | null;
@@ -41,8 +41,8 @@ export interface CapabilityRepositoryPort {
   create(params: CreateCapabilityParams): Promise<TechnicalCapability>;
   listDependencies(capabilityId?: string): Promise<readonly CapabilityDependency[]>;
   addDependency(params: AddDependencyParams): Promise<CapabilityDependency>;
-  listMappingsByProduct(productId: string): Promise<readonly ProductCapabilityMapping[]>;
-  upsertMapping(params: UpsertCapabilityMappingParams): Promise<ProductCapabilityMapping>;
+  listMappingsByVertical(verticalId: string): Promise<readonly VerticalCapabilityMapping[]>;
+  upsertMapping(params: UpsertCapabilityMappingParams): Promise<VerticalCapabilityMapping>;
 }
 
 export const CAPABILITY_REPOSITORY_PORT = Symbol('CAPABILITY_REPOSITORY_PORT');

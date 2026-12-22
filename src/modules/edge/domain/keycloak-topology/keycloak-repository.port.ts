@@ -20,7 +20,7 @@ export const KEYCLOAK_REPOSITORY_PORT = Symbol('KEYCLOAK_REPOSITORY_PORT');
 
 export type KeycloakTopologyListFilter = {
   tenantId?: string;
-  productId?: string;
+  verticalId?: string;
   status?: string;
   topologyType?: string;
   serverId?: string;
@@ -63,7 +63,7 @@ export interface KeycloakRepositoryPort {
   getTopology(id: string, client?: unknown): Promise<KeycloakTopologyRecord | null>;
   getActiveTopologyByKey(
     tenantId: string,
-    productId: string,
+    verticalId: string,
     serverId: string,
     client?: unknown,
   ): Promise<KeycloakTopologyRecord | null>;

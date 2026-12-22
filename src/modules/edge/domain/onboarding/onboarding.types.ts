@@ -78,7 +78,7 @@ export type OnboardingTemplateRecord = {
   code: string;
   name: string;
   description: string | null;
-  productId: string | null;
+  verticalId: string | null;
   deploymentProfileCode: string | null;
   templateStatus: OnboardingTemplateStatus | string;
   stepPlan: Array<Record<string, unknown>>;
@@ -94,7 +94,7 @@ export type OnboardingTemplateRecord = {
 export type OnboardingJourneyRecord = {
   id: string;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId: string | null;
   accountId: string | null;
   templateId: string | null;
@@ -159,7 +159,7 @@ export type OnboardingRunRecord = {
   id: string;
   journeyId: string;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   operation: string;
   workflowId: string | null;
   outcome: string;

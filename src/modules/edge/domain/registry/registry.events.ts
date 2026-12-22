@@ -28,65 +28,65 @@ function registryEvent<T>(params: {
   };
 }
 
-export function createProductRegisteredEvent(p: {
+export function createVerticalRegisteredEvent(p: {
   actorId: string;
   correlationId: string;
-  productRegistryId: string;
-  productId: string;
+  verticalRegistryId: string;
+  verticalId: string;
 }) {
   return registryEvent({
-    eventType: 'p7.registry.product.registered.v1',
+    eventType: 'p7.registry.vertical.registered.v1',
     actorId: p.actorId,
     correlationId: p.correlationId,
-    aggregateType: 'PRODUCT_REGISTRY',
-    aggregateId: p.productRegistryId,
-    payload: { productRegistryId: p.productRegistryId, productId: p.productId },
+    aggregateType: 'VERTICAL_REGISTRY',
+    aggregateId: p.verticalRegistryId,
+    payload: { verticalRegistryId: p.verticalRegistryId, verticalId: p.verticalId },
   });
 }
 
-export function createProductUpdatedEvent(p: {
+export function createVerticalUpdatedEvent(p: {
   actorId: string;
   correlationId: string;
-  productRegistryId: string;
+  verticalRegistryId: string;
 }) {
   return registryEvent({
-    eventType: 'p7.registry.product.updated.v1',
+    eventType: 'p7.registry.vertical.updated.v1',
     actorId: p.actorId,
     correlationId: p.correlationId,
-    aggregateType: 'PRODUCT_REGISTRY',
-    aggregateId: p.productRegistryId,
-    payload: { productRegistryId: p.productRegistryId },
+    aggregateType: 'VERTICAL_REGISTRY',
+    aggregateId: p.verticalRegistryId,
+    payload: { verticalRegistryId: p.verticalRegistryId },
   });
 }
 
-export function createProductCertifiedEvent(p: {
+export function createVerticalCertifiedEvent(p: {
   actorId: string;
   correlationId: string;
-  productRegistryId: string;
+  verticalRegistryId: string;
 }) {
   return registryEvent({
-    eventType: 'p7.registry.product.certified.v1',
+    eventType: 'p7.registry.vertical.certified.v1',
     actorId: p.actorId,
     correlationId: p.correlationId,
-    aggregateType: 'PRODUCT_REGISTRY',
-    aggregateId: p.productRegistryId,
-    payload: { productRegistryId: p.productRegistryId },
+    aggregateType: 'VERTICAL_REGISTRY',
+    aggregateId: p.verticalRegistryId,
+    payload: { verticalRegistryId: p.verticalRegistryId },
   });
 }
 
-export function createProductDeprecatedEvent(p: {
+export function createVerticalDeprecatedEvent(p: {
   actorId: string;
   correlationId: string;
-  productRegistryId: string;
+  verticalRegistryId: string;
   reason: string;
 }) {
   return registryEvent({
-    eventType: 'p7.registry.product.deprecated.v1',
+    eventType: 'p7.registry.vertical.deprecated.v1',
     actorId: p.actorId,
     correlationId: p.correlationId,
-    aggregateType: 'PRODUCT_REGISTRY',
-    aggregateId: p.productRegistryId,
-    payload: { productRegistryId: p.productRegistryId, reason: p.reason },
+    aggregateType: 'VERTICAL_REGISTRY',
+    aggregateId: p.verticalRegistryId,
+    payload: { verticalRegistryId: p.verticalRegistryId, reason: p.reason },
   });
 }
 
@@ -100,7 +100,7 @@ export function createPlatformRegisteredEvent(p: {
     eventType: 'p7.registry.platform.registered.v1',
     actorId: p.actorId,
     correlationId: p.correlationId,
-    aggregateType: 'PRODUCT_PLATFORM',
+    aggregateType: 'VERTICAL_PLATFORM',
     aggregateId: p.platformId,
     payload: { platformId: p.platformId, code: p.code },
   });
@@ -148,7 +148,7 @@ export function createControlContractPublishedEvent(p: {
     eventType: 'p7.registry.control_contract.published.v1',
     actorId: p.actorId,
     correlationId: p.correlationId,
-    aggregateType: 'PRODUCT_CONTROL_CONTRACT',
+    aggregateType: 'VERTICAL_CONTROL_CONTRACT',
     aggregateId: p.contractId,
     payload: { contractId: p.contractId, contractVersion: p.contractVersion },
   });
@@ -174,18 +174,18 @@ export function createTechnicalVersionRegisteredEvent(p: {
   actorId: string;
   correlationId: string;
   versionId: string;
-  productRegistryId: string;
+  verticalRegistryId: string;
   technicalVersion: string;
 }) {
   return registryEvent({
     eventType: 'p7.registry.technical_version.registered.v1',
     actorId: p.actorId,
     correlationId: p.correlationId,
-    aggregateType: 'PRODUCT_TECHNICAL_VERSION',
+    aggregateType: 'VERTICAL_TECHNICAL_VERSION',
     aggregateId: p.versionId,
     payload: {
       versionId: p.versionId,
-      productRegistryId: p.productRegistryId,
+      verticalRegistryId: p.verticalRegistryId,
       technicalVersion: p.technicalVersion,
     },
   });
@@ -202,7 +202,7 @@ export function createTechnicalVersionTransitionedEvent(p: {
     eventType: 'p7.registry.technical_version.transitioned.v1',
     actorId: p.actorId,
     correlationId: p.correlationId,
-    aggregateType: 'PRODUCT_TECHNICAL_VERSION',
+    aggregateType: 'VERTICAL_TECHNICAL_VERSION',
     aggregateId: p.versionId,
     payload: {
       versionId: p.versionId,

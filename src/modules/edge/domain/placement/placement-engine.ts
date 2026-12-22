@@ -7,10 +7,10 @@ import {
   RegistryLifecycleStatus,
   TechnicalVersionStatus,
   type DeploymentProfile,
-  type ProductControlContract,
-  type ProductPlatform,
-  type ProductRegistryRecord,
-  type ProductTechnicalVersion,
+  type VerticalControlContract,
+  type VerticalPlatform,
+  type VerticalRegistryRecord,
+  type VerticalTechnicalVersion,
   type RuntimeEnvironment,
 } from '../registry/registry.types.js';
 import {
@@ -62,22 +62,22 @@ export type PlacementEngineCandidate = {
 
 export type PlacementEngineInput = {
   request: PlacementRequestRecord;
-  product: ProductRegistryRecord;
-  version: ProductTechnicalVersion;
-  platforms: ProductPlatform[];
+  vertical: VerticalRegistryRecord;
+  version: VerticalTechnicalVersion;
+  platforms: VerticalPlatform[];
   environments: RuntimeEnvironment[];
   profiles: DeploymentProfile[];
-  contracts: ProductControlContract[];
+  contracts: VerticalControlContract[];
   capacityRows: CapacityInventoryRecord[];
   policy: PlacementPolicyRecord | null;
   now: Date;
   compatibility:
     | CandidateCompatibility[]
     | ((candidate: {
-        platform: ProductPlatform;
+        platform: VerticalPlatform;
         environment: RuntimeEnvironment;
         profile: DeploymentProfile;
-        contract: ProductControlContract;
+        contract: VerticalControlContract;
       }) => CompatibilityResult | CandidateCompatibility);
 };
 
@@ -139,10 +139,10 @@ function securitySatisfied(
 
 function resolveCompatibility(
   input: PlacementEngineInput,
-  platform: ProductPlatform,
+  platform: VerticalPlatform,
   environment: RuntimeEnvironment,
   profile: DeploymentProfile,
-  contract: ProductControlContract,
+  contract: VerticalControlContract,
 ): { result: CompatibilityResult; reasons: string[] } {
   if (typeof input.compatibility === 'function') {
     const out = input.compatibility({ platform, environment, profile, contract });
@@ -295,13 +295,13 @@ function scoreCandidate(
  * Empty allowlists / REQUIRES_REVIEW / missing capacity never yield PLACED.
  */
 export function evaluatePlacement(input: PlacementEngineInput): PlacementEngineResult {
-  const { request, product, version, platforms, environments, profiles, contracts, now } =
+  const { request, vertical, version, platforms, environments, profiles, contracts, now } =
     input;
   const policy = input.policy;
 
   const evaluationSnapshot: Record<string, unknown> = {
-    productRegistryId: product.id,
-    productRegistryVersion: product.version,
+    verticalRegistryId: vertical.id,
+    verticalRegistryVersion: vertical.version,
     technicalVersionId: version.id,
     technicalVersion: version.technicalVersion,
     policyId: policy?.id ?? null,
@@ -327,11 +327,11 @@ export function evaluatePlacement(input: PlacementEngineInput): PlacementEngineR
   const globalReview: string[] = [];
 
   if (
-    product.registryStatus !== RegistryLifecycleStatus.CERTIFIED ||
-    product.certificationStatus !== CertificationStatus.CERTIFIED ||
-    !product.provisionable
+    vertical.registryStatus !== RegistryLifecycleStatus.CERTIFIED ||
+    vertical.certificationStatus !== CertificationStatus.CERTIFIED ||
+    !vertical.provisionable
   ) {
-    globalHard.push('PRODUCT_NOT_CERTIFIED_PROVISIONABLE');
+    globalHard.push('VERTICAL_NOT_CERTIFIED_PROVISIONABLE');
   }
   if (version.versionStatus !== TechnicalVersionStatus.PUBLISHED) {
     globalHard.push('TECHNICAL_VERSION_NOT_PUBLISHED');
@@ -340,25 +340,25 @@ export function evaluatePlacement(input: PlacementEngineInput): PlacementEngineR
     globalHard.push('TECHNICAL_VERSION_SUPPORT_ENDED');
   }
 
-  const scopeProductIds = asStringArray(
-    (policy?.scope as { productIds?: unknown } | undefined)?.productIds,
+  const scopeVerticalIds = asStringArray(
+    (policy?.scope as { verticalIds?: unknown } | undefined)?.verticalIds,
   );
   if (policy) {
-    if (scopeProductIds.length === 0) {
-      // Empty policy product allowlist → never auto-place.
-      globalReview.push('POLICY_EMPTY_PRODUCT_ALLOWLIST');
-    } else if (!scopeProductIds.includes(product.productId)) {
-      globalHard.push('POLICY_PRODUCT_OUT_OF_SCOPE');
+    if (scopeVerticalIds.length === 0) {
+      // Empty policy vertical allowlist → never auto-place.
+      globalReview.push('POLICY_EMPTY_VERTICAL_ALLOWLIST');
+    } else if (!scopeVerticalIds.includes(vertical.verticalId)) {
+      globalHard.push('POLICY_VERTICAL_OUT_OF_SCOPE');
     }
   }
 
   if (
-    asStringArray(product.compatiblePlatformIds).length === 0 ||
-    asStringArray(product.compatibleEnvironmentIds).length === 0 ||
-    asStringArray(product.compatibleProfileIds).length === 0 ||
-    asStringArray(product.compatibleContractIds).length === 0
+    asStringArray(vertical.compatiblePlatformIds).length === 0 ||
+    asStringArray(vertical.compatibleEnvironmentIds).length === 0 ||
+    asStringArray(vertical.compatibleProfileIds).length === 0 ||
+    asStringArray(vertical.compatibleContractIds).length === 0
   ) {
-    globalReview.push('EMPTY_PRODUCT_ALLOWLIST');
+    globalReview.push('EMPTY_VERTICAL_ALLOWLIST');
   }
 
   const candidates: PlacementEngineCandidate[] = [];
@@ -392,7 +392,7 @@ export function evaluatePlacement(input: PlacementEngineInput): PlacementEngineR
         const contractList = contracts.filter(
           (c) =>
             c.platformId === platform.id &&
-            c.productId === product.productId &&
+            c.verticalId === vertical.verticalId &&
             (!request.contractId || c.id === request.contractId),
         );
 
@@ -547,8 +547,8 @@ export function evaluatePlacement(input: PlacementEngineInput): PlacementEngineR
       (f) =>
         !f.startsWith('CAPACITY_') &&
         f !== 'COMPATIBILITY_REQUIRES_REVIEW' &&
-        f !== 'EMPTY_PRODUCT_ALLOWLIST' &&
-        f !== 'POLICY_EMPTY_PRODUCT_ALLOWLIST' &&
+        f !== 'EMPTY_VERTICAL_ALLOWLIST' &&
+        f !== 'POLICY_EMPTY_VERTICAL_ALLOWLIST' &&
         f !== 'PROFILE_UNCERTIFIED',
     );
     return (

@@ -103,7 +103,7 @@ describe('validateDefinition', () => {
           {
             key: 'provision',
             type: 'HANDLER',
-            handlerKey: 'p7.5.product_control.provision',
+            handlerKey: 'p7.5.vertical_control.provision',
           },
         ],
       }),

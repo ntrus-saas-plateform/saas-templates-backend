@@ -27,7 +27,7 @@ const ACTOR_B = '20000000-0000-4000-8000-000000000002';
 describe.skipIf(!runTestcontainers)('P8 tenant management transactional (Testcontainers)', () => {
   let container: StartedPostgreSqlContainer;
   let pool: pg.Pool;
-  let productId: string;
+  let verticalId: string;
   let seq = 0;
 
   const cpDb = { getPool: () => pool };
@@ -64,7 +64,7 @@ describe.skipIf(!runTestcontainers)('P8 tenant management transactional (Testcon
     return new PgTenantManagementRepository(cpDb as never);
   }
 
-  async function seedProduct(): Promise<string> {
+  async function seedVertical(): Promise<string> {
     seq += 1;
     const code = `p8-prod-${seq}`;
     const vertical = await pool.query<{ id: string }>(
@@ -73,13 +73,7 @@ describe.skipIf(!runTestcontainers)('P8 tenant management transactional (Testcon
        RETURNING id`,
       [`p8-v-${seq}`, `P8 Vertical ${seq}`],
     );
-    const product = await pool.query<{ id: string }>(
-      `INSERT INTO edge_products (code, slug, name, vertical_id, lifecycle_status, commercial_availability)
-       VALUES ($1, $1, $2, $3, 'PUBLISHED', 'AVAILABLE')
-       RETURNING id`,
-      [code, `Product ${seq}`, vertical.rows[0].id],
-    );
-    return product.rows[0].id;
+    return vertical.rows[0].id;
   }
 
   beforeAll(async () => {
@@ -112,19 +106,19 @@ describe.skipIf(!runTestcontainers)('P8 tenant management transactional (Testcon
   });
 
   beforeAll(async () => {
-    productId = await seedProduct();
+    verticalId = await seedVertical();
   });
 
   it('registers tenant, search finds it, duplicate code collides', async () => {
     const repo = buildRepo();
     const register = new RegisterTenantUseCase(repo, buildOutbox(), buildAudit());
-    const productTenantId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa0101';
+    const verticalTenantId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa0101';
     const record = await register.execute({
       actorId: ACTOR_A,
-      productTenantId,
+      verticalTenantId,
       tenantCode: 'p8-tenant-alpha',
       displayName: 'P8 Alpha',
-      productId,
+      verticalId,
     });
     expect(record.tenantCode).toBe('p8-tenant-alpha');
 
@@ -139,13 +133,13 @@ describe.skipIf(!runTestcontainers)('P8 tenant management transactional (Testcon
     const register = new RegisterTenantUseCase(repo, buildOutbox(), buildAudit());
     const requestHold = new RequestLegalHoldChangeUseCase(repo, buildOutbox(), buildAudit());
     const approveHold = new ApproveLegalHoldChangeUseCase(repo, buildOutbox(), buildAudit());
-    const productTenantId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbb0202';
+    const verticalTenantId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbb0202';
     const created = await register.execute({
       actorId: ACTOR_A,
-      productTenantId,
+      verticalTenantId,
       tenantCode: 'p8-hold-tenant',
       displayName: 'Hold Tenant',
-      productId,
+      verticalId,
     });
     const raiseReq = await requestHold.execute({
       actorId: ACTOR_A,
@@ -157,10 +151,10 @@ describe.skipIf(!runTestcontainers)('P8 tenant management transactional (Testcon
     await approveHold.execute({ actorId: ACTOR_B, requestId: raiseReq.id });
     const updated = await register.execute({
       actorId: ACTOR_A,
-      productTenantId,
+      verticalTenantId,
       tenantCode: 'p8-hold-tenant',
       displayName: 'Hold Tenant Renamed',
-      productId,
+      verticalId,
     });
     expect(updated.legalHold).toBe(true);
   });
@@ -168,13 +162,13 @@ describe.skipIf(!runTestcontainers)('P8 tenant management transactional (Testcon
   it('reconciliation ON_DEMAND creates orphan finding when only registry row exists', async () => {
     const repo = buildRepo();
     const register = new RegisterTenantUseCase(repo, buildOutbox(), buildAudit());
-    const productTenantId = 'cccccccc-cccc-4ccc-8ccc-cccccccc0303';
+    const verticalTenantId = 'cccccccc-cccc-4ccc-8ccc-cccccccc0303';
     await register.execute({
       actorId: ACTOR_A,
-      productTenantId,
+      verticalTenantId,
       tenantCode: 'p8-orphan',
       displayName: 'Orphan',
-      productId,
+      verticalId,
     });
     const reconcile = new RunReconciliationUseCase(repo, buildOutbox(), buildAudit());
     const result = await reconcile.execute({ actorId: ACTOR_A, mode: 'on_demand', dryRun: false });
@@ -196,13 +190,13 @@ describe.skipIf(!runTestcontainers)('P8 tenant management transactional (Testcon
     );
     const repo = buildRepo();
     const register = new RegisterTenantUseCase(repo, buildOutbox(), buildAudit());
-    const productTenantId = 'dddddddd-dddd-4ddd-8ddd-dddddddd0404';
+    const verticalTenantId = 'dddddddd-dddd-4ddd-8ddd-dddddddd0404';
     await register.execute({
       actorId: ACTOR_A,
-      productTenantId,
+      verticalTenantId,
       tenantCode: 'p8-audit-outbox',
       displayName: 'Audit Outbox',
-      productId,
+      verticalId,
     });
     const afterAudit = await pool.query<{ c: string }>(
       `SELECT COUNT(*)::text AS c FROM edge_audit_events`,
@@ -222,13 +216,13 @@ describe.skipIf(!runTestcontainers)('P8 tenant management transactional (Testcon
     const approveChange = new ApproveLegalHoldChangeUseCase(repo, buildOutbox(), buildAudit());
     const direct = new UpdateLegalHoldUseCase(repo, buildOutbox(), buildAudit());
 
-    const productTenantId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeee0505';
+    const verticalTenantId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeee0505';
     const created = await register.execute({
       actorId: ACTOR_A,
-      productTenantId,
+      verticalTenantId,
       tenantCode: 'p8-lift-sod',
       displayName: 'Lift SoD',
-      productId,
+      verticalId,
     });
 
     await expect(
@@ -277,10 +271,10 @@ describe.skipIf(!runTestcontainers)('P8 tenant management transactional (Testcon
     const register = new RegisterTenantUseCase(repo, buildOutbox(), buildAudit());
     const created = await register.execute({
       actorId: ACTOR_A,
-      productTenantId: 'ffffffff-ffff-4fff-8fff-ffffffffff06',
+      verticalTenantId: 'ffffffff-ffff-4fff-8fff-ffffffffff06',
       tenantCode: 'p8-scope-tenant',
       displayName: 'Scoped Tenant',
-      productId,
+      verticalId,
       region: 'eu-west-1',
     });
     const get = new GetTenantUseCase(repo);
@@ -289,7 +283,7 @@ describe.skipIf(!runTestcontainers)('P8 tenant management transactional (Testcon
         global: false,
         regions: ['us-east-1'],
         accountIds: [],
-        productIds: [],
+        verticalIds: [],
         ownerIds: [],
       }),
     ).rejects.toMatchObject({
@@ -300,7 +294,7 @@ describe.skipIf(!runTestcontainers)('P8 tenant management transactional (Testcon
         global: false,
         regions: ['eu-west-1'],
         accountIds: [],
-        productIds: [],
+        verticalIds: [],
         ownerIds: [],
       }),
     ).resolves.toMatchObject({ id: created.id });

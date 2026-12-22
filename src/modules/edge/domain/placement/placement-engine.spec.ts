@@ -12,10 +12,10 @@ import {
   RuntimeEnvironmentType,
   TechnicalVersionStatus,
   type DeploymentProfile,
-  type ProductControlContract,
-  type ProductPlatform,
-  type ProductRegistryRecord,
-  type ProductTechnicalVersion,
+  type VerticalControlContract,
+  type VerticalPlatform,
+  type VerticalRegistryRecord,
+  type VerticalTechnicalVersion,
   type RuntimeEnvironment,
 } from '../registry/registry.types.js';
 import { evaluatePlacement } from './placement-engine.js';
@@ -33,10 +33,10 @@ import {
 
 const NOW = new Date('2026-06-01T12:00:00.000Z');
 
-function baseProduct(over: Partial<ProductRegistryRecord> = {}): ProductRegistryRecord {
+function baseVertical(over: Partial<VerticalRegistryRecord> = {}): VerticalRegistryRecord {
   return {
     id: 'pr-1',
-    productId: 'prod-1',
+    verticalId: 'prod-1',
     code: 'CRM',
     name: 'CRM',
     description: null,
@@ -61,11 +61,11 @@ function baseProduct(over: Partial<ProductRegistryRecord> = {}): ProductRegistry
 }
 
 function baseVersion(
-  over: Partial<ProductTechnicalVersion> = {},
-): ProductTechnicalVersion {
+  over: Partial<VerticalTechnicalVersion> = {},
+): VerticalTechnicalVersion {
   return {
     id: 'ver-1',
-    productRegistryId: 'pr-1',
+    verticalRegistryId: 'pr-1',
     technicalVersion: '1.0.0',
     releaseChannel: 'STABLE',
     versionStatus: TechnicalVersionStatus.PUBLISHED,
@@ -88,7 +88,7 @@ function baseVersion(
   };
 }
 
-function basePlatform(over: Partial<ProductPlatform> = {}): ProductPlatform {
+function basePlatform(over: Partial<VerticalPlatform> = {}): VerticalPlatform {
   return {
     id: 'plat-1',
     code: 'shared-1',
@@ -96,7 +96,7 @@ function basePlatform(over: Partial<ProductPlatform> = {}): ProductPlatform {
     description: null,
     platformType: PlatformType.SHARED_SAAS_PLATFORM,
     businessBackendId: null,
-    allowedProductIds: ['prod-1'],
+    allowedVerticalIds: ['prod-1'],
     supportedEnvironmentTypes: ['PRODUCTION'],
     supportedProfileCodes: ['SHARED_SAAS'],
     connectivityReference: null,
@@ -160,7 +160,7 @@ function baseProfile(over: Partial<DeploymentProfile> = {}): DeploymentProfile {
     backupRequirements: {},
     availabilityRequirements: {},
     disasterRecoveryRequirements: {},
-    compatibleProductIds: ['prod-1'],
+    compatibleVerticalIds: ['prod-1'],
     compatiblePlatformTypes: [PlatformType.SHARED_SAAS_PLATFORM],
     compatibleEnvironmentTypes: ['PRODUCTION'],
     certificationStatus: CertificationStatus.CERTIFIED,
@@ -175,10 +175,10 @@ function baseProfile(over: Partial<DeploymentProfile> = {}): DeploymentProfile {
   };
 }
 
-function baseContract(over: Partial<ProductControlContract> = {}): ProductControlContract {
+function baseContract(over: Partial<VerticalControlContract> = {}): VerticalControlContract {
   return {
     id: 'ctr-1',
-    productId: 'prod-1',
+    verticalId: 'prod-1',
     platformId: 'plat-1',
     contractCode: 'ctrl-v1',
     contractVersion: '1.0.0',
@@ -219,9 +219,9 @@ function baseRequest(over: Partial<PlacementRequestRecord> = {}): PlacementReque
     authorizationVersion: 1,
     accountId: 'acc-1',
     subscriptionId: 'sub-1',
-    productId: 'prod-1',
-    productTenantId: null,
-    productRegistryId: 'pr-1',
+    verticalId: 'prod-1',
+    verticalTenantId: null,
+    verticalRegistryId: 'pr-1',
     technicalVersionId: 'ver-1',
     platformId: null,
     contractId: 'ctr-1',
@@ -253,7 +253,7 @@ function basePolicy(over: Partial<PlacementPolicyRecord> = {}): PlacementPolicyR
     name: 'Default',
     description: null,
     policyVersion: 1,
-    scope: { productIds: ['prod-1'] },
+    scope: { verticalIds: ['prod-1'] },
     hardConstraints: { requireCertifiedProfile: true },
     scoringWeights: {
       regionMatch: 10,
@@ -302,19 +302,19 @@ function baseCapacity(
 
 function run(over: {
   request?: Partial<PlacementRequestRecord>;
-  product?: Partial<ProductRegistryRecord>;
-  version?: Partial<ProductTechnicalVersion>;
-  platforms?: ProductPlatform[];
+  vertical?: Partial<VerticalRegistryRecord>;
+  version?: Partial<VerticalTechnicalVersion>;
+  platforms?: VerticalPlatform[];
   environments?: RuntimeEnvironment[];
   profiles?: DeploymentProfile[];
-  contracts?: ProductControlContract[];
+  contracts?: VerticalControlContract[];
   capacityRows?: CapacityInventoryRecord[];
   policy?: PlacementPolicyRecord | null;
   compatibility?: CompatibilityResult;
 }) {
   return evaluatePlacement({
     request: baseRequest(over.request),
-    product: baseProduct(over.product),
+    vertical: baseVertical(over.vertical),
     version: baseVersion(over.version),
     platforms: over.platforms ?? [basePlatform()],
     environments: over.environments ?? [baseEnv()],
@@ -343,7 +343,7 @@ describe('evaluatePlacement — happy path', () => {
   it('tie-breaks by environment.id ASC then platform.id ASC at equal score', () => {
     const envA = baseEnv({ id: 'env-a', code: 'a' });
     const envB = baseEnv({ id: 'env-b', code: 'b' });
-    const product = baseProduct({
+    const vertical = baseVertical({
       compatibleEnvironmentIds: ['env-a', 'env-b'],
       compatiblePlatformIds: ['plat-1'],
     });
@@ -355,7 +355,7 @@ describe('evaluatePlacement — happy path', () => {
         dataResidencyConstraints: {},
         securityClassification: null,
       }),
-      product,
+      vertical,
       version: baseVersion(),
       platforms: [basePlatform()],
       environments: [envB, envA],
@@ -382,9 +382,9 @@ describe('evaluatePlacement — happy path', () => {
 });
 
 describe('evaluatePlacement — negative / fail-closed', () => {
-  it('REQUIRES_REVIEW when product allowlists are empty (never PLACED)', () => {
+  it('REQUIRES_REVIEW when vertical allowlists are empty (never PLACED)', () => {
     const result = run({
-      product: {
+      vertical: {
         compatiblePlatformIds: [],
         compatibleEnvironmentIds: [],
         compatibleProfileIds: [],
@@ -395,9 +395,9 @@ describe('evaluatePlacement — negative / fail-closed', () => {
     expect(result.selected).toBeNull();
   });
 
-  it('REQUIRES_REVIEW when policy productIds allowlist is empty', () => {
+  it('REQUIRES_REVIEW when policy verticalIds allowlist is empty', () => {
     const result = run({
-      policy: basePolicy({ scope: { productIds: [] } }),
+      policy: basePolicy({ scope: { verticalIds: [] } }),
     });
     expect(result.decisionStatus).toBe(PlacementDecisionStatus.REQUIRES_REVIEW);
   });
@@ -453,9 +453,9 @@ describe('evaluatePlacement — negative / fail-closed', () => {
     ).toBe(true);
   });
 
-  it('rejects uncertified product', () => {
+  it('rejects uncertified vertical', () => {
     const result = run({
-      product: {
+      vertical: {
         registryStatus: RegistryLifecycleStatus.DRAFT,
         certificationStatus: CertificationStatus.UNCERTIFIED,
         provisionable: false,
@@ -464,7 +464,7 @@ describe('evaluatePlacement — negative / fail-closed', () => {
     expect(result.decisionStatus).toBe(PlacementDecisionStatus.NO_COMPATIBLE_TARGET);
     expect(
       result.candidates.every((c) =>
-        c.hardConstraintFailures.includes('PRODUCT_NOT_CERTIFIED_PROVISIONABLE'),
+        c.hardConstraintFailures.includes('VERTICAL_NOT_CERTIFIED_PROVISIONABLE'),
       ),
     ).toBe(true);
   });
@@ -535,9 +535,9 @@ describe('evaluatePlacement — negative / fail-closed', () => {
     expect(result.candidates).toHaveLength(0);
   });
 
-  it('policy product out of scope is hard reject', () => {
+  it('policy vertical out of scope is hard reject', () => {
     const result = run({
-      policy: basePolicy({ scope: { productIds: ['other-prod'] } }),
+      policy: basePolicy({ scope: { verticalIds: ['other-prod'] } }),
     });
     expect(result.decisionStatus).toBe(PlacementDecisionStatus.NO_COMPATIBLE_TARGET);
   });
@@ -553,7 +553,7 @@ describe('evaluatePlacement — negative / fail-closed', () => {
   it('missing precomputed compatibility evidence is never COMPATIBLE', () => {
     const result = evaluatePlacement({
       request: baseRequest(),
-      product: baseProduct(),
+      vertical: baseVertical(),
       version: baseVersion(),
       platforms: [basePlatform()],
       environments: [baseEnv()],

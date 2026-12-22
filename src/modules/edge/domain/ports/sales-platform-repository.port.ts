@@ -24,7 +24,6 @@ export type DiscoveryQuestionnaire = {
   readonly code: string;
   readonly name: string;
   readonly verticalId: string | null;
-  readonly productId: string | null;
   readonly status: string;
   readonly questions: unknown[];
 };
@@ -103,13 +102,11 @@ export interface SalesPlatformRepositoryPort {
     code: string;
     name: string;
     verticalId?: string | null;
-    productId?: string | null;
     questions: unknown[];
     status?: string;
   }): Promise<DiscoveryQuestionnaire>;
   listDiscoveryQuestionnaires(opts?: {
     verticalId?: string;
-    productId?: string;
   }): Promise<DiscoveryQuestionnaire[]>;
   getDiscoveryQuestionnaire(id: string): Promise<DiscoveryQuestionnaire | null>;
 
@@ -131,7 +128,7 @@ export interface SalesPlatformRepositoryPort {
       quantity: number;
       unitPrice: number;
       lineTotal: number;
-      productId?: string | null;
+      verticalId?: string | null;
       planId?: string | null;
       packageId?: string | null;
       addonId?: string | null;

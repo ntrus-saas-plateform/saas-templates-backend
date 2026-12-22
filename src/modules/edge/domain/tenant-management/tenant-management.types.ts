@@ -135,7 +135,7 @@ export enum MigrationType {
   DEPLOYMENT_PROFILE = 'DEPLOYMENT_PROFILE',
   DATABASE = 'DATABASE',
   RUNTIME = 'RUNTIME',
-  PRODUCT_VERSION = 'PRODUCT_VERSION',
+  VERTICAL_VERSION = 'VERTICAL_VERSION',
 }
 
 export enum MigrationRequestStatus {
@@ -205,7 +205,7 @@ export enum ReconciliationFindingType {
   MISSING_RESOURCE = 'MISSING_RESOURCE',
   UNEXPECTED_RESOURCE = 'UNEXPECTED_RESOURCE',
   INCONSISTENT_LIFECYCLE_STATE = 'INCONSISTENT_LIFECYCLE_STATE',
-  INVALID_PRODUCT_ASSOCIATION = 'INVALID_PRODUCT_ASSOCIATION',
+  INVALID_VERTICAL_ASSOCIATION = 'INVALID_VERTICAL_ASSOCIATION',
   WRONG_DEPLOYMENT_REFERENCE = 'WRONG_DEPLOYMENT_REFERENCE',
   STALE_HEALTH_STATE = 'STALE_HEALTH_STATE',
   INCONSISTENT_TECHNICAL_ACTIVATION = 'INCONSISTENT_TECHNICAL_ACTIVATION',
@@ -214,13 +214,13 @@ export enum ReconciliationFindingType {
 
 export type TenantRegistryRecord = {
   id: string;
-  productTenantId: string;
+  verticalTenantId: string;
   tenantCode: string;
   tenantSlug: string;
   displayName: string;
   legalNameRef: string | null;
-  productId: string;
-  productCode: string | null;
+  verticalId: string;
+  verticalCode: string | null;
   accountId: string | null;
   subscriptionId: string | null;
   classification: TenantClassification | string;
@@ -299,7 +299,7 @@ export type LegalHoldChangeRequestRecord = {
 export type LifecycleRequestRecord = {
   id: string;
   tenantRegistryId: string;
-  productTenantId: string;
+  verticalTenantId: string;
   requestType: LifecycleRequestType | string;
   status: GovernanceRequestStatus | string;
   justification: string;
@@ -323,7 +323,7 @@ export type LifecycleRequestRecord = {
 export type ExceptionRecord = {
   id: string;
   tenantRegistryId: string;
-  productTenantId: string;
+  verticalTenantId: string;
   exceptionType: ExceptionType | string;
   status: ExceptionStatus | string;
   description: string;
@@ -349,7 +349,7 @@ export type ExceptionRecord = {
 export type MigrationRequestRecord = {
   id: string;
   tenantRegistryId: string;
-  productTenantId: string;
+  verticalTenantId: string;
   migrationType: MigrationType | string;
   status: MigrationRequestStatus | string;
   justification: string;
@@ -375,7 +375,7 @@ export type MigrationRequestRecord = {
 export type RecoveryRequestRecord = {
   id: string;
   tenantRegistryId: string;
-  productTenantId: string;
+  verticalTenantId: string;
   recoveryType: RecoveryType | string;
   status: RecoveryRequestStatus | string;
   priority: RecoveryPriority | string;
@@ -401,7 +401,7 @@ export type RecoveryRequestRecord = {
 export type TerminationRequestRecord = {
   id: string;
   tenantRegistryId: string;
-  productTenantId: string;
+  verticalTenantId: string;
   status: TerminationRequestStatus | string;
   justification: string;
   contractualCheck: Record<string, unknown>;
@@ -440,7 +440,7 @@ export type ReconciliationFindingRecord = {
   id: string;
   runId: string;
   tenantRegistryId: string | null;
-  productTenantId: string | null;
+  verticalTenantId: string | null;
   findingType: ReconciliationFindingType | string;
   severity: string;
   status: string;
@@ -454,7 +454,7 @@ export type ReconciliationFindingRecord = {
 export type ActivityEventRecord = {
   id: string;
   tenantRegistryId: string | null;
-  productTenantId: string | null;
+  verticalTenantId: string | null;
   eventType: string;
   action: string;
   actorId: string | null;
@@ -473,9 +473,8 @@ export type ActivityEventRecord = {
 
 export type TenantSearchFilter = {
   q?: string;
-  productId?: string;
-  /** Workspace switch scope — only tenants whose product belongs to this vertical. */
   verticalId?: string;
+  /** Workspace switch scope — only tenants whose vertical belongs to this vertical. */
   accountId?: string;
   subscriptionId?: string;
   region?: string;
@@ -490,7 +489,7 @@ export type TenantSearchFilter = {
   /** Object-level operator portfolio restrictions (OR across dimensions). */
   operatorRegions?: string[];
   operatorAccountIds?: string[];
-  operatorProductIds?: string[];
+  operatorVerticalIds?: string[];
   operatorOwnerIds?: string[];
   sortBy?: string;
   sortDir?: 'asc' | 'desc';
@@ -503,7 +502,7 @@ export type OperatorScopeRecord = {
   administratorId: string;
   region: string | null;
   accountId: string | null;
-  productId: string | null;
+  verticalId: string | null;
   ownerSubjectId: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -518,7 +517,7 @@ export type TenantPortfolioMetrics = {
   pendingReview: number;
   exceptionsActive: number;
   reconciliationOpen: number;
-  byProduct: Array<{ productId: string; productCode: string | null; count: number }>;
+  byVertical: Array<{ verticalId: string; verticalCode: string | null; count: number }>;
   byRegion: Array<{ region: string; count: number }>;
   byClassification: Array<{ classification: string; count: number }>;
   byAdministrativeStatus: Array<{ status: string; count: number }>;
@@ -528,7 +527,7 @@ export type TenantPortfolioMetrics = {
 export type HealthSnapshotRecord = {
   id: string;
   tenantRegistryId: string;
-  productTenantId: string;
+  verticalTenantId: string;
   overallStatus: HealthStatus | string;
   indicators: Record<string, unknown>;
   sourceSystem: string;
@@ -540,7 +539,7 @@ export type HealthSnapshotRecord = {
 export type RiskAssessmentRecord = {
   id: string;
   tenantRegistryId: string;
-  productTenantId: string;
+  verticalTenantId: string;
   riskLevel: RiskLevel | string;
   score: number | null;
   ruleVersion: string;
@@ -609,7 +608,7 @@ export type Tenant360Overview = {
   commercial: {
     accountId: string | null;
     subscriptionId: string | null;
-    productId: string;
+    verticalId: string;
     source: string;
     syncedAt: string | null;
     availability: 'AVAILABLE' | 'PARTIAL' | 'UNAVAILABLE';

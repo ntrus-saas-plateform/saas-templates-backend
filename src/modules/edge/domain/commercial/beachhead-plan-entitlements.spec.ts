@@ -12,7 +12,7 @@ describe('beachhead plan → BB provision readiness', () => {
     'Syntix %s projects non-empty entitlements for bb_control',
     (planCode) => {
       const snap = beachheadPlanEntitlementSnapshot(planCode)!;
-      expect(snap.productFamily).toBe('SYNTIX_PHARMA');
+      expect(snap.verticalFamily).toBe('SYNTIX_PHARMA');
       expect(snap.capabilities.length).toBeGreaterThan(0);
       const built = buildBbEntitlementProjectionFromItems({
         items: [
@@ -31,7 +31,7 @@ describe('beachhead plan → BB provision readiness', () => {
       expect(emptiness.empty).toBe(false);
       expect(built.projection.entitlements.modules.pharmacy).toBe(true);
       expect(built.projection.entitlements.capabilities.PHARMACY).toBe(true);
-      expect(beachheadProfileCodeForFamily(snap.productFamily)).toBe('PHARMACY');
+      expect(beachheadProfileCodeForFamily(snap.verticalFamily)).toBe('PHARMACY');
     },
   );
 
@@ -39,7 +39,7 @@ describe('beachhead plan → BB provision readiness', () => {
     'Restaurant %s projects non-empty entitlements for bb_control',
     (planCode) => {
       const snap = beachheadPlanEntitlementSnapshot(planCode)!;
-      expect(snap.productFamily).toBe('OKAPI_RESTAURANT');
+      expect(snap.verticalFamily).toBe('OKAPI_RESTAURANT');
       const built = buildBbEntitlementProjectionFromItems({
         items: [
           {
@@ -60,7 +60,7 @@ describe('beachhead plan → BB provision readiness', () => {
           expect(built.projection.entitlements.capabilities.KITCHEN).toBe(true);
         }
       }
-      expect(beachheadProfileCodeForFamily(snap.productFamily)).toBe('RESTAURANT');
+      expect(beachheadProfileCodeForFamily(snap.verticalFamily)).toBe('RESTAURANT');
     },
   );
 
@@ -82,12 +82,12 @@ describe('beachhead plan → BB provision readiness', () => {
     expect(liteBuilt.projection.entitlements.quotas.max_organizations).toBe(1);
     expect(proBuilt.projection.entitlements.quotas.max_organizations).toBeGreaterThan(1);
     expect(liteBuilt.projection.entitlements.quotas.max_customers).toBe(500);
-    expect(liteBuilt.projection.entitlements.quotas.max_products).toBe(2000);
+    expect(liteBuilt.projection.entitlements.quotas.max_verticals).toBe(2000);
     expect(proBuilt.projection.entitlements.quotas.max_customers).toBeGreaterThan(
       liteBuilt.projection.entitlements.quotas.max_customers,
     );
-    expect(proBuilt.projection.entitlements.quotas.max_products).toBeGreaterThan(
-      liteBuilt.projection.entitlements.quotas.max_products,
+    expect(proBuilt.projection.entitlements.quotas.max_verticals).toBeGreaterThan(
+      liteBuilt.projection.entitlements.quotas.max_verticals,
     );
   });
 });

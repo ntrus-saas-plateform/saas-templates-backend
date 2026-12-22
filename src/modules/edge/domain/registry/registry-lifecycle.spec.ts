@@ -1,7 +1,7 @@
 import {
   assertMutableContract,
   assertMutableTechnicalVersion,
-  assertProductRegistryTransition,
+  assertVerticalRegistryTransition,
   isProvisionable,
 } from './registry-lifecycle.js';
 import {
@@ -14,13 +14,13 @@ import {
 describe('registry lifecycle', () => {
   it('allows DRAFT → VALIDATING → CERTIFIED', () => {
     expect(() =>
-      assertProductRegistryTransition(
+      assertVerticalRegistryTransition(
         RegistryLifecycleStatus.DRAFT,
         RegistryLifecycleStatus.VALIDATING,
       ),
     ).not.toThrow();
     expect(() =>
-      assertProductRegistryTransition(
+      assertVerticalRegistryTransition(
         RegistryLifecycleStatus.VALIDATING,
         RegistryLifecycleStatus.CERTIFIED,
       ),
@@ -30,7 +30,7 @@ describe('registry lifecycle', () => {
     ).toBe(true);
   });
 
-  it('rejects uncertified product as provisionable', () => {
+  it('rejects uncertified vertical as provisionable', () => {
     expect(
       isProvisionable(RegistryLifecycleStatus.DRAFT, CertificationStatus.UNCERTIFIED),
     ).toBe(false);
@@ -38,7 +38,7 @@ describe('registry lifecycle', () => {
 
   it('requires reason for suspend', () => {
     expect(() =>
-      assertProductRegistryTransition(
+      assertVerticalRegistryTransition(
         RegistryLifecycleStatus.CERTIFIED,
         RegistryLifecycleStatus.SUSPENDED,
       ),

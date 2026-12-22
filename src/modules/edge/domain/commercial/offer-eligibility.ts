@@ -12,7 +12,7 @@ export type OfferEligibilityLabel =
 
 export type OfferEligibilityInput = {
   readonly planStatus: string;
-  readonly productPublished: boolean;
+  readonly verticalPublished: boolean;
   readonly commerciallyIncludable: boolean;
   readonly fitsScale: boolean | null;
   readonly needsSalesAssist: boolean;
@@ -27,8 +27,8 @@ export type OfferEligibilityResult = {
 
 export function evaluateOfferEligibility(input: OfferEligibilityInput): OfferEligibilityResult {
   const reasons: string[] = [];
-  if (!input.productPublished) {
-    reasons.push('Product not PUBLISHED');
+  if (!input.verticalPublished) {
+    reasons.push('Vertical not PUBLISHED');
     return { label: 'UNAVAILABLE', reasons };
   }
   if (!input.commerciallyIncludable) {

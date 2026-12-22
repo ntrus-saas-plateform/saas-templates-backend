@@ -510,7 +510,7 @@ export class PgBillingRepository implements BillingRepositoryPort {
       const rows = await this.q<Record<string, unknown>>(
         `INSERT INTO edge_invoice_lines
           (invoice_id, line_number, description, quantity, unit_price, discount_amount,
-           taxable_amount, tax_rate, tax_amount, line_total, product_ref, plan_ref, metadata)
+           taxable_amount, tax_rate, tax_amount, line_total, vertical_ref, plan_ref, metadata)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb)
          RETURNING *`,
         [
@@ -524,7 +524,7 @@ export class PgBillingRepository implements BillingRepositoryPort {
           line.taxRate ?? null,
           line.taxAmount,
           line.lineTotal,
-          line.productRef ?? null,
+          line.verticalRef ?? null,
           line.planRef ?? null,
           JSON.stringify(line.metadata ?? {}),
         ],
@@ -542,7 +542,7 @@ export class PgBillingRepository implements BillingRepositoryPort {
         taxRate: r.tax_rate == null ? null : this.num(r.tax_rate),
         taxAmount: this.num(r.tax_amount),
         lineTotal: this.num(r.line_total),
-        productRef: (r.product_ref as string | null) ?? null,
+        verticalRef: (r.vertical_ref as string | null) ?? null,
         planRef: (r.plan_ref as string | null) ?? null,
         metadata: (r.metadata as Record<string, unknown>) ?? {},
       });
@@ -592,8 +592,8 @@ export class PgBillingRepository implements BillingRepositoryPort {
       where.push(
         `subscription_id IN (
            SELECT s.id FROM edge_subscriptions s
-           JOIN edge_products p ON p.id = s.product_id
-           WHERE p.vertical_id = $${params.length}
+           JOIN edge_verticals p ON p.id = s.vertical_id
+           WHERE p.id = $${params.length}
          )`,
       );
     }
@@ -1131,7 +1131,7 @@ export class PgBillingRepository implements BillingRepositoryPort {
     // Workspace switch scope — sans filtre = plateforme, avec verticalId = verticale active.
     const vParams = verticalId ? [verticalId] : [];
     const vSub = verticalId
-      ? `product_id IN (SELECT id FROM edge_products WHERE vertical_id = $1)`
+      ? `vertical_id IN (SELECT id FROM edge_verticals WHERE id = $1)`
       : null;
     const vInvoice = verticalId
       ? `subscription_id IN (SELECT id FROM edge_subscriptions WHERE ${vSub})`
@@ -1189,11 +1189,11 @@ export class PgBillingRepository implements BillingRepositoryPort {
   async getBillingAnalytics(currency = 'USD', verticalId?: string): Promise<BillingAnalytics> {
     const vParams: unknown[] = [currency];
     const vInvoice = verticalId
-      ? ` AND subscription_id IN (SELECT id FROM edge_subscriptions WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $2))`
+      ? ` AND subscription_id IN (SELECT id FROM edge_subscriptions WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = $2))`
       : '';
     if (verticalId) vParams.push(verticalId);
     const vPayment = verticalId
-      ? ` AND (invoice_id IN (SELECT id FROM edge_invoices WHERE subscription_id IN (SELECT id FROM edge_subscriptions WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $2))) OR billing_account_id IN (SELECT id FROM edge_billing_accounts WHERE commercial_account_id IN (SELECT account_id FROM edge_subscriptions WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $2))))`
+      ? ` AND (invoice_id IN (SELECT id FROM edge_invoices WHERE subscription_id IN (SELECT id FROM edge_subscriptions WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = $2))) OR billing_account_id IN (SELECT id FROM edge_billing_accounts WHERE commercial_account_id IN (SELECT account_id FROM edge_subscriptions WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = $2))))`
       : '';
     const [billed, collected, refunded, policy] = await Promise.all([
       this.q<{ t: string }>(
@@ -1350,7 +1350,7 @@ export class PgBillingRepository implements BillingRepositoryPort {
       taxRate: r.tax_rate == null ? null : this.num(r.tax_rate),
       taxAmount: this.num(r.tax_amount),
       lineTotal: this.num(r.line_total),
-      productRef: (r.product_ref as string | null) ?? null,
+      verticalRef: (r.vertical_ref as string | null) ?? null,
       planRef: (r.plan_ref as string | null) ?? null,
       metadata: (r.metadata as Record<string, unknown>) ?? {},
     }));
@@ -2187,8 +2187,8 @@ export class PgBillingRepository implements BillingRepositoryPort {
       params.push(verticalId);
       const v = `$${params.length}`;
       clauses.push(
-        `(invoice_id IN (SELECT id FROM edge_invoices WHERE subscription_id IN (SELECT id FROM edge_subscriptions WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})))
-          OR payment_intent_id IN (SELECT id FROM edge_payment_intents WHERE invoice_id IN (SELECT id FROM edge_invoices WHERE subscription_id IN (SELECT id FROM edge_subscriptions WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v}))))`,
+        `(invoice_id IN (SELECT id FROM edge_invoices WHERE subscription_id IN (SELECT id FROM edge_subscriptions WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = ${v})))
+          OR payment_intent_id IN (SELECT id FROM edge_payment_intents WHERE invoice_id IN (SELECT id FROM edge_invoices WHERE subscription_id IN (SELECT id FROM edge_subscriptions WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = ${v}))))`,
       );
     }
     const rows = await this.q<{ t: string }>(
@@ -2310,7 +2310,7 @@ export class PgBillingRepository implements BillingRepositoryPort {
     if (input.verticalId) {
       params.push(input.verticalId);
       clauses.push(
-        `subscription_id IN (SELECT id FROM edge_subscriptions WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length}))`,
+        `subscription_id IN (SELECT id FROM edge_subscriptions WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = $${params.length}))`,
       );
     }
     if (input.periodStart) {
@@ -2344,8 +2344,8 @@ export class PgBillingRepository implements BillingRepositoryPort {
       params.push(input.verticalId);
       const v = `$${params.length}`;
       clauses.push(
-        `(invoice_id IN (SELECT id FROM edge_invoices WHERE subscription_id IN (SELECT id FROM edge_subscriptions WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})))
-          OR billing_account_id IN (SELECT id FROM edge_billing_accounts WHERE commercial_account_id IN (SELECT account_id FROM edge_subscriptions WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v}))))`,
+        `(invoice_id IN (SELECT id FROM edge_invoices WHERE subscription_id IN (SELECT id FROM edge_subscriptions WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = ${v})))
+          OR billing_account_id IN (SELECT id FROM edge_billing_accounts WHERE commercial_account_id IN (SELECT account_id FROM edge_subscriptions WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = ${v}))))`,
       );
     }
     if (input.periodStart) {

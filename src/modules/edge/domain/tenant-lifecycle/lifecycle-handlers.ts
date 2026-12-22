@@ -34,7 +34,7 @@ const DESTRUCTIVE_KEYS = new Set<LifecycleHandlerKey>([
   'lifecycle.mark_deprovisioned',
   'lifecycle.coord_experience_deactivate',
   'lifecycle.coord_infra_quiesce',
-  'lifecycle.coord_product_control_suspend',
+  'lifecycle.coord_vertical_control_suspend',
 ]);
 
 /**

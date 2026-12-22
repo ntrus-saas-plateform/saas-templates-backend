@@ -85,7 +85,7 @@ export class MetaWhatsAppMarketingChannelAdapter implements MarketingChannelAdap
     }
 
     const payload = {
-      messaging_product: 'whatsapp',
+      messaging_vertical: 'whatsapp',
       recipient_type: 'individual',
       to,
       type: 'template',

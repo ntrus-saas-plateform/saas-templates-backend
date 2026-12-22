@@ -394,7 +394,7 @@ export class ListConnectivityAgentsUseCase {
   agents(filter: {
     status?: string;
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     q?: string;
     limit?: number;
     offset?: number;
@@ -444,7 +444,7 @@ export class CreateConnectivityAgentUseCase {
     displayName: string;
     publicKeyRef: string;
     tenantId?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     deploymentProfileCode?: string | null;
     certificateRef?: string | null;
     outboundOnly?: boolean;
@@ -499,7 +499,7 @@ export class CreateConnectivityAgentUseCase {
           agentCode,
           displayName: input.displayName.trim(),
           tenantId: input.tenantId ?? null,
-          productId: input.productId ?? null,
+          verticalId: input.verticalId ?? null,
           deploymentProfileCode: input.deploymentProfileCode ?? null,
           agentStatus: AgentStatus.PENDING,
           publicKeyRef: input.publicKeyRef.trim(),
@@ -620,7 +620,7 @@ export class RequestConnectivityAgentRegisterUseCase {
         agentId: agent.id,
         agentCode: agent.agentCode,
         tenantId: agent.tenantId,
-        productId: agent.productId,
+        verticalId: agent.verticalId,
         publicKeyRef: agent.publicKeyRef,
         outboundOnly: true,
         authorizationRowId,
@@ -847,7 +847,7 @@ export class RequestConnectivityAgentCommandUseCase {
         signatureRef: command.signatureRef,
         outboundOnly: true,
         tenantId: agent.tenantId,
-        productId: agent.productId,
+        verticalId: agent.verticalId,
         authorizationRowId,
         authorizationVersion,
         provisioningRequestId,
@@ -965,7 +965,7 @@ export class RequestConnectivityAgentRevokeUseCase {
         agentId: agent.id,
         agentCode: agent.agentCode,
         tenantId: agent.tenantId,
-        productId: agent.productId,
+        verticalId: agent.verticalId,
         outboundOnly: true,
         authorizationRowId,
         authorizationVersion,

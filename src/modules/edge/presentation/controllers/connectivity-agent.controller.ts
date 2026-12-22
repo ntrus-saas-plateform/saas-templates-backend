@@ -62,7 +62,7 @@ export class EdgeConnectivityAgentController {
     return this.lists.agents({
       status: query.status,
       tenantId: query.tenantId,
-      productId: query.productId,
+      verticalId: query.verticalId,
       q: query.q,
       limit: query.limit,
       offset: query.offset,
@@ -108,7 +108,7 @@ export class EdgeConnectivityAgentController {
       displayName: body.displayName,
       publicKeyRef: body.publicKeyRef,
       tenantId: body.tenantId,
-      productId: body.productId,
+      verticalId: body.verticalId,
       deploymentProfileCode: body.deploymentProfileCode,
       certificateRef: body.certificateRef,
       outboundOnly: body.outboundOnly,

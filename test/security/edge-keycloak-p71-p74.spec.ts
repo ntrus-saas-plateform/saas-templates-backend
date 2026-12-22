@@ -13,9 +13,9 @@ import {
   AUTH_ROW,
   REQUEST_ID,
   TENANT,
-  PRODUCT,
+  VERTICAL,
   OTHER_TENANT,
-  OTHER_PRODUCT,
+  OTHER_VERTICAL,
   WORKER,
   WORKFLOW_ID,
 } from './edge-keycloak-p71-p74.harness.js';
@@ -78,7 +78,7 @@ describe('P7.7 P0 — P7.1 authorization independently revalidated before Keyclo
       workflowInput: {
         topologyId: 'topo-1',
         tenantId: TENANT,
-        productId: PRODUCT,
+        verticalId: VERTICAL,
         actorId: 'actor',
       },
     });
@@ -93,7 +93,7 @@ describe('P7.7 P0 — P7.1 authorization independently revalidated before Keyclo
       workflowInput: {
         topologyId: 'topo-1',
         tenantId: TENANT,
-        productId: PRODUCT,
+        verticalId: VERTICAL,
         actorId: 'actor',
       },
     });
@@ -150,7 +150,7 @@ describe('P7.7 P0 — P7.1 authorization independently revalidated before Keyclo
 
   it('denies a WRONG TENANT (authorization bound to another tenant)', async () => {
     const h = harness({
-      auth: { mode: 'valid', view: authView({ productTenantId: OTHER_TENANT }) },
+      auth: { mode: 'valid', view: authView({ verticalTenantId: OTHER_TENANT }) },
     });
     const outcome = await h.executor(handlerInput(), 'keycloak.provision_realm');
     expect(outcome.status).toBe('FAILED');
@@ -160,14 +160,14 @@ describe('P7.7 P0 — P7.1 authorization independently revalidated before Keyclo
     expect(h.mutationCalls()).toBe(0);
   });
 
-  it('denies a WRONG PRODUCT (authorization bound to another product)', async () => {
+  it('denies a WRONG VERTICAL (authorization bound to another vertical)', async () => {
     const h = harness({
-      auth: { mode: 'valid', view: authView({ productId: OTHER_PRODUCT }) },
+      auth: { mode: 'valid', view: authView({ verticalId: OTHER_VERTICAL }) },
     });
     const outcome = await h.executor(handlerInput(), 'keycloak.provision_realm');
     expect(outcome.status).toBe('FAILED');
     if (outcome.status === 'FAILED') {
-      expect(outcome.message).toContain('AUTHORIZATION_PRODUCT_MISMATCH');
+      expect(outcome.message).toContain('AUTHORIZATION_VERTICAL_MISMATCH');
     }
     expect(h.mutationCalls()).toBe(0);
   });

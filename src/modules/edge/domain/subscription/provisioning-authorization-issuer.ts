@@ -66,14 +66,14 @@ export type AuthorizationSubject = {
   subscriptionStatus: string;
   subscriptionVersion?: number | string | null;
   accountId: string;
-  productId: string;
+  verticalId: string;
   entitlementSnapshotReference: string;
   entitlementVersion: string;
   commercialPolicyVersion?: string | null;
   contractReference?: string | null;
   environmentSlot?: 'PROD' | 'STAGING' | 'DR' | 'TEMP_TEST';
   extraProdSlotEntitled?: boolean;
-  productTenantId?: string | null;
+  verticalTenantId?: string | null;
 };
 
 /**
@@ -120,8 +120,8 @@ export function buildUnsignedProvisioningAuthorization(input: {
     operation: input.operation ?? 'PROVISION',
     account_id: s.accountId,
     subscription_id: s.subscriptionId,
-    product_id: s.productId,
-    product_tenant_id: s.productTenantId ?? null,
+    vertical_id: s.verticalId,
+    vertical_tenant_id: s.verticalTenantId ?? null,
     correlation_id: input.correlationId,
     causation_id: input.causationId ?? null,
     idempotency_key: input.idempotencyKey,

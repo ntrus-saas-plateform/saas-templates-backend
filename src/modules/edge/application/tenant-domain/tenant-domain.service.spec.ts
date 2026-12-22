@@ -28,14 +28,14 @@ function setup(
   const taken = (hostname: string) =>
     rows.some((r) => r.hostname === hostname && !['FAILED', 'REMOVED'].includes(r.status));
   const insert = (
-    i: { productTenantId: string; productId: string; hostname: string; actorId: string },
+    i: { verticalTenantId: string; verticalId: string; hostname: string; actorId: string },
     kind: TenantDomain['kind'],
   ) => {
     if (taken(i.hostname)) return null;
     const row: TenantDomain = {
       id: randomUUID(),
-      productTenantId: i.productTenantId,
-      productId: i.productId,
+      verticalTenantId: i.verticalTenantId,
+      verticalId: i.verticalId,
       hostname: i.hostname,
       kind,
       status: kind === 'SUBDOMAIN' ? 'RESERVED' : 'PENDING',
@@ -57,7 +57,7 @@ function setup(
     return { ...row };
   };
   const context: TenantDomainContext = {
-    productId: randomUUID(),
+    verticalId: randomUUID(),
     provisioned: true,
     displayName: 'Épicerie Gombe',
     requestedSubdomain: null,
@@ -77,7 +77,7 @@ function setup(
   const repo = {
     reserveSubdomain: vi.fn(async (i) => {
       const mine = rows.find(
-        (r) => r.productTenantId === i.productTenantId && r.kind === 'SUBDOMAIN',
+        (r) => r.verticalTenantId === i.verticalTenantId && r.kind === 'SUBDOMAIN',
       );
       return mine ? { ...mine } : insert(i, 'SUBDOMAIN');
     }),
@@ -87,12 +87,12 @@ function setup(
       return row ? { ...row } : null;
     }),
     listByTenant: vi.fn(async (t: string) =>
-      rows.filter((r) => r.productTenantId === t && r.status !== 'REMOVED').map((r) => ({ ...r })),
+      rows.filter((r) => r.verticalTenantId === t && r.status !== 'REMOVED').map((r) => ({ ...r })),
     ),
     list: vi.fn(),
     update: vi.fn(async (d: TenantDomain, patch) => save(d.id, d.version, patch)),
     setPrimary: vi.fn(async (d: TenantDomain) => {
-      for (const r of rows) if (r.productTenantId === d.productTenantId) r.isPrimary = false;
+      for (const r of rows) if (r.verticalTenantId === d.verticalTenantId) r.isPrimary = false;
       const row = rows.find((r) => r.id === d.id)!;
       row.isPrimary = true;
       return { ...row };
@@ -129,7 +129,7 @@ function setup(
     apply: vi.fn(async () => undefined),
     openRequests: vi.fn(
       async (): Promise<
-        Array<{ productTenantId: string; hostname: string; request: 'ADD' | 'REMOVE' }>
+        Array<{ verticalTenantId: string; hostname: string; request: 'ADD' | 'REMOVE' }>
       > => [],
     ),
   };
@@ -210,8 +210,8 @@ describe('tenant subdomain', () => {
 
 describe('custom domains', () => {
   let t: ReturnType<typeof setup>;
-  const add = (hostname = 'erp.client.com', productTenantId = TENANT) =>
-    t.service.addCustom({ productTenantId, hostname, actorId: ACTOR });
+  const add = (hostname = 'erp.client.com', verticalTenantId = TENANT) =>
+    t.service.addCustom({ verticalTenantId, hostname, actorId: ACTOR });
   const live = { hostnameStatus: 'active', tlsStatus: 'active' };
 
   beforeEach(() => {
@@ -317,8 +317,8 @@ describe('custom domains', () => {
 
   it('answers the requests of the tenants', async () => {
     t.remote.openRequests.mockResolvedValueOnce([
-      { productTenantId: TENANT, hostname: 'erp.client.com', request: 'ADD' },
-      { productTenantId: OTHER, hostname: 'x.okapi.app', request: 'ADD' },
+      { verticalTenantId: TENANT, hostname: 'erp.client.com', request: 'ADD' },
+      { verticalTenantId: OTHER, hostname: 'x.okapi.app', request: 'ADD' },
     ]);
     const r = await t.service.sweep(ACTOR);
     expect(r).toMatchObject({ imported: 2, errors: [] });

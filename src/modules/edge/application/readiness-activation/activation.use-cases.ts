@@ -111,9 +111,9 @@ export const ACTIVATION_WORKFLOW_DEFINITIONS = {
           timeoutMs: 60_000,
         },
         {
-          key: 'check_product_control',
+          key: 'check_vertical_control',
           type: 'HANDLER',
-          handlerKey: 'readiness.check_product_control',
+          handlerKey: 'readiness.check_vertical_control',
           dependsOn: ['validate_auth'],
           maxAttempts: 3,
           timeoutMs: 60_000,
@@ -128,7 +128,7 @@ export const ACTIVATION_WORKFLOW_DEFINITIONS = {
             'check_configuration',
             'check_entitlements',
             'check_experience',
-            'check_product_control',
+            'check_vertical_control',
           ],
           maxAttempts: 3,
           timeoutMs: 60_000,
@@ -315,7 +315,7 @@ export class ListActivationUseCase {
 
   evaluations(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     status?: string;
     provisioningRequestId?: string;
     limit?: number;
@@ -331,7 +331,7 @@ export class ListActivationUseCase {
   }
   records(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     status?: string;
     provisioningRequestId?: string;
     limit?: number;
@@ -369,7 +369,7 @@ export class CreateReadinessEvaluationUseCase {
   async execute(input: {
     actorId: string;
     tenantId: string;
-    productId: string;
+    verticalId: string;
     provisioningRequestId: string;
     subscriptionId?: string | null;
     accountId?: string | null;
@@ -406,7 +406,7 @@ export class CreateReadinessEvaluationUseCase {
       const created = await this.repo.createEvaluation(
         {
           tenantId: input.tenantId,
-          productId: input.productId,
+          verticalId: input.verticalId,
           subscriptionId: input.subscriptionId ?? revalidated.subscriptionId ?? null,
           accountId: input.accountId ?? revalidated.accountId ?? null,
           provisioningRequestId: input.provisioningRequestId,
@@ -465,7 +465,7 @@ export class CreateReadinessEvaluationUseCase {
           actorId: input.actorId,
           subjectType: 'READINESS_EVALUATION',
           subjectId: created.id,
-          details: { tenantId: created.tenantId, productId: created.productId },
+          details: { tenantId: created.tenantId, verticalId: created.verticalId },
         },
         client,
       );
@@ -485,7 +485,7 @@ export class CreateActivationRecordUseCase {
   async execute(input: {
     actorId: string;
     tenantId: string;
-    productId: string;
+    verticalId: string;
     provisioningRequestId: string;
     readinessEvaluationId?: string | null;
     subscriptionId?: string | null;
@@ -530,7 +530,7 @@ export class CreateActivationRecordUseCase {
       const created = await this.repo.createActivationRecord(
         {
           tenantId: input.tenantId,
-          productId: input.productId,
+          verticalId: input.verticalId,
           subscriptionId: input.subscriptionId ?? revalidated.subscriptionId ?? null,
           accountId: input.accountId ?? revalidated.accountId ?? null,
           provisioningRequestId: input.provisioningRequestId,
@@ -572,7 +572,7 @@ export class CreateActivationRecordUseCase {
           actorId: input.actorId,
           subjectType: 'ACTIVATION_RECORD',
           subjectId: created.id,
-          details: { tenantId: created.tenantId, productId: created.productId },
+          details: { tenantId: created.tenantId, verticalId: created.verticalId },
         },
         client,
       );
@@ -678,7 +678,7 @@ export class RequestReadinessEvaluateUseCase {
         evaluationId: evaluation.id,
         activationRecordId: input.activationRecordId ?? null,
         tenantId: evaluation.tenantId,
-        productId: evaluation.productId,
+        verticalId: evaluation.verticalId,
         subscriptionId: evaluation.subscriptionId,
         authorizationRowId: evaluation.authorizationRowId,
         authorizationVersion: evaluation.authorizationVersion,
@@ -838,7 +838,7 @@ export class RequestTechnicalActivationUseCase {
         activationRecordId: record.id,
         evaluationId: record.readinessEvaluationId,
         tenantId: record.tenantId,
-        productId: record.productId,
+        verticalId: record.verticalId,
         subscriptionId: record.subscriptionId,
         authorizationRowId: record.authorizationRowId,
         authorizationVersion: record.authorizationVersion,

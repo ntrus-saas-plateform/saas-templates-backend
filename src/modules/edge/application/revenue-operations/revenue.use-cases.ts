@@ -1601,10 +1601,10 @@ export class ListRevenueForecastsUseCase {
 }
 
 // ---------------------------------------------------------------------------
-// Product profitability
+// Vertical profitability
 // ---------------------------------------------------------------------------
 
-export class RecordProductProfitabilitySnapshotUseCase {
+export class RecordVerticalProfitabilitySnapshotUseCase {
   constructor(
     private readonly repo: RevenueOperationsRepositoryPort,
     private readonly outbox?: ControlPlaneOutboxTransactionService,
@@ -1616,7 +1616,7 @@ export class RecordProductProfitabilitySnapshotUseCase {
    */
   async execute(input: {
     actorId: string;
-    productRefId?: string | null;
+    verticalRefId?: string | null;
     commercialPlanRefId?: string | null;
     businessUnitId?: string | null;
     periodStart: Date | string;
@@ -1635,7 +1635,7 @@ export class RecordProductProfitabilitySnapshotUseCase {
     if (revenueQuality !== 'MEASURED') {
       throw new DomainError(
         ErrorCode.VALIDATION_ERROR,
-        'Product profitability requires MEASURED revenue',
+        'Vertical profitability requires MEASURED revenue',
       );
     }
     if (input.revenueAmount == null || !Number.isFinite(Number(input.revenueAmount))) {
@@ -1677,9 +1677,9 @@ export class RecordProductProfitabilitySnapshotUseCase {
 
     const correlationId = input.correlationId?.trim() || randomUUID();
     return withOutbox(this.outbox, async (client, enqueue) => {
-      const snap = await this.repo.createProductProfitabilitySnapshot(
+      const snap = await this.repo.createVerticalProfitabilitySnapshot(
         {
-          productRefId: input.productRefId ?? null,
+          verticalRefId: input.verticalRefId ?? null,
           commercialPlanRefId: input.commercialPlanRefId ?? null,
           businessUnitId: input.businessUnitId ?? null,
           periodStart: new Date(input.periodStart),
@@ -1703,12 +1703,12 @@ export class RecordProductProfitabilitySnapshotUseCase {
       );
       await enqueue(
         buildRevenueOutboxEvent({
-          eventType: RevenueEventTypes.PRODUCT_PROFITABILITY_SNAPSHOT_RECORDED,
+          eventType: RevenueEventTypes.VERTICAL_PROFITABILITY_SNAPSHOT_RECORDED,
           aggregateId: snap.id,
           correlationId,
           actorId: input.actorId,
           payload: {
-            productRefId: snap.productRefId,
+            verticalRefId: snap.verticalRefId,
             dataQuality: snap.dataQuality,
             marginAmount: snap.marginAmount,
             costDataQuality: costQuality,
@@ -1718,12 +1718,12 @@ export class RecordProductProfitabilitySnapshotUseCase {
       await appendAudit(
         this.repo,
         {
-          eventType: RevenueEventTypes.PRODUCT_PROFITABILITY_SNAPSHOT_RECORDED,
-          aggregateType: 'PRODUCT_PROFITABILITY_SNAPSHOT',
+          eventType: RevenueEventTypes.VERTICAL_PROFITABILITY_SNAPSHOT_RECORDED,
+          aggregateType: 'VERTICAL_PROFITABILITY_SNAPSHOT',
           aggregateId: snap.id,
           actorId: input.actorId,
           correlationId,
-          details: { productRefId: snap.productRefId, costDataQuality: costQuality },
+          details: { verticalRefId: snap.verticalRefId, costDataQuality: costQuality },
         },
         client,
       );

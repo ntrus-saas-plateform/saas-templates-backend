@@ -11,7 +11,7 @@ function setup(checks: Array<{ checkCode: string; checkStatus: string; required:
   const evaluation = {
     id: 'eval-1',
     tenantId: 'tenant-1',
-    productId: 'product-1',
+    verticalId: 'vertical-1',
     subscriptionId: null,
     accountId: null,
     provisioningRequestId: 'req-1',

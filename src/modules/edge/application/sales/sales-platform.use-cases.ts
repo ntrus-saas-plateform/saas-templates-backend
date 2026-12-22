@@ -76,7 +76,6 @@ export class UpsertDiscoveryQuestionnaireUseCase {
     code: string;
     name: string;
     verticalId?: string | null;
-    productId?: string | null;
     questions: unknown[];
     status?: string;
   }) {
@@ -89,7 +88,7 @@ export class UpsertDiscoveryQuestionnaireUseCase {
 
 export class ListDiscoveryQuestionnairesUseCase {
   constructor(private readonly platform: SalesPlatformRepositoryPort) {}
-  execute(opts?: { verticalId?: string; productId?: string }) {
+  execute(opts?: { verticalId?: string; }) {
     return this.platform.listDiscoveryQuestionnaires(opts);
   }
 }
@@ -159,7 +158,7 @@ export class SetSalesOrderLinesUseCase {
       description: string;
       quantity: number;
       unitPrice: number;
-      productId?: string | null;
+      verticalId?: string | null;
       planId?: string | null;
       packageId?: string | null;
       addonId?: string | null;

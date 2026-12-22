@@ -316,7 +316,7 @@ export function utcWeekStart(d = new Date()): string {
 
 export function assertContentPublishable(input: {
   status: string;
-  productLifecycleStatus?: string | null;
+  verticalLifecycleStatus?: string | null;
   offerStatus?: string | null;
 }): void {
   if (input.status !== 'APPROVED' && input.status !== 'IN_REVIEW') {
@@ -327,11 +327,11 @@ export function assertContentPublishable(input: {
       { status: input.status },
     ]);
   }
-  if (input.productLifecycleStatus && input.productLifecycleStatus !== 'PUBLISHED') {
+  if (input.verticalLifecycleStatus && input.verticalLifecycleStatus !== 'PUBLISHED') {
     throw new DomainError(
       ErrorCode.CONFLICT,
-      'Cannot publish content for unpublished product',
-      [{ productLifecycleStatus: input.productLifecycleStatus }],
+      'Cannot publish content for unpublished vertical',
+      [{ verticalLifecycleStatus: input.verticalLifecycleStatus }],
     );
   }
   if (input.offerStatus && input.offerStatus !== 'PUBLISHED') {

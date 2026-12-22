@@ -12,7 +12,7 @@ import type {
   MetricDefinition,
   MetricDefinitionVersion,
   MetricSnapshot,
-  ProductProfitabilitySnapshot,
+  VerticalProfitabilitySnapshot,
   RetentionOverview,
   RetentionSnapshot,
   RevenueCohort,
@@ -321,10 +321,10 @@ export interface RevenueOperationsRepositoryPort {
     verticalId?: string;
   }): Promise<RetentionOverview>;
 
-  // --- Product profitability ----------------------------------------------
-  createProductProfitabilitySnapshot(
+  // --- Vertical profitability ----------------------------------------------
+  createVerticalProfitabilitySnapshot(
     input: {
-      productRefId?: string | null;
+      verticalRefId?: string | null;
       commercialPlanRefId?: string | null;
       businessUnitId?: string | null;
       periodStart: Date;
@@ -341,7 +341,7 @@ export interface RevenueOperationsRepositoryPort {
       createdBy: string;
     },
     client?: unknown,
-  ): Promise<ProductProfitabilitySnapshot>;
+  ): Promise<VerticalProfitabilitySnapshot>;
 
   // --- Unit economics -----------------------------------------------------
   createUnitEconomicsSnapshot(

@@ -5,8 +5,8 @@ import { EDGE_P10_OUTBOX_TENANT } from './acquisition.types.js';
 export { EDGE_P10_OUTBOX_TENANT };
 
 export const AcquisitionEventTypes = {
-  PRODUCT_PRESENTATION_CREATED: 'edge.p10.product_presentation.created',
-  PRODUCT_CONTENT_PUBLISHED: 'edge.p10.product_content.published',
+  VERTICAL_PRESENTATION_CREATED: 'edge.p10.vertical_presentation.created',
+  VERTICAL_CONTENT_PUBLISHED: 'edge.p10.vertical_content.published',
   PLAN_PRESENTATION_CREATED: 'edge.p10.plan_presentation.created',
   PLAN_PRESENTATION_PUBLISHED: 'edge.p10.plan_presentation.published',
   PROSPECT_CREATED: 'edge.p10.prospect.created',

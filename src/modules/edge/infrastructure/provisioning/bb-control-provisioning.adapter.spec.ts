@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BbControlProvisioningAdapter } from './bb-control-provisioning.adapter.js';
-import type { ControlV1BusinessBackendClient } from '../product-control/control-v1-business-backend.client.js';
+import type { ControlV1BusinessBackendClient } from '../vertical-control/control-v1-business-backend.client.js';
 import type { EnvironmentConfig } from '../../../../shared/configuration/environment.schema.js';
 
 describe('BbControlProvisioningAdapter', () => {
@@ -16,7 +16,7 @@ describe('BbControlProvisioningAdapter', () => {
       subscriptionId: 's',
       subscriptionNumber: 'SN',
       accountId: 'a',
-      productId: 'SYNTIX_PHARMA',
+      verticalId: 'SYNTIX_PHARMA',
       correlationId: 'corr-12345678',
       payload: { entitlements: {}, grants: [] },
     });
@@ -38,7 +38,7 @@ describe('BbControlProvisioningAdapter', () => {
       subscriptionId: 's',
       subscriptionNumber: 'SN',
       accountId: 'a',
-      productId: 'SYNTIX_PHARMA',
+      verticalId: 'SYNTIX_PHARMA',
       correlationId: 'corr-12345678',
       payload: {
         entitlements: { modules: { pharmacy: true }, capabilities: { PHARMACY: true } },

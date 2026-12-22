@@ -22,7 +22,7 @@ describe('SiteAssetStorage', () => {
     const { storageKey } = await storage.upload(Buffer.from('x'), {
       filename: 'a.png',
       mimeType: 'image/png',
-      folder: 'products/pharmacy',
+      folder: 'verticals/pharmacy',
     });
     const file = await storage.read(storageKey);
     expect([file.body.toString(), file.contentType]).toEqual(['x', 'image/png']);

@@ -92,7 +92,7 @@ type AuthorizationDecision =
 
 function authorizationEvidence(
   decision: AuthorizationDecision,
-  context: { tenantId: string | null; productId: string | null; provisioningRequestId: string | null },
+  context: { tenantId: string | null; verticalId: string | null; provisioningRequestId: string | null },
 ): Record<string, unknown> {
   return {
     p71AuthorizationDecision: decision.allowed ? 'ALLOW' : 'DENY',
@@ -101,7 +101,7 @@ function authorizationEvidence(
     p71AuthorizationVersion: decision.version ?? null,
     p71ProvisioningRequestId: context.provisioningRequestId,
     tenantId: context.tenantId,
-    productId: context.productId,
+    verticalId: context.verticalId,
     decidedAt: new Date().toISOString(),
   };
 }
@@ -249,7 +249,7 @@ export function createLiveReconciliationExecutor(deps: {
     input: WorkflowHandlerInput,
     bound: {
       tenantId: string | null;
-      productId: string | null;
+      verticalId: string | null;
       authorizationRowId: string | null;
       authorizationVersion: number | null;
       provisioningRequestId: string | null;
@@ -285,7 +285,7 @@ export function createLiveReconciliationExecutor(deps: {
     const decision = await revalidateAuthorization(s, bound);
     const evidence = authorizationEvidence(decision, {
       tenantId: bound.tenantId,
-      productId: bound.productId,
+      verticalId: bound.verticalId,
       provisioningRequestId: bound.provisioningRequestId,
     });
     await recordEvidence(
@@ -343,7 +343,7 @@ export function createLiveReconciliationExecutor(deps: {
             input,
             {
               tenantId: run.tenantId,
-              productId: run.productId,
+              verticalId: run.verticalId,
               authorizationRowId: run.authorizationRowId,
               authorizationVersion: run.authorizationVersion,
               provisioningRequestId: run.provisioningRequestId,
@@ -362,7 +362,7 @@ export function createLiveReconciliationExecutor(deps: {
             input,
             {
               tenantId: run.tenantId,
-              productId: run.productId,
+              verticalId: run.verticalId,
               authorizationRowId: run.authorizationRowId,
               authorizationVersion: run.authorizationVersion,
               provisioningRequestId: run.provisioningRequestId,
@@ -405,7 +405,7 @@ export function createLiveReconciliationExecutor(deps: {
             input,
             {
               tenantId: run.tenantId,
-              productId: run.productId,
+              verticalId: run.verticalId,
               authorizationRowId: run.authorizationRowId,
               authorizationVersion: run.authorizationVersion,
               provisioningRequestId: run.provisioningRequestId,
@@ -483,7 +483,7 @@ export function createLiveReconciliationExecutor(deps: {
             input,
             {
               tenantId: run.tenantId,
-              productId: run.productId,
+              verticalId: run.verticalId,
               authorizationRowId: run.authorizationRowId,
               authorizationVersion: run.authorizationVersion,
               provisioningRequestId: run.provisioningRequestId,
@@ -517,7 +517,7 @@ export function createLiveReconciliationExecutor(deps: {
               drafts.map((d) => ({
                 runId: run.id,
                 tenantId: run.tenantId,
-                productId: run.productId,
+                verticalId: run.verticalId,
                 findingCode: d.findingCode,
                 resourceType: d.resourceType,
                 resourceRef: d.resourceRef,
@@ -569,7 +569,7 @@ export function createLiveReconciliationExecutor(deps: {
             input,
             {
               tenantId: run.tenantId,
-              productId: run.productId,
+              verticalId: run.verticalId,
               authorizationRowId: run.authorizationRowId,
               authorizationVersion: run.authorizationVersion,
               provisioningRequestId: run.provisioningRequestId,
@@ -582,7 +582,7 @@ export function createLiveReconciliationExecutor(deps: {
           const now = new Date();
           const waivers = await deps.repo.listActiveWaivers({
             tenantId: run.tenantId,
-            productId: run.productId,
+            verticalId: run.verticalId,
             now,
           });
           const findings = await deps.repo.listFindings({
@@ -662,7 +662,7 @@ export function createLiveReconciliationExecutor(deps: {
             input,
             {
               tenantId: run.tenantId,
-              productId: run.productId,
+              verticalId: run.verticalId,
               authorizationRowId: run.authorizationRowId,
               authorizationVersion: run.authorizationVersion,
               provisioningRequestId: run.provisioningRequestId,
@@ -798,7 +798,7 @@ export function createLiveReconciliationExecutor(deps: {
             input,
             {
               tenantId: run.tenantId,
-              productId: run.productId,
+              verticalId: run.verticalId,
               authorizationRowId: run.authorizationRowId,
               authorizationVersion: run.authorizationVersion,
               provisioningRequestId: run.provisioningRequestId,
@@ -928,7 +928,7 @@ export function createLiveReconciliationExecutor(deps: {
             input,
             {
               tenantId: run.tenantId,
-              productId: run.productId,
+              verticalId: run.verticalId,
               authorizationRowId: run.authorizationRowId,
               authorizationVersion: run.authorizationVersion,
               provisioningRequestId: run.provisioningRequestId,
@@ -1002,7 +1002,7 @@ export function createLiveReconciliationExecutor(deps: {
             input,
             {
               tenantId: run.tenantId,
-              productId: run.productId,
+              verticalId: run.verticalId,
               authorizationRowId: run.authorizationRowId,
               authorizationVersion: run.authorizationVersion,
               provisioningRequestId: run.provisioningRequestId,

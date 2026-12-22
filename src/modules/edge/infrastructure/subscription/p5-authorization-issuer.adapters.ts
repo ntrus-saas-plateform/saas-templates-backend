@@ -99,7 +99,7 @@ export class PgIssuedAuthorizationRepository implements IssuedAuthorizationRepos
     const a = input.auth;
     const r = await this.pool().query<Row>(
       `INSERT INTO edge_p5_issued_provisioning_authorizations
-        (id, authorization_id, authorization_version, operation, account_id, subscription_id, product_id,
+        (id, authorization_id, authorization_version, operation, account_id, subscription_id, vertical_id,
          environment_slot, decision, status, issuer, key_id, signature_algorithm, payload_digest,
          canonical_payload, idempotency_key, correlation_id, issued_by, issued_at, expires_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'ACTIVE',$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
@@ -107,7 +107,7 @@ export class PgIssuedAuthorizationRepository implements IssuedAuthorizationRepos
        RETURNING *`,
       [
         randomUUID(), a.authorization_id, a.authorization_version, a.operation, a.account_id,
-        a.subscription_id, a.product_id, a.environment_slot ?? 'PROD', a.decision, a.issuer, a.key_id,
+        a.subscription_id, a.vertical_id, a.environment_slot ?? 'PROD', a.decision, a.issuer, a.key_id,
         a.signature_algorithm, a.payload_digest, JSON.stringify(a), a.idempotency_key, a.correlation_id,
         input.issuedBy, a.issued_at, a.expires_at,
       ],

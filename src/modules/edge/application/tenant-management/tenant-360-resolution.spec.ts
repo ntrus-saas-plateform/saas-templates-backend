@@ -4,16 +4,16 @@ import type { TenantManagementRepositoryPort } from '../../domain/tenant-managem
 import { GetTenant360UseCase } from './tenant-management.use-cases.js';
 
 const REGISTRY_ID = '11111111-1111-4111-8111-111111111111';
-const PRODUCT_TENANT_ID = '22222222-2222-4222-8222-222222222222';
+const VERTICAL_TENANT_ID = '22222222-2222-4222-8222-222222222222';
 
-function repoWith(found: { byId?: boolean; byProductTenant?: boolean }) {
-  const registry = { id: REGISTRY_ID, productTenantId: PRODUCT_TENANT_ID, accountId: null, subscriptionId: null };
+function repoWith(found: { byId?: boolean; byVerticalTenant?: boolean }) {
+  const registry = { id: REGISTRY_ID, verticalTenantId: VERTICAL_TENANT_ID, accountId: null, subscriptionId: null };
   const listTags = vi.fn(async () => []);
   const repo = new Proxy(
     {
       getById: vi.fn(async (id: string) => (found.byId && id === REGISTRY_ID ? registry : null)),
-      getByProductTenantId: vi.fn(async (id: string) =>
-        found.byProductTenant && id === PRODUCT_TENANT_ID ? registry : null,
+      getByVerticalTenantId: vi.fn(async (id: string) =>
+        found.byVerticalTenant && id === VERTICAL_TENANT_ID ? registry : null,
       ),
       listTags,
       countOpenExceptions: async () => 0,
@@ -35,15 +35,15 @@ describe('GetTenant360UseCase identity resolution', () => {
     expect(listTags).toHaveBeenCalledWith(REGISTRY_ID);
   });
 
-  it('opens a tenant by the product tenant id provisioning screens hold, and reads with the registry id', async () => {
-    const { repo, listTags } = repoWith({ byProductTenant: true });
-    const res = await new GetTenant360UseCase(repo).execute(PRODUCT_TENANT_ID);
+  it('opens a tenant by the vertical tenant id provisioning screens hold, and reads with the registry id', async () => {
+    const { repo, listTags } = repoWith({ byVerticalTenant: true });
+    const res = await new GetTenant360UseCase(repo).execute(VERTICAL_TENANT_ID);
     expect(res.registry.id).toBe(REGISTRY_ID);
     expect(listTags).toHaveBeenCalledWith(REGISTRY_ID);
   });
 
   it('still reports an unknown tenant as not found', async () => {
     const { repo } = repoWith({});
-    await expect(new GetTenant360UseCase(repo).execute(PRODUCT_TENANT_ID)).rejects.toBeInstanceOf(DomainError);
+    await expect(new GetTenant360UseCase(repo).execute(VERTICAL_TENANT_ID)).rejects.toBeInstanceOf(DomainError);
   });
 });

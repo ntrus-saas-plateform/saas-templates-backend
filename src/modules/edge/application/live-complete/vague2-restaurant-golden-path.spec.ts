@@ -1,25 +1,23 @@
 /**
  * Vague 2 — Restaurant vertical contracts (same provision chain as Pharmacy).
- * Not live docker E2E. Proves product metadata + sandbox→lab_bb path is product-agnostic.
+ * Not live docker E2E. Proves vertical metadata + sandbox→lab_bb path is vertical-agnostic.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { SandboxPaymentProviderAdapter } from '../../infrastructure/billing/sandbox-payment.adapter.js';
 import { LabBbProvisioningAdapter } from '../../infrastructure/provisioning/lab-bb-provisioning.adapter.js';
-import type { ControlV1BusinessBackendClient } from '../../infrastructure/product-control/control-v1-business-backend.client.js';
+import type { ControlV1BusinessBackendClient } from '../../infrastructure/vertical-control/control-v1-business-backend.client.js';
 
 describe('Vague 2 Restaurant golden-path contracts', () => {
-  it('Restaurant lab product codes are distinct from Pharmacy', () => {
+  it('Restaurant lab vertical codes are distinct from Pharmacy', () => {
     const restaurant = {
       verticalCode: 'RESTAURANT',
-      productCode: 'RESTAURANT_LIVE',
       metadata: { liveComplete: true, lab: 'restaurant', vague: 2 },
     };
     const pharmacy = {
       verticalCode: 'PHARMACY',
-      productCode: 'PHARMACY_LIVE',
       metadata: { liveComplete: true, lab: 'pharmacy' },
     };
-    expect(restaurant.productCode).not.toBe(pharmacy.productCode);
+    expect(restaurant.verticalCode).not.toBe(pharmacy.verticalCode);
     expect(restaurant.metadata.lab).toBe('restaurant');
     expect(restaurant.metadata.vague).toBe(2);
   });
@@ -66,7 +64,7 @@ describe('Vague 2 Restaurant golden-path contracts', () => {
       accountId: 'acc-restaurant-1',
       subscriptionId: 'sub-rest-1',
       subscriptionNumber: 'SUB-REST-1',
-      productId: 'RESTAURANT_LIVE',
+      verticalId: 'RESTAURANT_LIVE',
       correlationId: 'corr-rest-prov',
       payload: { tenantId: 'bb-tenant-rest-1' },
     });

@@ -139,12 +139,12 @@ function assertTransition<T extends string>(
   }
 }
 
-export function assertProductRegistryTransition(
+export function assertVerticalRegistryTransition(
   from: RegistryLifecycleStatus,
   to: RegistryLifecycleStatus,
   reason?: string,
 ): void {
-  assertTransition('product_registry', from, to, REGISTRY_TRANSITIONS, reason);
+  assertTransition('vertical_registry', from, to, REGISTRY_TRANSITIONS, reason);
   if (
     (to === RegistryLifecycleStatus.SUSPENDED ||
       to === RegistryLifecycleStatus.DEPRECATED ||
@@ -153,7 +153,7 @@ export function assertProductRegistryTransition(
   ) {
     throw new DomainError(
       ErrorCode.VALIDATION_ERROR,
-      'Reason is required for sensitive product registry transitions',
+      'Reason is required for sensitive vertical registry transitions',
     );
   }
 }

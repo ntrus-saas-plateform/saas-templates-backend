@@ -91,7 +91,7 @@ type AuthorizationDecision =
 
 function authorizationEvidence(
   decision: AuthorizationDecision,
-  context: { tenantId: string; productId: string; provisioningRequestId: string | null },
+  context: { tenantId: string; verticalId: string; provisioningRequestId: string | null },
 ): Record<string, unknown> {
   return {
     p71AuthorizationDecision: decision.allowed ? 'ALLOW' : 'DENY',
@@ -100,7 +100,7 @@ function authorizationEvidence(
     p71AuthorizationVersion: decision.version ?? null,
     p71ProvisioningRequestId: context.provisioningRequestId,
     tenantId: context.tenantId,
-    productId: context.productId,
+    verticalId: context.verticalId,
     decidedAt: new Date().toISOString(),
   };
 }
@@ -314,7 +314,7 @@ export function createLiveConfigurationExecutor(deps: {
     const decision = await deciding;
     const evidence = authorizationEvidence(decision, {
       tenantId: assignment.tenantId,
-      productId: assignment.productId,
+      verticalId: assignment.verticalId,
       provisioningRequestId: assignment.provisioningRequestId,
     });
     await recordEvidence(
@@ -459,7 +459,7 @@ export function createLiveConfigurationExecutor(deps: {
             deps.repo.createDeploymentRun({
             assignmentId: assignment.id,
             tenantId: assignment.tenantId,
-            productId: assignment.productId,
+            verticalId: assignment.verticalId,
             operation: DeploymentOperation.DEPLOY,
             strategy: String(assignment.deploymentStrategy),
             workflowId: input.workflowId ?? null,
@@ -544,7 +544,7 @@ export function createLiveConfigurationExecutor(deps: {
 
           const existing = await deps.repo.getEntitlementByDigest(
             current.tenantId,
-            current.productId,
+            current.verticalId,
             payloadDigest,
           );
           if (existing) {
@@ -571,7 +571,7 @@ export function createLiveConfigurationExecutor(deps: {
           const created = await deps.repo.createEntitlementDeployment({
             assignmentId: current.id,
             tenantId: current.tenantId,
-            productId: current.productId,
+            verticalId: current.verticalId,
             subscriptionId: current.subscriptionId,
             entitlementSnapshotRef: current.entitlementSnapshotRef ?? 'p5-snapshot',
             entitlementVersion: String(projection.version),
@@ -750,7 +750,7 @@ export function createLiveConfigurationExecutor(deps: {
             deps.repo.createDeploymentRun({
             assignmentId: current.id,
             tenantId: current.tenantId,
-            productId: current.productId,
+            verticalId: current.verticalId,
             operation: DeploymentOperation.ROLLBACK,
             strategy: String(current.deploymentStrategy),
             workflowId: input.workflowId ?? null,
@@ -812,7 +812,7 @@ export function createLiveConfigurationExecutor(deps: {
             deps.repo.createDeploymentRun({
             assignmentId: current.id,
             tenantId: current.tenantId,
-            productId: current.productId,
+            verticalId: current.verticalId,
             operation: DeploymentOperation.RECONCILE,
             strategy: String(current.deploymentStrategy),
             workflowId: input.workflowId ?? null,

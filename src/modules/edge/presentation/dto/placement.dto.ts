@@ -135,7 +135,7 @@ export class CreatePlacementRequestDto {
 
   @ApiProperty({ format: 'uuid' })
   @IsUUID('4')
-  productRegistryId!: string;
+  verticalRegistryId!: string;
 
   @ApiProperty({ format: 'uuid' })
   @IsUUID('4')

@@ -6,7 +6,7 @@ export const DATABASE_ENGINE_ADAPTER_REGISTRY_PORT = Symbol(
 
 export type CreateDatabaseInput = {
   tenantId: string;
-  productId: string;
+  verticalId: string;
   databaseName: string;
   adminConnectionRef: string;
   tlsRequired: boolean;

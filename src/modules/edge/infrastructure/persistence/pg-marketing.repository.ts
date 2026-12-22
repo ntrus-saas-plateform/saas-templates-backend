@@ -38,7 +38,6 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
       name: String(r.name),
       description: (r.description as string | null) ?? null,
       scopeType: String(r.scope_type),
-      productId: (r.product_id as string | null) ?? null,
       verticalId: (r.vertical_id as string | null) ?? null,
       marketId: (r.market_id as string | null) ?? null,
       status: String(r.status),
@@ -56,7 +55,6 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
       name: String(r.name),
       description: (r.description as string | null) ?? null,
       audienceKind: String(r.audience_kind),
-      productId: (r.product_id as string | null) ?? null,
       verticalId: (r.vertical_id as string | null) ?? null,
       status: String(r.status),
       version: Number(r.version),
@@ -76,8 +74,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
       description: (r.description as string | null) ?? null,
       campaignType: String(r.campaign_type),
       objective: (r.objective as string | null) ?? null,
-      productId: String(r.product_id),
-      verticalId: (r.vertical_id as string | null) ?? null,
+      verticalId: String(r.vertical_id),
       marketId: (r.market_id as string | null) ?? null,
       segmentId: (r.segment_id as string | null) ?? null,
       icpId: (r.icp_id as string | null) ?? null,
@@ -106,7 +103,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
       name: String(r.name),
       formType: String(r.form_type),
       slug: String(r.slug),
-      productId: (r.product_id as string | null) ?? null,
+      verticalId: (r.vertical_id as string | null) ?? null,
       campaignId: (r.campaign_id as string | null) ?? null,
       status: String(r.status),
       version: Number(r.version),
@@ -129,7 +126,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
       utm: (r.utm as Record<string, unknown>) ?? {},
       sourceUrl: (r.source_url as string | null) ?? null,
       campaignId: (r.campaign_id as string | null) ?? null,
-      productId: (r.product_id as string | null) ?? null,
+      verticalId: (r.vertical_id as string | null) ?? null,
       status: String(r.status),
       rejectionReason: (r.rejection_reason as string | null) ?? null,
       createdAt: new Date(String(r.created_at)),
@@ -141,7 +138,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
       id: String(r.id),
       status: String(r.status),
       emailNormalized: (r.email_normalized as string | null) ?? null,
-      primaryProductId: (r.primary_product_id as string | null) ?? null,
+      primaryVerticalId: (r.primary_vertical_id as string | null) ?? null,
       verticalId: (r.vertical_id as string | null) ?? null,
       organizationId: (r.organization_id as string | null) ?? null,
       sourceType: (r.source_type as string | null) ?? null,
@@ -160,21 +157,20 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     name: string;
     description?: string | null;
     scopeType: string;
-    productId?: string | null;
     verticalId?: string | null;
     marketId?: string | null;
     createdBy?: string | null;
   }): Promise<MarketingStrategy> {
     const rows = await this.q(
       `INSERT INTO edge_marketing_strategies (
-         code, name, description, scope_type, product_id, vertical_id, market_id, created_by
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+         code, name, description, scope_type, vertical_id, market_id, created_by
+       ) VALUES ($1,$2,$3,$4,COALESCE($5::uuid, $6::uuid),$7,$8) RETURNING *`,
       [
         input.code,
         input.name,
         input.description ?? null,
         input.scopeType,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.verticalId ?? null,
         input.marketId ?? null,
         input.createdBy ?? null,
@@ -184,14 +180,13 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
   }
 
   async listStrategies(opts?: {
-    productId?: string;
     verticalId?: string;
   }): Promise<MarketingStrategy[]> {
     const clauses: string[] = [];
     const params: unknown[] = [];
-    if (opts?.productId) {
-      params.push(opts.productId);
-      clauses.push(`product_id = $${params.length}`);
+    if (opts?.verticalId) {
+      params.push(opts.verticalId);
+      clauses.push(`vertical_id = $${params.length}`);
     }
     if (opts?.verticalId) {
       params.push(opts.verticalId);
@@ -210,20 +205,19 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     name: string;
     description?: string | null;
     audienceKind?: string;
-    productId?: string | null;
     verticalId?: string | null;
     createdBy?: string | null;
   }): Promise<MarketingAudience> {
     const rows = await this.q(
       `INSERT INTO edge_marketing_audiences (
-         code, name, description, audience_kind, product_id, vertical_id, created_by
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+         code, name, description, audience_kind, vertical_id, created_by
+       ) VALUES ($1,$2,$3,$4,COALESCE($5::uuid, $6::uuid),$7) RETURNING *`,
       [
         input.code,
         input.name,
         input.description ?? null,
         input.audienceKind ?? 'DYNAMIC',
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.verticalId ?? null,
         input.createdBy ?? null,
       ],
@@ -231,12 +225,12 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     return this.mapAudience(rows[0]);
   }
 
-  async listAudiences(opts?: { productId?: string; verticalId?: string }): Promise<MarketingAudience[]> {
+  async listAudiences(opts?: { verticalId?: string; }): Promise<MarketingAudience[]> {
     const clauses: string[] = [];
     const params: unknown[] = [];
-    if (opts?.productId) {
-      params.push(opts.productId);
-      clauses.push(`product_id = $${params.length}`);
+    if (opts?.verticalId) {
+      params.push(opts.verticalId);
+      clauses.push(`vertical_id = $${params.length}`);
     }
     if (opts?.verticalId) {
       params.push(opts.verticalId);
@@ -305,8 +299,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     description?: string | null;
     campaignType: string;
     objective?: string | null;
-    productId: string;
-    verticalId?: string | null;
+    verticalId: string;
     marketId?: string | null;
     segmentId?: string | null;
     icpId?: string | null;
@@ -322,11 +315,11 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
   }): Promise<MarketingCampaign> {
     const rows = await this.q(
       `INSERT INTO edge_marketing_campaigns (
-         code, name, description, campaign_type, objective, product_id, vertical_id,
+         code, name, description, campaign_type, objective, vertical_id,
          market_id, segment_id, icp_id, persona_id, offer_type, offer_id, audience_id,
          strategy_id, budget_amount, budget_currency, channels, created_by
        ) VALUES (
-         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb,$19
+         $1,$2,$3,$4,$5,COALESCE($6::uuid, $7::uuid),$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb,$19
        ) RETURNING *`,
       [
         input.code,
@@ -334,7 +327,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
         input.description ?? null,
         input.campaignType,
         input.objective ?? null,
-        input.productId,
+        input.verticalId,
         input.verticalId ?? null,
         input.marketId ?? null,
         input.segmentId ?? null,
@@ -359,15 +352,14 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
   }
 
   async listCampaigns(opts?: {
-    productId?: string;
-    status?: string;
     verticalId?: string;
+    status?: string;
   }): Promise<MarketingCampaign[]> {
     const clauses: string[] = [];
     const params: unknown[] = [];
-    if (opts?.productId) {
-      params.push(opts.productId);
-      clauses.push(`product_id = $${params.length}`);
+    if (opts?.verticalId) {
+      params.push(opts.verticalId);
+      clauses.push(`vertical_id = $${params.length}`);
     }
     if (opts?.status) {
       params.push(opts.status);
@@ -445,7 +437,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     name: string;
     formType: string;
     slug: string;
-    productId?: string | null;
+    verticalId?: string | null;
     campaignId?: string | null;
     fields?: unknown[];
     requiredConsents?: unknown[];
@@ -454,14 +446,14 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
   }): Promise<MarketingFormDefinition> {
     const rows = await this.q(
       `INSERT INTO edge_marketing_form_definitions (
-         code, name, form_type, slug, product_id, campaign_id, fields, required_consents, metadata, created_by
+         code, name, form_type, slug, vertical_id, campaign_id, fields, required_consents, metadata, created_by
        ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9::jsonb,$10) RETURNING *`,
       [
         input.code,
         input.name,
         input.formType,
         input.slug,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.campaignId ?? null,
         JSON.stringify(input.fields ?? []),
         JSON.stringify(input.requiredConsents ?? []),
@@ -488,17 +480,17 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     return rows[0] ? this.mapForm(rows[0]) : null;
   }
 
-  async listForms(opts?: { productId?: string; verticalId?: string }): Promise<MarketingFormDefinition[]> {
+  async listForms(opts?: { verticalId?: string; }): Promise<MarketingFormDefinition[]> {
     const clauses: string[] = [];
     const params: unknown[] = [];
-    if (opts?.productId) {
-      params.push(opts.productId);
-      clauses.push(`product_id = $${params.length}`);
+    if (opts?.verticalId) {
+      params.push(opts.verticalId);
+      clauses.push(`vertical_id = $${params.length}`);
     }
     if (opts?.verticalId) {
       params.push(opts.verticalId);
       clauses.push(
-        `product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length})`,
+        `vertical_id IN (SELECT id FROM edge_verticals WHERE id = $${params.length})`,
       );
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
@@ -537,14 +529,14 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     utm?: Record<string, unknown>;
     sourceUrl?: string | null;
     campaignId?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     status?: string;
     rejectionReason?: string | null;
   }): Promise<MarketingFormSubmission> {
     const rows = await this.q(
       `INSERT INTO edge_marketing_form_submissions (
          form_id, form_version, idempotency_key, lead_id, payload, utm, source_url,
-         campaign_id, product_id, status, rejection_reason
+         campaign_id, vertical_id, status, rejection_reason
        ) VALUES ($1,$2,$3,$4,$5::jsonb,$6::jsonb,$7,$8,$9,$10,$11) RETURNING *`,
       [
         input.formId,
@@ -555,7 +547,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
         JSON.stringify(input.utm ?? {}),
         input.sourceUrl ?? null,
         input.campaignId ?? null,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.status ?? 'RECEIVED',
         input.rejectionReason ?? null,
       ],
@@ -575,7 +567,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
 
   async createLead(input: {
     emailNormalized?: string | null;
-    primaryProductId?: string | null;
+    primaryVerticalId?: string | null;
     verticalId?: string | null;
     sourceType?: string | null;
     sourceCampaignId?: string | null;
@@ -585,12 +577,12 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
   }): Promise<MarketingLead> {
     const rows = await this.q(
       `INSERT INTO edge_marketing_leads (
-         email_normalized, primary_product_id, vertical_id, source_type,
+         email_normalized, primary_vertical_id, vertical_id, source_type,
          source_campaign_id, source_form_id, status, metadata
        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb) RETURNING *`,
       [
         input.emailNormalized ?? null,
-        input.primaryProductId ?? null,
+        input.primaryVerticalId ?? null,
         input.verticalId ?? null,
         input.sourceType ?? null,
         input.sourceCampaignId ?? null,
@@ -609,7 +601,6 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
 
   async listLeads(opts?: {
     status?: string;
-    productId?: string;
     verticalId?: string;
     limit?: number;
   }): Promise<MarketingLead[]> {
@@ -619,9 +610,9 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
       params.push(opts.status);
       clauses.push(`status = $${params.length}`);
     }
-    if (opts?.productId) {
-      params.push(opts.productId);
-      clauses.push(`primary_product_id = $${params.length}`);
+    if (opts?.verticalId) {
+      params.push(opts.verticalId);
+      clauses.push(`primary_vertical_id = $${params.length}`);
     }
     if (opts?.verticalId) {
       params.push(opts.verticalId);
@@ -802,21 +793,20 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     scopeType: string;
     currency: string;
     plannedAmount: string;
-    productId?: string | null;
     verticalId?: string | null;
     campaignId?: string | null;
   }): Promise<MarketingBudget> {
     const rows = await this.q(
       `INSERT INTO edge_marketing_budgets (
-         code, name, scope_type, currency, planned_amount, product_id, vertical_id, campaign_id
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+         code, name, scope_type, currency, planned_amount, vertical_id, campaign_id
+       ) VALUES ($1,$2,$3,$4,$5,COALESCE($6::uuid, $7::uuid),$8) RETURNING *`,
       [
         input.code,
         input.name,
         input.scopeType,
         input.currency,
         input.plannedAmount,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.verticalId ?? null,
         input.campaignId ?? null,
       ],
@@ -884,7 +874,6 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     code: string;
     name: string;
     contentType: string;
-    productId?: string | null;
     verticalId?: string | null;
     locale?: string;
     body?: Record<string, unknown>;
@@ -892,13 +881,13 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
   }) {
     const rows = await this.q(
       `INSERT INTO edge_marketing_contents (
-         code, name, content_type, product_id, vertical_id, locale, body, created_by
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8) RETURNING *`,
+         code, name, content_type, vertical_id, locale, body, created_by
+       ) VALUES ($1,$2,$3,COALESCE($4::uuid, $5::uuid),$6,$7::jsonb,$8) RETURNING *`,
       [
         input.code,
         input.name,
         input.contentType,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.verticalId ?? null,
         input.locale ?? 'en',
         JSON.stringify(input.body ?? {}),
@@ -908,12 +897,12 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     return this.mapContent(rows[0]);
   }
 
-  async listContents(opts?: { productId?: string }) {
+  async listContents(opts?: { verticalId?: string }) {
     const params: unknown[] = [];
     let where = '';
-    if (opts?.productId) {
-      params.push(opts.productId);
-      where = 'WHERE product_id = $1';
+    if (opts?.verticalId) {
+      params.push(opts.verticalId);
+      where = 'WHERE vertical_id = $1';
     }
     const rows = await this.q(
       `SELECT * FROM edge_marketing_contents ${where} ORDER BY created_at DESC`,
@@ -953,7 +942,6 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
       code: String(r.code),
       name: String(r.name),
       contentType: String(r.content_type),
-      productId: (r.product_id as string | null) ?? null,
       verticalId: (r.vertical_id as string | null) ?? null,
       locale: String(r.locale),
       status: String(r.status),
@@ -969,7 +957,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     name: string;
     pageType: string;
     slug: string;
-    productId?: string | null;
+    verticalId?: string | null;
     campaignId?: string | null;
     formId?: string | null;
     locale?: string;
@@ -980,7 +968,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
   }) {
     const rows = await this.q(
       `INSERT INTO edge_marketing_landing_pages (
-         code, name, page_type, slug, product_id, campaign_id, form_id, locale,
+         code, name, page_type, slug, vertical_id, campaign_id, form_id, locale,
          layout, seo, cta, created_by
        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,$11::jsonb,$12)
        RETURNING *`,
@@ -989,7 +977,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
         input.name,
         input.pageType,
         input.slug,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.campaignId ?? null,
         input.formId ?? null,
         input.locale ?? 'en',
@@ -1002,12 +990,12 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     return this.mapLanding(rows[0]);
   }
 
-  async listLandingPages(opts?: { productId?: string }) {
+  async listLandingPages(opts?: { verticalId?: string }) {
     const params: unknown[] = [];
     let where = '';
-    if (opts?.productId) {
-      params.push(opts.productId);
-      where = 'WHERE product_id = $1';
+    if (opts?.verticalId) {
+      params.push(opts.verticalId);
+      where = 'WHERE vertical_id = $1';
     }
     const rows = await this.q(
       `SELECT * FROM edge_marketing_landing_pages ${where} ORDER BY created_at DESC`,
@@ -1070,7 +1058,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
       name: String(r.name),
       pageType: String(r.page_type),
       slug: String(r.slug),
-      productId: (r.product_id as string | null) ?? null,
+      verticalId: (r.vertical_id as string | null) ?? null,
       campaignId: (r.campaign_id as string | null) ?? null,
       formId: (r.form_id as string | null) ?? null,
       locale: String(r.locale),
@@ -1417,20 +1405,20 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     code: string;
     name: string;
     description?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     triggerType: string;
     definition: Record<string, unknown>;
     createdBy?: string | null;
   }) {
     const rows = await this.q(
       `INSERT INTO edge_marketing_journeys (
-         code, name, description, product_id, trigger_type, definition, created_by
+         code, name, description, vertical_id, trigger_type, definition, created_by
        ) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7) RETURNING *`,
       [
         input.code,
         input.name,
         input.description ?? null,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.triggerType,
         JSON.stringify(input.definition),
         input.createdBy ?? null,
@@ -1444,7 +1432,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     let where = '';
     if (opts?.verticalId) {
       params.push(opts.verticalId);
-      where = `WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $1)`;
+      where = `WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = $1)`;
     }
     const rows = await this.q(
       `SELECT * FROM edge_marketing_journeys ${where} ORDER BY created_at DESC`,
@@ -1474,7 +1462,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
       code: String(r.code),
       name: String(r.name),
       description: (r.description as string | null) ?? null,
-      productId: (r.product_id as string | null) ?? null,
+      verticalId: (r.vertical_id as string | null) ?? null,
       triggerType: String(r.trigger_type),
       status: String(r.status),
       version: Number(r.version),
@@ -1679,7 +1667,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
       // Workspace switch scope — snapshots produits appartenant à la verticale (sans filtre = plateforme).
       params.push(opts.verticalId);
       where.push(
-        `scope_id IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length})`,
+        `scope_id IN (SELECT id FROM edge_verticals WHERE id = $${params.length})`,
       );
     }
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';

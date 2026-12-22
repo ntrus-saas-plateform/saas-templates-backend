@@ -9,13 +9,13 @@ import type {
 import {
   CompatibilityStatus,
   CompatibilityTargetType,
-  type ProductCompatibility,
-} from '../../domain/product/product-compatibility.entity.js';
+  type VerticalCompatibility,
+} from '../../domain/vertical/vertical-compatibility.entity.js';
 
 interface Row {
   id: string;
-  product_id: string;
-  product_version_id: string | null;
+  vertical_id: string;
+  vertical_version_id: string | null;
   target_type: CompatibilityTargetType;
   target_id: string;
   status: CompatibilityStatus;
@@ -35,22 +35,22 @@ export class PgCompatibilityRepository implements CompatibilityRepositoryPort {
     return this.controlPlaneDatabase.getPool();
   }
 
-  async listByProduct(productId: string): Promise<readonly ProductCompatibility[]> {
+  async listByVertical(verticalId: string): Promise<readonly VerticalCompatibility[]> {
     const result = await this.pool.query<Row>(
-      `SELECT * FROM edge_product_compatibilities WHERE product_id = $1 ORDER BY created_at DESC`,
-      [productId],
+      `SELECT * FROM edge_vertical_compatibilities WHERE vertical_id = $1 ORDER BY created_at DESC`,
+      [verticalId],
     );
     return result.rows.map((r) => this.map(r));
   }
 
-  async upsert(params: UpsertCompatibilityParams): Promise<ProductCompatibility> {
+  async upsert(params: UpsertCompatibilityParams): Promise<VerticalCompatibility> {
     const id = randomUUID();
     const result = await this.pool.query<Row>(
-      `INSERT INTO edge_product_compatibilities (
-         id, product_id, product_version_id, target_type, target_id, status,
+      `INSERT INTO edge_vertical_compatibilities (
+         id, vertical_id, vertical_version_id, target_type, target_id, status,
          justification, restrictions, evidence, validated_by, validated_at
        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10,$11)
-       ON CONFLICT (product_id, product_version_id, target_type, target_id)
+       ON CONFLICT (vertical_id, vertical_version_id, target_type, target_id)
        DO UPDATE SET
          status = EXCLUDED.status,
          justification = EXCLUDED.justification,
@@ -61,8 +61,8 @@ export class PgCompatibilityRepository implements CompatibilityRepositoryPort {
        RETURNING *`,
       [
         id,
-        params.productId,
-        params.productVersionId ?? null,
+        params.verticalId,
+        params.verticalVersionId ?? null,
         params.targetType,
         params.targetId,
         params.status,
@@ -76,11 +76,11 @@ export class PgCompatibilityRepository implements CompatibilityRepositoryPort {
     return this.map(result.rows[0]);
   }
 
-  private map(row: Row): ProductCompatibility {
+  private map(row: Row): VerticalCompatibility {
     return {
       id: row.id,
-      productId: row.product_id,
-      productVersionId: row.product_version_id,
+      verticalId: row.vertical_id,
+      verticalVersionId: row.vertical_version_id,
       targetType: row.target_type,
       targetId: row.target_id,
       status: row.status,

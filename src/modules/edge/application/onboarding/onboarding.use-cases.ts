@@ -372,7 +372,7 @@ export class ListOnboardingUseCase {
 
   templates(filter: {
     status?: string;
-    productId?: string;
+    verticalId?: string;
     q?: string;
     limit?: number;
     offset?: number;
@@ -384,7 +384,7 @@ export class ListOnboardingUseCase {
   }
   journeys(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     status?: string;
     activationRecordId?: string;
     templateId?: string;
@@ -427,7 +427,7 @@ export class CreateOnboardingTemplateUseCase {
     code: string;
     name: string;
     description?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     deploymentProfileCode?: string | null;
     stepPlan?: Array<Record<string, unknown>>;
     slaPolicy?: Record<string, unknown>;
@@ -461,7 +461,7 @@ export class CreateOnboardingTemplateUseCase {
           code,
           name: input.name.trim(),
           description: input.description ?? null,
-          productId: input.productId ?? null,
+          verticalId: input.verticalId ?? null,
           deploymentProfileCode: input.deploymentProfileCode ?? null,
           templateStatus: OnboardingTemplateStatus.DRAFT,
           stepPlan,
@@ -630,11 +630,11 @@ export class CreateOnboardingJourneyUseCase {
       }
     }
 
-    const existing = await this.repo.getActiveJourney(activation.tenantId, activation.productId);
+    const existing = await this.repo.getActiveJourney(activation.tenantId, activation.verticalId);
     if (existing) {
       throw new DomainError(
         ErrorCode.CONFLICT,
-        'Active onboarding journey already exists for tenant/product',
+        'Active onboarding journey already exists for tenant/vertical',
         [{ code: OnboardingErrorCode.CONFLICT }],
       );
     }
@@ -643,7 +643,7 @@ export class CreateOnboardingJourneyUseCase {
       const created = await this.repo.createJourney(
         {
           tenantId: activation.tenantId,
-          productId: activation.productId,
+          verticalId: activation.verticalId,
           subscriptionId: activation.subscriptionId,
           accountId: activation.accountId,
           templateId,
@@ -689,7 +689,7 @@ export class CreateOnboardingJourneyUseCase {
           subjectId: created.id,
           details: {
             tenantId: created.tenantId,
-            productId: created.productId,
+            verticalId: created.verticalId,
             activationRecordId: activation.id,
           },
         },
@@ -811,7 +811,7 @@ export class RequestOnboardingStartUseCase {
         journeyId: journey.id,
         activationRecordId: journey.activationRecordId,
         tenantId: journey.tenantId,
-        productId: journey.productId,
+        verticalId: journey.verticalId,
         subscriptionId: journey.subscriptionId,
         authorizationRowId: journey.authorizationRowId,
         authorizationVersion: journey.authorizationVersion,
@@ -838,7 +838,7 @@ export class RequestOnboardingStartUseCase {
         {
           journeyId: journey.id,
           tenantId: journey.tenantId,
-          productId: journey.productId,
+          verticalId: journey.verticalId,
           operation: 'START',
           workflowId: instance.id,
           outcome: 'PENDING',
@@ -952,7 +952,7 @@ export class RequestOnboardingAdvanceUseCase {
         journeyId: journey.id,
         activationRecordId: journey.activationRecordId,
         tenantId: journey.tenantId,
-        productId: journey.productId,
+        verticalId: journey.verticalId,
         subscriptionId: journey.subscriptionId,
         authorizationRowId: journey.authorizationRowId,
         authorizationVersion: journey.authorizationVersion,
@@ -977,7 +977,7 @@ export class RequestOnboardingAdvanceUseCase {
         {
           journeyId: journey.id,
           tenantId: journey.tenantId,
-          productId: journey.productId,
+          verticalId: journey.verticalId,
           operation: 'ADVANCE',
           workflowId: instance.id,
           outcome: 'PENDING',
@@ -1091,7 +1091,7 @@ export class RequestOnboardingCloseUseCase {
         journeyId: journey.id,
         activationRecordId: journey.activationRecordId,
         tenantId: journey.tenantId,
-        productId: journey.productId,
+        verticalId: journey.verticalId,
         subscriptionId: journey.subscriptionId,
         authorizationRowId: journey.authorizationRowId,
         authorizationVersion: journey.authorizationVersion,
@@ -1118,7 +1118,7 @@ export class RequestOnboardingCloseUseCase {
         {
           journeyId: journey.id,
           tenantId: journey.tenantId,
-          productId: journey.productId,
+          verticalId: journey.verticalId,
           operation: 'CLOSE',
           workflowId: instance.id,
           outcome: 'PENDING',
@@ -1263,7 +1263,7 @@ export class DecideOnboardingTaskUseCase {
         taskId: task.id,
         activationRecordId: journey.activationRecordId,
         tenantId: journey.tenantId,
-        productId: journey.productId,
+        verticalId: journey.verticalId,
         subscriptionId: journey.subscriptionId,
         authorizationRowId: journey.authorizationRowId,
         authorizationVersion: journey.authorizationVersion,
@@ -1288,7 +1288,7 @@ export class DecideOnboardingTaskUseCase {
         {
           journeyId: journey.id,
           tenantId: journey.tenantId,
-          productId: journey.productId,
+          verticalId: journey.verticalId,
           operation: input.decision,
           workflowId: instance.id,
           outcome: 'PENDING',

@@ -69,7 +69,7 @@ export type RevenueStream = {
   description: string | null;
   businessUnitId: string | null;
   streamType: RevenueStreamType | string;
-  productRefId: string | null;
+  verticalRefId: string | null;
   commercialPlanRefId: string | null;
   currency: string;
   status: string;
@@ -398,9 +398,9 @@ export type RetentionSnapshot = {
   version: number;
 };
 
-export type ProductProfitabilitySnapshot = {
+export type VerticalProfitabilitySnapshot = {
   id: string;
-  productRefId: string | null;
+  verticalRefId: string | null;
   commercialPlanRefId: string | null;
   businessUnitId: string | null;
   periodStart: Date;

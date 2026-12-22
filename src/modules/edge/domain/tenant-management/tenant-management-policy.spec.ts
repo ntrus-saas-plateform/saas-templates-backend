@@ -117,14 +117,14 @@ describe('P8 tenant-management-policy', () => {
         {
           region: 'eu-west-1',
           accountId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-          productId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+          verticalId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
           internalOwnerId: 'owner-1',
         },
         {
           global: false,
           regions: ['us-east-1'],
           accountIds: [],
-          productIds: [],
+          verticalIds: [],
           ownerIds: [],
         },
       ),
@@ -134,14 +134,14 @@ describe('P8 tenant-management-policy', () => {
         {
           region: 'eu-west-1',
           accountId: null,
-          productId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+          verticalId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
           internalOwnerId: null,
         },
         {
           global: false,
           regions: ['eu-west-1'],
           accountIds: [],
-          productIds: [],
+          verticalIds: [],
           ownerIds: [],
         },
       ),

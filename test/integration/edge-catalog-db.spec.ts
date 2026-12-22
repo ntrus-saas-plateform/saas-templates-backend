@@ -7,7 +7,7 @@ import {
   listControlPlaneMigrationFiles,
 } from '../helpers/control-plane-migrate.js';
 
-describe.skipIf(!runTestcontainers)('P1 Edge Product Catalog DB (Testcontainers)', () => {
+describe.skipIf(!runTestcontainers)('P1 Edge Vertical Catalog DB (Testcontainers)', () => {
   let container: StartedPostgreSqlContainer;
   let pool: pg.Pool;
 
@@ -34,19 +34,19 @@ describe.skipIf(!runTestcontainers)('P1 Edge Product Catalog DB (Testcontainers)
   it('lists 074 after 073', () => {
     const files = listControlPlaneMigrationFiles();
     const i073 = files.indexOf('073_edge_foundation.sql');
-    const i074 = files.indexOf('074_edge_product_catalog.sql');
+    const i074 = files.indexOf('074_edge_vertical_catalog.sql');
     expect(i073).toBeGreaterThanOrEqual(0);
     expect(i074).toBeGreaterThan(i073);
   });
 
-  it('applies 074 after 073 and creates edge_products', async () => {
+  it('applies 074 after 073 and creates edge_verticals', async () => {
     const result = await applyControlPlaneMigrations(pool);
     expect(result.applied).toContain('073_edge_foundation');
-    expect(result.applied).toContain('074_edge_product_catalog');
+    expect(result.applied).toContain('074_edge_vertical_catalog');
 
     const tables = await pool.query<{ tablename: string }>(
       `SELECT tablename FROM pg_tables
-       WHERE schemaname = 'public' AND tablename = 'edge_products'`,
+       WHERE schemaname = 'public' AND tablename = 'edge_verticals'`,
     );
     expect(tables.rows).toHaveLength(1);
 
@@ -57,14 +57,14 @@ describe.skipIf(!runTestcontainers)('P1 Edge Product Catalog DB (Testcontainers)
     );
 
     await pool.query(
-      `INSERT INTO edge_products (code, slug, name, vertical_id, lifecycle_status, commercial_availability)
-       VALUES ('prod-a', 'prod-a', 'Product A', $1, 'DRAFT', 'UNAVAILABLE')`,
+      `INSERT INTO edge_verticals (code, slug, name, vertical_id, lifecycle_status, commercial_availability)
+       VALUES ('prod-a', 'prod-a', 'Vertical A', $1, 'DRAFT', 'UNAVAILABLE')`,
       [vertical.rows[0].id],
     );
 
     await expect(
       pool.query(
-        `INSERT INTO edge_products (code, slug, name, vertical_id, lifecycle_status, commercial_availability)
+        `INSERT INTO edge_verticals (code, slug, name, vertical_id, lifecycle_status, commercial_availability)
          VALUES ('prod-a', 'prod-a-dup', 'Dup', $1, 'DRAFT', 'UNAVAILABLE')`,
         [vertical.rows[0].id],
       ),

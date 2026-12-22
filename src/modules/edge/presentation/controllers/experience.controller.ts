@@ -26,7 +26,7 @@ import {
   RequestExperienceDeactivateUseCase,
   RequestExperienceProvisionUseCase,
   UpdateExperienceApplicationUseCase,
-} from '../../application/product-experience/experience.use-cases.js';
+} from '../../application/vertical-experience/experience.use-cases.js';
 import {
   AssignTenantExperienceDto,
   CreateExperienceApplicationDto,
@@ -47,7 +47,7 @@ function actorId(req: EdgeRequest): string {
 }
 
 /**
- * P7.9 — Product Experience Provisioning API.
+ * P7.9 — Vertical Experience Provisioning API.
  * Mutative provisioning ONLY through P7.4 workflows (fail-closed P7.1 auth).
  */
 @ApiTags('edge-p7-experience')
@@ -80,7 +80,7 @@ export class EdgeExperienceController {
       offset: query.offset,
       status: query.status,
       q: query.q,
-      productId: query.productId,
+      verticalId: query.verticalId,
     });
   }
 
@@ -102,7 +102,7 @@ export class EdgeExperienceController {
       code: body.code,
       name: body.name,
       description: body.description,
-      productId: body.productId,
+      verticalId: body.verticalId,
       compatibleRuntimeCodes: body.compatibleRuntimeCodes,
       compatibleDeploymentProfileCodes: body.compatibleDeploymentProfileCodes,
       metadata: body.metadata,
@@ -133,7 +133,7 @@ export class EdgeExperienceController {
       offset: query.offset,
       status: query.status,
       q: query.q,
-      productId: query.productId,
+      verticalId: query.verticalId,
       experienceProfileId: query.experienceProfileId,
     });
   }
@@ -156,11 +156,11 @@ export class EdgeExperienceController {
       code: body.code,
       name: body.name,
       description: body.description,
-      productId: body.productId,
+      verticalId: body.verticalId,
       applicationKind: body.applicationKind,
       experienceProfileId: body.experienceProfileId,
       draftManifest: body.draftManifest,
-      productVersion: body.productVersion,
+      verticalVersion: body.verticalVersion,
       runtimeVersion: body.runtimeVersion,
       apiCompatibilityVersion: body.apiCompatibilityVersion,
       deploymentProfileCode: body.deploymentProfileCode,
@@ -174,7 +174,7 @@ export class EdgeExperienceController {
   @RequireEdgePermissions('platform:experience:manage')
   @ApiOperation({
     summary:
-      'Update experience application (name/description/product/metadata for get-started catalog)',
+      'Update experience application (name/description/vertical/metadata for get-started catalog)',
   })
   async updateApplicationEndpoint(
     @Param('id') id: string,
@@ -186,7 +186,7 @@ export class EdgeExperienceController {
       applicationId: id,
       name: body.name,
       description: body.description,
-      productId: body.productId,
+      verticalId: body.verticalId,
       applicationKind: body.applicationKind,
       experienceProfileId: body.experienceProfileId,
       metadata: body.metadata,
@@ -217,7 +217,7 @@ export class EdgeExperienceController {
   async listAssignments(@Query() query: ExperiencePaginationQueryDto) {
     return this.lists.assignments({
       tenantId: query.tenantId,
-      productId: query.productId,
+      verticalId: query.verticalId,
       limit: query.limit,
       offset: query.offset,
     });
@@ -248,7 +248,7 @@ export class EdgeExperienceController {
     return this.assign.execute({
       actorId: actorId(req),
       tenantId: body.tenantId,
-      productId: body.productId,
+      verticalId: body.verticalId,
       provisioningRequestId: body.provisioningRequestId,
       experienceProfileId: body.experienceProfileId,
       desiredManifest: body.desiredManifest,

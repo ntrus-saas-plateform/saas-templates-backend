@@ -131,7 +131,7 @@ type AuthorizationDecision =
 /** Redacted, durable description of the authorization decision (evidence field). */
 function authorizationEvidence(
   decision: AuthorizationDecision,
-  context: { tenantId: string; productId: string; provisioningRequestId: string | null },
+  context: { tenantId: string; verticalId: string; provisioningRequestId: string | null },
 ): Record<string, unknown> {
   return {
     p71AuthorizationDecision: decision.allowed ? 'ALLOW' : 'DENY',
@@ -140,7 +140,7 @@ function authorizationEvidence(
     p71AuthorizationVersion: decision.version ?? null,
     p71ProvisioningRequestId: context.provisioningRequestId,
     tenantId: context.tenantId,
-    productId: context.productId,
+    verticalId: context.verticalId,
     decidedAt: new Date().toISOString(),
   };
 }
@@ -308,11 +308,11 @@ export function createLiveKeycloakExecutor(deps: {
   const decideAuthorization = async (
     s: Record<string, unknown>,
     topology: KeycloakTopologyRecord | null,
-    context: { tenantId: string; productId: string },
+    context: { tenantId: string; verticalId: string },
   ): Promise<AuthorizationDecision> => {
     const ctx = {
       tenantId: context.tenantId,
-      productId: context.productId,
+      verticalId: context.verticalId,
       provisioningRequestId: str(s.provisioningRequestId) ?? null,
     };
 
@@ -370,17 +370,17 @@ export function createLiveKeycloakExecutor(deps: {
       return { allowed: false, reason: 'AUTHORIZATION_NOT_VALID', rowId, version };
     }
 
-    // Bind the canonical view to THIS tenant / product / provisioning request.
+    // Bind the canonical view to THIS tenant / vertical / provisioning request.
     if (view.authorizationRowId !== rowId) {
       return { allowed: false, reason: 'AUTHORIZATION_REFERENCE_MISMATCH', rowId, version };
     }
     if (view.authorizationVersion !== version) {
       return { allowed: false, reason: 'AUTHORIZATION_VERSION_MISMATCH', rowId, version };
     }
-    if (view.productId && context.productId && view.productId !== context.productId) {
-      return { allowed: false, reason: 'AUTHORIZATION_PRODUCT_MISMATCH', rowId, version };
+    if (view.verticalId && context.verticalId && view.verticalId !== context.verticalId) {
+      return { allowed: false, reason: 'AUTHORIZATION_VERTICAL_MISMATCH', rowId, version };
     }
-    if (view.productTenantId && view.productTenantId !== context.tenantId) {
+    if (view.verticalTenantId && view.verticalTenantId !== context.tenantId) {
       return { allowed: false, reason: 'AUTHORIZATION_TENANT_MISMATCH', rowId, version };
     }
     if (
@@ -404,7 +404,7 @@ export function createLiveKeycloakExecutor(deps: {
     s: Record<string, unknown>;
     topology: KeycloakTopologyRecord | null;
     tenantId: string;
-    productId: string;
+    verticalId: string;
     topologyId: string;
     operation: string;
     startedAt: number;
@@ -414,11 +414,11 @@ export function createLiveKeycloakExecutor(deps: {
     const decision = await (params.decision ??
       decideAuthorization(params.s, params.topology, {
         tenantId: params.tenantId,
-        productId: params.productId,
+        verticalId: params.verticalId,
       }));
     const evidence = authorizationEvidence(decision, {
       tenantId: params.tenantId,
-      productId: params.productId,
+      verticalId: params.verticalId,
       provisioningRequestId: str(params.s.provisioningRequestId) ?? null,
     });
 
@@ -520,7 +520,7 @@ export function createLiveKeycloakExecutor(deps: {
     // Both reads are independent; the lease verdict still comes first.
     const decision = decideAuthorization(params.s, params.topology, {
       tenantId: params.tenantId,
-      productId: params.topology?.productId ?? '',
+      verticalId: params.topology?.verticalId ?? '',
     });
     decision.catch(() => undefined);
     const denied = await leaseGuard(
@@ -536,7 +536,7 @@ export function createLiveKeycloakExecutor(deps: {
       s: params.s,
       topology: params.topology,
       tenantId: params.tenantId,
-      productId: params.topology?.productId ?? '',
+      verticalId: params.topology?.verticalId ?? '',
       topologyId: params.topologyId,
       operation: params.operation,
       startedAt: params.startedAt,
@@ -580,7 +580,7 @@ export function createLiveKeycloakExecutor(deps: {
             s,
             topology,
             tenantId,
-            productId: topology.productId,
+            verticalId: topology.verticalId,
             topologyId,
             operation: 'validate_plan',
             startedAt,

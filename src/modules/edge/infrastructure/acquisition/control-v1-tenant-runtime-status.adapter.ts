@@ -2,7 +2,7 @@ import type {
   TenantRuntimeStatusPort,
   TenantRuntimeStatusResult,
 } from '../../domain/acquisition/tenant-runtime-status.port.js';
-import type { ControlV1BusinessBackendClient } from '../product-control/control-v1-business-backend.client.js';
+import type { ControlV1BusinessBackendClient } from '../vertical-control/control-v1-business-backend.client.js';
 
 /**
  * Queries BB GET /control/v1/tenants/:id/ready via the shared control-v1 client.

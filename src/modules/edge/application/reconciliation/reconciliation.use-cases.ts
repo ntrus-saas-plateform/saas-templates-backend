@@ -299,7 +299,7 @@ export class ListReconciliationUseCase {
   }
   runs(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     status?: string;
     policyId?: string;
     providerCode?: string;
@@ -392,7 +392,7 @@ export class CreateReconciliationPolicyUseCase {
           code,
           name: input.name.trim(),
           description: input.description ?? null,
-          scope: input.scope ?? 'TENANT_PRODUCT',
+          scope: input.scope ?? 'TENANT_VERTICAL',
           autoRemediate: input.autoRemediate ?? false,
           requireApproval: input.requireApproval ?? true,
           policyStatus: 'ACTIVE',
@@ -495,7 +495,7 @@ export class CreateReconciliationRunUseCase {
   async execute(input: {
     actorId: string;
     tenantId?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     providerCode?: string | null;
     policyId?: string | null;
     triggerKind?: string;
@@ -535,7 +535,7 @@ export class CreateReconciliationRunUseCase {
       const created = await this.repo.createRun(
         {
           tenantId: input.tenantId ?? null,
-          productId: input.productId ?? null,
+          verticalId: input.verticalId ?? null,
           providerCode: input.providerCode ?? null,
           policyId: input.policyId ?? null,
           triggerKind: input.triggerKind ?? 'MANUAL',
@@ -579,7 +579,7 @@ export class CreateReconciliationRunUseCase {
           subjectId: created.id,
           details: {
             tenantId: created.tenantId,
-            productId: created.productId,
+            verticalId: created.verticalId,
             policyId: created.policyId,
           },
         },
@@ -649,7 +649,7 @@ export class RequestReconciliationObserveUseCase {
       inputSnapshot: {
         runId: run.id,
         tenantId: run.tenantId,
-        productId: run.productId,
+        verticalId: run.verticalId,
         policyId: run.policyId,
         authorizationRowId: run.authorizationRowId,
         authorizationVersion: run.authorizationVersion,
@@ -791,7 +791,7 @@ export class RequestReconciliationRemediateUseCase {
         findingId: input.findingId ?? null,
         remediationId: input.remediationId ?? null,
         tenantId: run.tenantId,
-        productId: run.productId,
+        verticalId: run.verticalId,
         policyId: run.policyId,
         authorizationRowId: run.authorizationRowId,
         authorizationVersion: run.authorizationVersion,
@@ -966,7 +966,7 @@ export class ApproveReconciliationRemediationUseCase {
         remediationId: remediation.id,
         findingId: remediation.findingId,
         tenantId: run.tenantId,
-        productId: run.productId,
+        verticalId: run.verticalId,
         policyId: run.policyId,
         authorizationRowId: run.authorizationRowId,
         authorizationVersion: run.authorizationVersion,
@@ -1023,7 +1023,7 @@ export class CreateReconciliationWaiverUseCase {
     actorId: string;
     findingId?: string | null;
     tenantId?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     waiverCode: string;
     reason: string;
     expiresAt: string | Date;
@@ -1051,7 +1051,7 @@ export class CreateReconciliationWaiverUseCase {
         {
           findingId: input.findingId ?? null,
           tenantId: input.tenantId ?? null,
-          productId: input.productId ?? null,
+          verticalId: input.verticalId ?? null,
           waiverCode: input.waiverCode.trim(),
           reason: input.reason.trim(),
           waiverStatus: 'ACTIVE',

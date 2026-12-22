@@ -61,7 +61,7 @@ export class EdgeLifecycleController {
   async listRecords(@Query() query: LifecyclePaginationQueryDto) {
     return this.lists.records({
       tenantId: query.tenantId,
-      productId: query.productId,
+      verticalId: query.verticalId,
       status: query.status,
       activationRecordId: query.activationRecordId,
       provisioningRequestId: query.provisioningRequestId,

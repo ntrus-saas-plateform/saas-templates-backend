@@ -18,12 +18,12 @@ import {
   PatchDeploymentProfileDto,
   PatchEnvironmentDto,
   PatchPlatformDto,
-  PatchProductRegistryDto,
+  PatchVerticalRegistryDto,
   PatchTechnicalVersionDraftDto,
   pickDefinedPatch,
   RegisterEnvironmentDto,
   RegisterPlatformDto,
-  RegisterProductDto,
+  RegisterVerticalDto,
   RegistryContractsQueryDto,
   RegistryEnvironmentsQueryDto,
   RegistryHistoryQueryDto,
@@ -32,7 +32,7 @@ import {
   TransitionDeploymentProfileStatusDto,
   TransitionEnvironmentStatusDto,
   TransitionPlatformStatusDto,
-  TransitionProductRegistryStatusDto,
+  TransitionVerticalRegistryStatusDto,
   TransitionTechnicalVersionStatusDto,
 } from '../dto/registry.dto.js';
 import { EdgeRoute, RequireEdgePermissions } from '../../../../shared/auth/decorators.js';
@@ -47,18 +47,18 @@ import {
   ListRegistryResourcesUseCase,
   RegisterEnvironmentUseCase,
   RegisterPlatformUseCase,
-  RegisterProductUseCase,
+  RegisterVerticalUseCase,
   TransitionControlContractUseCase,
   TransitionDeploymentProfileUseCase,
   TransitionEnvironmentUseCase,
   TransitionPlatformUseCase,
-  TransitionProductRegistryUseCase,
+  TransitionVerticalRegistryUseCase,
   TransitionTechnicalVersionUseCase,
   UpdateControlContractDraftUseCase,
   UpdateDeploymentProfileUseCase,
   UpdateEnvironmentUseCase,
   UpdatePlatformUseCase,
-  UpdateProductRegistryUseCase,
+  UpdateVerticalRegistryUseCase,
   UpdateTechnicalVersionDraftUseCase,
 } from '../../application/registry/registry.use-cases.js';
 
@@ -76,9 +76,9 @@ function actorId(req: EdgeRequest): string {
 export class EdgeRegistryController {
   constructor(
     private readonly lists: ListRegistryResourcesUseCase,
-    private readonly registerProduct: RegisterProductUseCase,
-    private readonly updateProduct: UpdateProductRegistryUseCase,
-    private readonly transitionProduct: TransitionProductRegistryUseCase,
+    private readonly registerVertical: RegisterVerticalUseCase,
+    private readonly updateVertical: UpdateVerticalRegistryUseCase,
+    private readonly transitionVertical: TransitionVerticalRegistryUseCase,
     private readonly createVersion: CreateTechnicalVersionUseCase,
     private readonly updateVersion: UpdateTechnicalVersionDraftUseCase,
     private readonly transitionVersion: TransitionTechnicalVersionUseCase,
@@ -96,11 +96,11 @@ export class EdgeRegistryController {
     private readonly evaluateCompatibility: EvaluateCompatibilityUseCase,
   ) {}
 
-  // ---- Products ----
-  @Get('products')
-  @RequireEdgePermissions('platform:product_registry:read')
-  listProducts(@Query() query: RegistryPaginationQueryDto) {
-    return this.lists.listProducts({
+  // ---- Verticals ----
+  @Get('verticals')
+  @RequireEdgePermissions('platform:vertical_registry:read')
+  listVerticals(@Query() query: RegistryPaginationQueryDto) {
+    return this.lists.listVerticals({
       limit: query.limit ?? 20,
       offset: query.offset ?? 0,
       status: query.status,
@@ -108,33 +108,33 @@ export class EdgeRegistryController {
     });
   }
 
-  @Get('products/:id')
-  @RequireEdgePermissions('platform:product_registry:read')
-  async getProduct(@Param('id') id: string) {
-    const item = await this.lists.getProduct(id);
-    if (!item) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product registry not found');
+  @Get('verticals/:id')
+  @RequireEdgePermissions('platform:vertical_registry:read')
+  async getVertical(@Param('id') id: string) {
+    const item = await this.lists.getVertical(id);
+    if (!item) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical registry not found');
     return item;
   }
 
-  @Post('products')
-  @RequireEdgePermissions('platform:product_registry:manage')
-  @ApiOperation({ summary: 'Register a P1 product into the P7.2 technical registry' })
-  @ApiBody({ type: RegisterProductDto })
-  createProduct(@Req() req: EdgeRequest, @Body() body: RegisterProductDto) {
-    return this.registerProduct.execute({ actorId: actorId(req), ...body });
+  @Post('verticals')
+  @RequireEdgePermissions('platform:vertical_registry:manage')
+  @ApiOperation({ summary: 'Register a P1 vertical into the P7.2 technical registry' })
+  @ApiBody({ type: RegisterVerticalDto })
+  createVertical(@Req() req: EdgeRequest, @Body() body: RegisterVerticalDto) {
+    return this.registerVertical.execute({ actorId: actorId(req), ...body });
   }
 
-  @Patch('products/:id')
-  @RequireEdgePermissions('platform:product_registry:manage')
-  @ApiOperation({ summary: 'Update product registry metadata (optimistic concurrency)' })
-  @ApiBody({ type: PatchProductRegistryDto })
-  patchProduct(
+  @Patch('verticals/:id')
+  @RequireEdgePermissions('platform:vertical_registry:manage')
+  @ApiOperation({ summary: 'Update vertical registry metadata (optimistic concurrency)' })
+  @ApiBody({ type: PatchVerticalRegistryDto })
+  patchVertical(
     @Req() req: EdgeRequest,
     @Param('id') id: string,
-    @Body() body: PatchProductRegistryDto,
+    @Body() body: PatchVerticalRegistryDto,
   ) {
     const { expectedVersion, ...fields } = body;
-    return this.updateProduct.execute({
+    return this.updateVertical.execute({
       actorId: actorId(req),
       id,
       expectedVersion,
@@ -142,16 +142,16 @@ export class EdgeRegistryController {
     });
   }
 
-  @Post('products/:id/transition')
-  @RequireEdgePermissions('platform:product_registry:certify')
-  @ApiOperation({ summary: 'Transition product registry lifecycle (certify/suspend/deprecate/retire)' })
-  @ApiBody({ type: TransitionProductRegistryStatusDto })
-  transitionProductStatus(
+  @Post('verticals/:id/transition')
+  @RequireEdgePermissions('platform:vertical_registry:certify')
+  @ApiOperation({ summary: 'Transition vertical registry lifecycle (certify/suspend/deprecate/retire)' })
+  @ApiBody({ type: TransitionVerticalRegistryStatusDto })
+  transitionVerticalStatus(
     @Req() req: EdgeRequest,
     @Param('id') id: string,
-    @Body() body: TransitionProductRegistryStatusDto,
+    @Body() body: TransitionVerticalRegistryStatusDto,
   ) {
-    return this.transitionProduct.execute({
+    return this.transitionVertical.execute({
       actorId: actorId(req),
       id,
       toStatus: body.toStatus,
@@ -159,8 +159,8 @@ export class EdgeRegistryController {
     });
   }
 
-  @Get('products/:id/versions')
-  @RequireEdgePermissions('platform:product_registry:read')
+  @Get('verticals/:id/versions')
+  @RequireEdgePermissions('platform:vertical_registry:read')
   listVersions(@Param('id') id: string, @Query() query: RegistryPaginationQueryDto) {
     return this.lists.listVersions(id, {
       limit: query.limit ?? 20,
@@ -169,24 +169,24 @@ export class EdgeRegistryController {
     });
   }
 
-  @Post('products/:id/versions')
-  @RequireEdgePermissions('platform:product_registry:manage')
-  @ApiOperation({ summary: 'Create a draft technical version for a registered product' })
+  @Post('verticals/:id/versions')
+  @RequireEdgePermissions('platform:vertical_registry:manage')
+  @ApiOperation({ summary: 'Create a draft technical version for a registered vertical' })
   @ApiBody({ type: CreateTechnicalVersionDto })
-  createProductVersion(
+  createVerticalVersion(
     @Req() req: EdgeRequest,
     @Param('id') id: string,
     @Body() body: CreateTechnicalVersionDto,
   ) {
     return this.createVersion.execute({
       actorId: actorId(req),
-      productRegistryId: id,
+      verticalRegistryId: id,
       ...body,
     });
   }
 
   @Get('versions/:id')
-  @RequireEdgePermissions('platform:product_registry:read')
+  @RequireEdgePermissions('platform:vertical_registry:read')
   async getVersion(@Param('id') id: string) {
     const item = await this.lists.getVersion(id);
     if (!item) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Technical version not found');
@@ -194,7 +194,7 @@ export class EdgeRegistryController {
   }
 
   @Patch('versions/:id')
-  @RequireEdgePermissions('platform:product_registry:manage')
+  @RequireEdgePermissions('platform:vertical_registry:manage')
   @ApiBody({ type: PatchTechnicalVersionDraftDto })
   patchVersion(
     @Req() req: EdgeRequest,
@@ -214,7 +214,7 @@ export class EdgeRegistryController {
   }
 
   @Post('versions/:id/transition')
-  @RequireEdgePermissions('platform:product_registry:manage')
+  @RequireEdgePermissions('platform:vertical_registry:manage')
   @ApiOperation({ summary: 'Publish/deprecate/retire a technical version' })
   @ApiBody({ type: TransitionTechnicalVersionStatusDto })
   transitionVersionStatus(
@@ -231,7 +231,7 @@ export class EdgeRegistryController {
 
   // ---- Platforms ----
   @Get('platforms')
-  @RequireEdgePermissions('platform:product_platforms:read')
+  @RequireEdgePermissions('platform:vertical_platforms:read')
   listPlatforms(@Query() query: RegistryPaginationQueryDto) {
     return this.lists.listPlatforms({
       limit: query.limit ?? 20,
@@ -242,7 +242,7 @@ export class EdgeRegistryController {
   }
 
   @Get('platforms/:id')
-  @RequireEdgePermissions('platform:product_platforms:read')
+  @RequireEdgePermissions('platform:vertical_platforms:read')
   async getPlatform(@Param('id') id: string) {
     const item = await this.lists.getPlatform(id);
     if (!item) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Platform not found');
@@ -250,8 +250,8 @@ export class EdgeRegistryController {
   }
 
   @Post('platforms')
-  @RequireEdgePermissions('platform:product_platforms:manage')
-  @ApiOperation({ summary: 'Register a product platform (no plaintext secrets)' })
+  @RequireEdgePermissions('platform:vertical_platforms:manage')
+  @ApiOperation({ summary: 'Register a vertical platform (no plaintext secrets)' })
   @ApiBody({ type: RegisterPlatformDto })
   createPlatform(@Req() req: EdgeRequest, @Body() body: RegisterPlatformDto) {
     return this.registerPlatform.execute({
@@ -261,7 +261,7 @@ export class EdgeRegistryController {
   }
 
   @Patch('platforms/:id')
-  @RequireEdgePermissions('platform:product_platforms:manage')
+  @RequireEdgePermissions('platform:vertical_platforms:manage')
   @ApiBody({ type: PatchPlatformDto })
   patchPlatform(
     @Req() req: EdgeRequest,
@@ -278,7 +278,7 @@ export class EdgeRegistryController {
   }
 
   @Post('platforms/:id/transition')
-  @RequireEdgePermissions('platform:product_platforms:manage')
+  @RequireEdgePermissions('platform:vertical_platforms:manage')
   @ApiOperation({ summary: 'Transition platform operational status with dependency checks' })
   @ApiBody({ type: TransitionPlatformStatusDto })
   transitionPlatformStatus(
@@ -414,20 +414,20 @@ export class EdgeRegistryController {
 
   // ---- Contracts ----
   @Get('control-contracts')
-  @RequireEdgePermissions('platform:product_control_contracts:read')
+  @RequireEdgePermissions('platform:vertical_control_contracts:read')
   listContracts(@Query() query: RegistryContractsQueryDto) {
     return this.lists.listContracts({
       limit: query.limit ?? 20,
       offset: query.offset ?? 0,
       status: query.status,
       q: query.q,
-      productId: query.productId,
+      verticalId: query.verticalId,
       platformId: query.platformId,
     });
   }
 
   @Get('control-contracts/:id')
-  @RequireEdgePermissions('platform:product_control_contracts:read')
+  @RequireEdgePermissions('platform:vertical_control_contracts:read')
   async getContract(@Param('id') id: string) {
     const item = await this.lists.getContract(id);
     if (!item) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Control contract not found');
@@ -435,15 +435,15 @@ export class EdgeRegistryController {
   }
 
   @Post('control-contracts')
-  @RequireEdgePermissions('platform:product_control_contracts:manage')
-  @ApiOperation({ summary: 'Create a draft product control contract' })
+  @RequireEdgePermissions('platform:vertical_control_contracts:manage')
+  @ApiOperation({ summary: 'Create a draft vertical control contract' })
   @ApiBody({ type: CreateControlContractDto })
   createControlContract(@Req() req: EdgeRequest, @Body() body: CreateControlContractDto) {
     return this.createContract.execute({ actorId: actorId(req), ...body });
   }
 
   @Patch('control-contracts/:id')
-  @RequireEdgePermissions('platform:product_control_contracts:manage')
+  @RequireEdgePermissions('platform:vertical_control_contracts:manage')
   @ApiBody({ type: PatchControlContractDraftDto })
   patchContract(
     @Req() req: EdgeRequest,
@@ -458,7 +458,7 @@ export class EdgeRegistryController {
   }
 
   @Post('control-contracts/:id/transition')
-  @RequireEdgePermissions('platform:product_control_contracts:certify')
+  @RequireEdgePermissions('platform:vertical_control_contracts:certify')
   @ApiOperation({ summary: 'Certify/publish/deprecate a control contract' })
   @ApiBody({ type: TransitionControlContractStatusDto })
   transitionContractStatus(
@@ -477,7 +477,7 @@ export class EdgeRegistryController {
   // ---- Compatibility ----
   @Post('compatibility/evaluate')
   @RequireEdgePermissions('platform:registry_compatibility:evaluate')
-  @ApiOperation({ summary: 'Evaluate deterministic product/platform/environment/profile/contract compatibility' })
+  @ApiOperation({ summary: 'Evaluate deterministic vertical/platform/environment/profile/contract compatibility' })
   @ApiBody({ type: EvaluateCompatibilityDto })
   evaluate(@Req() req: EdgeRequest, @Body() body: EvaluateCompatibilityDto) {
     return this.evaluateCompatibility.execute({ actorId: actorId(req), ...body });

@@ -7,7 +7,7 @@ import {
   ListBusinessAlertsUseCase,
   ListBusinessReportsUseCase,
   RecordMetricSnapshotUseCase,
-  RecordProductProfitabilitySnapshotUseCase,
+  RecordVerticalProfitabilitySnapshotUseCase,
   RecordRetentionSnapshotUseCase,
   RunAssuranceScanUseCase,
 } from './revenue.use-cases.js';
@@ -23,7 +23,7 @@ function mockRepo(overrides: Record<string, unknown> = {}) {
     approveCommissionCalculation: vi.fn(),
     getRevenueCohort: vi.fn(),
     createRetentionSnapshot: vi.fn(),
-    createProductProfitabilitySnapshot: vi.fn(),
+    createVerticalProfitabilitySnapshot: vi.fn(),
     createLeakageCase: vi.fn(),
     appendBusinessAudit: vi.fn().mockResolvedValue({ id: 'audit-1' }),
     ...overrides,
@@ -171,17 +171,17 @@ describe('RecordRetentionSnapshotUseCase', () => {
   });
 });
 
-describe('RecordProductProfitabilitySnapshotUseCase', () => {
+describe('RecordVerticalProfitabilitySnapshotUseCase', () => {
   it('requires MEASURED revenue and nulls margin when costs UNAVAILABLE', async () => {
     const repo = mockRepo({
-      createProductProfitabilitySnapshot: vi.fn().mockImplementation(async (input) => ({
+      createVerticalProfitabilitySnapshot: vi.fn().mockImplementation(async (input) => ({
         id: 'pp-1',
         ...input,
         createdAt: new Date(),
         version: 1,
       })),
     });
-    const uc = new RecordProductProfitabilitySnapshotUseCase(repo);
+    const uc = new RecordVerticalProfitabilitySnapshotUseCase(repo);
     const snap = await uc.execute({
       actorId: 'a',
       periodStart: '2026-01-01',
@@ -199,14 +199,14 @@ describe('RecordProductProfitabilitySnapshotUseCase', () => {
 
   it('computes contribution margin when costs ESTIMATED', async () => {
     const repo = mockRepo({
-      createProductProfitabilitySnapshot: vi.fn().mockImplementation(async (input) => ({
+      createVerticalProfitabilitySnapshot: vi.fn().mockImplementation(async (input) => ({
         id: 'pp-2',
         ...input,
         createdAt: new Date(),
         version: 1,
       })),
     });
-    const uc = new RecordProductProfitabilitySnapshotUseCase(repo);
+    const uc = new RecordVerticalProfitabilitySnapshotUseCase(repo);
     const snap = await uc.execute({
       actorId: 'a',
       periodStart: '2026-01-01',

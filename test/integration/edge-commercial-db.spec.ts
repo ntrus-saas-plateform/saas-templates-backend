@@ -33,7 +33,7 @@ describe.skipIf(!runTestcontainers)('P2 Edge Commercial DB (Testcontainers)', ()
 
   it('lists 076 after 075', () => {
     const files = listControlPlaneMigrationFiles();
-    const i074 = files.indexOf('074_edge_product_catalog.sql');
+    const i074 = files.indexOf('074_edge_vertical_catalog.sql');
     const i075 = files.indexOf('075_edge_commercial_foundation.sql');
     const i076 = files.indexOf('076_edge_commercial_governance_extensions.sql');
     expect(i074).toBeGreaterThanOrEqual(0);
@@ -43,7 +43,7 @@ describe.skipIf(!runTestcontainers)('P2 Edge Commercial DB (Testcontainers)', ()
 
   it('applies 075/076 and enforces commercial integrity', async () => {
     const result = await applyControlPlaneMigrations(pool);
-    expect(result.applied).toContain('074_edge_product_catalog');
+    expect(result.applied).toContain('074_edge_vertical_catalog');
     expect(result.applied).toContain('075_edge_commercial_foundation');
     expect(result.applied).toContain('076_edge_commercial_governance_extensions');
 
@@ -69,26 +69,20 @@ describe.skipIf(!runTestcontainers)('P2 Edge Commercial DB (Testcontainers)', ()
        VALUES ('p2-retail', 'p2-retail', 'P2 Retail', 'DRAFT')
        RETURNING id`,
     );
-    const product = await pool.query<{ id: string }>(
-      `INSERT INTO edge_products (code, slug, name, vertical_id, lifecycle_status, commercial_availability)
-       VALUES ('p2-prod', 'p2-prod', 'P2 Product', $1, 'PUBLISHED', 'AVAILABLE')
-       RETURNING id`,
-      [vertical.rows[0].id],
-    );
 
     const plan = await pool.query<{ id: string }>(
       `INSERT INTO edge_commercial_plans (
-         code, name, product_id, vertical_id, plan_tier, status
-       ) VALUES ('p2-lite', 'P2 Lite', $1, $2, 'LITE', 'DRAFT')
+         code, name, vertical_id, plan_tier, status
+       ) VALUES ('p2-lite', 'P2 Lite', COALESCE($1::uuid, $2::uuid), 'LITE', 'DRAFT')
        RETURNING id`,
-      [product.rows[0].id, vertical.rows[0].id],
+      [vertical.rows[0].id, vertical.rows[0].id],
     );
 
     const book = await pool.query<{ id: string }>(
-      `INSERT INTO edge_price_books (code, name, product_id, currency, status)
+      `INSERT INTO edge_price_books (code, name, vertical_id, currency, status)
        VALUES ('p2-usd', 'P2 USD', $1, 'USD', 'DRAFT')
        RETURNING id`,
-      [product.rows[0].id],
+      [vertical.rows[0].id],
     );
 
     await pool.query(

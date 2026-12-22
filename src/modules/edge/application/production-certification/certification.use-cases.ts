@@ -313,7 +313,7 @@ export class ListCertificationUseCase {
 
   packages(filter: {
     status?: string;
-    productId?: string;
+    verticalId?: string;
     deploymentProfileCode?: string;
     q?: string;
     limit?: number;
@@ -404,7 +404,7 @@ export class CreateCertificationPackageUseCase {
     code: string;
     name: string;
     description?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     deploymentProfileCode?: string | null;
     scope?: Record<string, unknown>;
     provisioningRequestId?: string | null;
@@ -430,7 +430,7 @@ export class CreateCertificationPackageUseCase {
           code,
           name: input.name.trim(),
           description: input.description ?? null,
-          productId: input.productId ?? null,
+          verticalId: input.verticalId ?? null,
           deploymentProfileCode: input.deploymentProfileCode ?? null,
           packageStatus: CertificationPackageStatus.DRAFT,
           scope: input.scope ?? {},

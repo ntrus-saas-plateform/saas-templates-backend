@@ -3,7 +3,7 @@
  * INTERNAL_ONLY until G11 PASS — no invented prices, not public AVAILABLE.
  */
 
-export const HOSPITALITY_PRODUCT_CODE = 'OKAPI_HOSPITALITY';
+export const HOSPITALITY_BRAND_CODE = 'OKAPI_HOSPITALITY';
 export const HOSPITALITY_VERTICAL_CODE = 'HOSPITALITY';
 
 export const HOSPITALITY_SEGMENTS = [
@@ -39,7 +39,7 @@ export const HOSPITALITY_CAPABILITIES = [
   { code: 'max_organizations', name: 'Max properties', category: 'QUOTA', status: 'AVAILABLE' as const },
   { code: 'max_users', name: 'Max users', category: 'QUOTA', status: 'AVAILABLE' as const },
   { code: 'max_customers', name: 'Max guests / customers', category: 'QUOTA', status: 'PLANNED' as const },
-  { code: 'max_products', name: 'Max products / services', category: 'QUOTA', status: 'PLANNED' as const },
+  { code: 'max_verticals', name: 'Max verticals / services', category: 'QUOTA', status: 'PLANNED' as const },
 ] as const;
 
 export const HOSPITALITY_PACKAGES = [
@@ -56,7 +56,7 @@ export const HOSPITALITY_PLANS = [
     commercialAvailability: 'INTERNAL_ONLY' as const,
     bbProfileCode: 'HOTEL_HOSPITALITY',
     caps: ['identity', 'hospitality', 'front_desk'] as const,
-    quotas: { max_organizations: 1, max_users: 15, max_customers: 3000, max_products: 500 },
+    quotas: { max_organizations: 1, max_users: 15, max_customers: 3000, max_verticals: 500 },
   },
   {
     code: 'OKAPI_HOSP_PROFESSIONAL',
@@ -66,7 +66,7 @@ export const HOSPITALITY_PLANS = [
     commercialAvailability: 'INTERNAL_ONLY' as const,
     bbProfileCode: 'HOTEL_HOSPITALITY',
     caps: ['identity', 'hospitality', 'front_desk', 'housekeeping', 'reporting'] as const,
-    quotas: { max_organizations: 1, max_users: 40, max_customers: 15000, max_products: 2000 },
+    quotas: { max_organizations: 1, max_users: 40, max_customers: 15000, max_verticals: 2000 },
   },
   {
     code: 'OKAPI_HOSP_BUSINESS',
@@ -83,7 +83,7 @@ export const HOSPITALITY_PLANS = [
       'reporting',
       'api',
     ] as const,
-    quotas: { max_organizations: 10, max_users: 120, max_customers: 75000, max_products: 5000 },
+    quotas: { max_organizations: 10, max_users: 120, max_customers: 75000, max_verticals: 5000 },
   },
   {
     code: 'OKAPI_HOSP_ENTERPRISE',
@@ -102,7 +102,7 @@ export const HOSPITALITY_PLANS = [
       'analytics',
       'sso',
     ] as const,
-    quotas: { max_organizations: 50, max_users: 500, max_customers: 250000, max_products: 20000 },
+    quotas: { max_organizations: 50, max_users: 500, max_customers: 250000, max_verticals: 20000 },
   },
 ] as const;
 
@@ -111,7 +111,7 @@ export const HOSPITALITY_ROADMAP_NOTE =
 
 /**
  * Contrat honnête : aucune cap FEATURE PLANNED dans le stub hospitality.
- * Seuls des quotas roadmap (max_customers / max_products, catégorie QUOTA)
+ * Seuls des quotas roadmap (max_customers / max_verticals, catégorie QUOTA)
  * peuvent encore être PLANNED tant que INTERNAL_ONLY.
  */
 export function hospitalityPlannedCapsAreQuotaOnly(): boolean {

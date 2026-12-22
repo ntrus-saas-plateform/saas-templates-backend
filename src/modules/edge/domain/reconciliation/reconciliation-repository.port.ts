@@ -41,7 +41,7 @@ export interface ReconciliationRepositoryPort {
   getRun(id: string): Promise<ReconciliationRunRecord | null>;
   listRuns(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     status?: string;
     policyId?: string;
     providerCode?: string;
@@ -114,7 +114,7 @@ export interface ReconciliationRepositoryPort {
   }): Promise<ReconciliationWaiverRecord[]>;
   listActiveWaivers(filter: {
     tenantId?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     findingId?: string | null;
     now?: Date;
   }): Promise<ReconciliationWaiverRecord[]>;

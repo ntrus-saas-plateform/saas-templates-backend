@@ -17,16 +17,16 @@ export class PgTenantProvisioningLookups implements TenantProvisioningLookups, E
     private readonly subscriptions: SubscriptionRepositoryPort,
   ) {}
 
-  async productControlEndpointFor(productId: string) {
+  async verticalControlEndpointFor(verticalId: string) {
     const r = await this.pool().query(
-      `SELECT id, status FROM edge_p7_product_control_endpoints
-        WHERE product_id = $1 ORDER BY (status = 'ACTIVE') DESC, updated_at DESC LIMIT 1`,
-      [productId],
+      `SELECT id, status FROM edge_p7_vertical_control_endpoints
+        WHERE vertical_id = $1 ORDER BY (status = 'ACTIVE') DESC, updated_at DESC LIMIT 1`,
+      [verticalId],
     );
     return r.rows[0] ? { id: String(r.rows[0].id), status: String(r.rows[0].status) } : null;
   }
 
-  async keycloakServerFor(_productId: string) {
+  async keycloakServerFor(_verticalId: string) {
     const r = await this.pool().query(
       `SELECT s.id, s.provider_id, p.capabilities
          FROM edge_p7_keycloak_servers s
@@ -76,12 +76,12 @@ export class PgTenantProvisioningLookups implements TenantProvisioningLookups, E
     }
     const identity = await this.tenantIdentity(run, planned);
     return {
-      tenant_id: run.productTenantId,
-      tenantId: run.productTenantId,
+      tenant_id: run.verticalTenantId,
+      tenantId: run.verticalTenantId,
       account_id: run.accountId,
       subscription_id: run.subscriptionId,
-      product_id: run.productId,
-      productId: run.productId,
+      vertical_id: run.verticalId,
+      verticalId: run.verticalId,
       provisioningRequestId: run.provisioningRequestId,
       profile_code: p.profile_code ?? meta.profileCode ?? undefined,
       plan_version: String(meta.planCode ?? p.plan_code ?? '1'),
@@ -109,7 +109,7 @@ export class PgTenantProvisioningLookups implements TenantProvisioningLookups, E
     if (!sub) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Subscription not found');
     const meta = (sub.metadata ?? {}) as Record<string, unknown>;
     return planTenantOrganizations({
-      tenantId: run.productTenantId,
+      tenantId: run.verticalTenantId,
       declared: meta.organizations,
       defaultName: String(meta.organizationName ?? account.rows[0]?.trade_name ?? account.rows[0]?.legal_name ?? 'Organisation principale'),
       entitlements: p.entitlements as Record<string, unknown> | undefined,
@@ -127,7 +127,7 @@ export class PgTenantProvisioningLookups implements TenantProvisioningLookups, E
          JOIN edge_p7_keycloak_topologies t ON t.id = o.topology_id AND t.status = 'READY'
          JOIN edge_p7_keycloak_realms r ON r.id = o.realm_id
         WHERE o.topology_id = $1 AND o.tenant_id = $2`,
-      [run.context.keycloakTopologyId ?? null, run.productTenantId],
+      [run.context.keycloakTopologyId ?? null, run.verticalTenantId],
     );
     const externalIds = new Map(r.rows.map((row) => [String(row.org_alias), row.external_organization_id as string | null]));
     const missing = planned.filter((o) => !externalIds.get(o.alias)).map((o) => o.alias);
@@ -157,14 +157,14 @@ export class PgTenantProvisioningLookups implements TenantProvisioningLookups, E
     };
   }
 
-  async configurationBundleFor(productId: string) {
+  async configurationBundleFor(verticalId: string) {
     const r = await this.pool().query(
       `SELECT b.id, v.version_number, v.payload
          FROM edge_p7_configuration_bundles b
          JOIN edge_p7_configuration_bundle_versions v ON v.bundle_id = b.id AND v.status = 'PUBLISHED'
-        WHERE b.product_id = $1 AND b.bundle_status = 'PUBLISHED'
+        WHERE b.vertical_id = $1 AND b.bundle_status = 'PUBLISHED'
         ORDER BY b.updated_at DESC, v.version_number DESC LIMIT 1`,
-      [productId],
+      [verticalId],
     );
     const row = r.rows[0];
     return row ? { bundleId: String(row.id), version: Number(row.version_number), payload: (row.payload ?? {}) as Record<string, unknown> } : null;
@@ -175,9 +175,9 @@ export class PgTenantProvisioningLookups implements TenantProvisioningLookups, E
       `SELECT DISTINCT ON (a.id) a.id, a.code, a.metadata, v.version_number, v.manifest
          FROM edge_p7_experience_applications a
          JOIN edge_p7_experience_application_versions v ON v.application_id = a.id AND v.status = 'PUBLISHED'
-        WHERE a.product_id = $1 AND a.application_status = 'PUBLISHED'
+        WHERE a.vertical_id = $1 AND a.application_status = 'PUBLISHED'
         ORDER BY a.id, v.version_number DESC`,
-      [run.productId],
+      [run.verticalId],
     );
     return r.rows.map((row) => ({
       applicationId: String(row.id),
@@ -197,9 +197,9 @@ export class PgTenantProvisioningLookups implements TenantProvisioningLookups, E
          FROM edge_p7_placement_requests pr
          JOIN edge_p7_capacity_reservations res
            ON res.placement_request_id = pr.id AND res.reservation_status = 'COMMITTED'
-         JOIN edge_p7_product_control_endpoints e ON e.product_id = pr.product_id AND e.status = 'ACTIVE'
+         JOIN edge_p7_vertical_control_endpoints e ON e.vertical_id = pr.vertical_id AND e.status = 'ACTIVE'
          JOIN LATERAL (
-           SELECT result, checked_at FROM edge_p7_product_control_health_checks
+           SELECT result, checked_at FROM edge_p7_vertical_control_health_checks
             WHERE endpoint_id = e.id ORDER BY checked_at DESC LIMIT 1
          ) h ON TRUE
         WHERE pr.provisioning_request_id = $1 AND pr.requested_deployment_model = 'SHARED_SAAS'
@@ -237,9 +237,9 @@ export class PgTenantProvisioningLookups implements TenantProvisioningLookups, E
     const host = run.context.tenantHostname ? `https://${String(run.context.tenantHostname)}` : null;
     const audience = String(d.audience ?? defaultAudience ?? '').trim();
     return {
-      clientId: `${code.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${run.productTenantId}`,
+      clientId: `${code.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${run.verticalTenantId}`,
       clientKind: String(d.clientKind ?? 'PUBLIC'),
-      ownerFunction: 'product-experience',
+      ownerFunction: 'vertical-experience',
       usage: `Application ${code}`,
       redirectUris: [...strings(d.redirectUris), ...(host ? strings(d.redirectPaths).map((p) => new URL(p, host).href) : [])],
       webOrigins: [...strings(d.webOrigins), ...(host ? [host] : [])],

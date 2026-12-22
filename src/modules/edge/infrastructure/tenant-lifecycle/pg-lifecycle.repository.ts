@@ -84,7 +84,7 @@ export class PgLifecycleRepository implements LifecycleRepositoryPort {
     return {
       id: str(row.id),
       tenantId: str(row.tenant_id),
-      productId: str(row.product_id),
+      verticalId: str(row.vertical_id),
       subscriptionId: strOrNull(row.subscription_id),
       accountId: strOrNull(row.account_id),
       provisioningRequestId: str(row.provisioning_request_id),
@@ -115,7 +115,7 @@ export class PgLifecycleRepository implements LifecycleRepositoryPort {
       id: str(row.id),
       lifecycleRecordId: str(row.lifecycle_record_id),
       tenantId: str(row.tenant_id),
-      productId: str(row.product_id),
+      verticalId: str(row.vertical_id),
       operation: str(row.operation),
       workflowId: strOrNull(row.workflow_id),
       outcome: str(row.outcome),
@@ -159,7 +159,7 @@ export class PgLifecycleRepository implements LifecycleRepositoryPort {
     try {
       const rows = await this.q(
         `INSERT INTO edge_p7_tenant_lifecycle_records (
-           id, tenant_id, product_id, subscription_id, account_id, provisioning_request_id,
+           id, tenant_id, vertical_id, subscription_id, account_id, provisioning_request_id,
            authorization_row_id, authorization_version, activation_record_id, lifecycle_status,
            workflow_id, deletion_protection, retention_policy_ref, export_evidence_ref,
            last_suspended_at, last_resumed_at, deprovisioned_at, failure_code, failure_message,
@@ -172,7 +172,7 @@ export class PgLifecycleRepository implements LifecycleRepositoryPort {
         [
           input.id ?? null,
           input.tenantId,
-          input.productId,
+          input.verticalId,
           input.subscriptionId,
           input.accountId,
           input.provisioningRequestId,
@@ -198,7 +198,7 @@ export class PgLifecycleRepository implements LifecycleRepositoryPort {
       );
       return this.mapRecord(rows[0]!);
     } catch (err) {
-      this.rethrow(err, 'Active lifecycle record already exists for tenant/product');
+      this.rethrow(err, 'Active lifecycle record already exists for tenant/vertical');
     }
   }
 
@@ -211,21 +211,21 @@ export class PgLifecycleRepository implements LifecycleRepositoryPort {
 
   async getActiveRecord(
     tenantId: string,
-    productId: string,
+    verticalId: string,
   ): Promise<TenantLifecycleRecord | null> {
     const rows = await this.q(
       `SELECT * FROM edge_p7_tenant_lifecycle_records
-       WHERE tenant_id = $1 AND product_id = $2
+       WHERE tenant_id = $1 AND vertical_id = $2
          AND lifecycle_status NOT IN ('DEPROVISIONED','DATA_PURGED')
        ORDER BY created_at DESC LIMIT 1`,
-      [tenantId, productId],
+      [tenantId, verticalId],
     );
     return rows[0] ? this.mapRecord(rows[0]) : null;
   }
 
   async listRecords(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     status?: string;
     activationRecordId?: string;
     provisioningRequestId?: string;
@@ -240,9 +240,9 @@ export class PgLifecycleRepository implements LifecycleRepositoryPort {
       params.push(filter.tenantId);
       where.push(`tenant_id = $${params.length}`);
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
     if (filter.status) {
       params.push(filter.status);
@@ -331,7 +331,7 @@ export class PgLifecycleRepository implements LifecycleRepositoryPort {
   ): Promise<LifecycleRunRecord> {
     const rows = await this.q(
       `INSERT INTO edge_p7_lifecycle_runs (
-         id, lifecycle_record_id, tenant_id, product_id, operation,
+         id, lifecycle_record_id, tenant_id, vertical_id, operation,
          workflow_id, outcome, error_code, error_message, observed_state, evidence,
          started_at, finished_at, performed_by, correlation_id
        ) VALUES (
@@ -342,7 +342,7 @@ export class PgLifecycleRepository implements LifecycleRepositoryPort {
         input.id ?? null,
         input.lifecycleRecordId,
         input.tenantId,
-        input.productId,
+        input.verticalId,
         input.operation,
         input.workflowId,
         input.outcome,

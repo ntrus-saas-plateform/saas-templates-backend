@@ -111,7 +111,7 @@ export class EdgeInfrastructureController {
       actorId: actorId(req),
       correlationId: body.correlationId?.trim() || randomUUID(),
       tenantId: body.tenantId,
-      productId: body.productId,
+      verticalId: body.verticalId,
       subscriptionId: body.subscriptionId,
       authorizationId: body.authorizationId,
       authorizationVersion: body.authorizationVersion,
@@ -137,7 +137,7 @@ export class EdgeInfrastructureController {
       offset: query.offset,
       status: query.status,
       tenantId: query.tenantId,
-      productId: query.productId,
+      verticalId: query.verticalId,
     });
   }
 

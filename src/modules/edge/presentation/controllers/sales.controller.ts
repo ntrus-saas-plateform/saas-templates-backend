@@ -192,7 +192,7 @@ export class EdgeSalesController {
 
   /**
    * Workspace session vertical is authoritative. Query/body verticalId may only
-   * refine scope in Global Console; never cross another product workspace.
+   * refine scope in Global Console; never cross another vertical workspace.
    */
   private resolveScopedVerticalId(requested?: string | null): string | undefined {
     const ctxVerticalId = this.edgeContext.get().verticalId;
@@ -297,7 +297,6 @@ export class EdgeSalesController {
       territoryType?: string;
       country?: string | null;
       region?: string | null;
-      productId?: string | null;
       verticalId?: string | null;
       marketId?: string | null;
     },
@@ -352,7 +351,7 @@ export class EdgeSalesController {
       parentAccountId?: string | null;
       ownerAdministratorId?: string | null;
       teamId?: string | null;
-      primaryProductId?: string | null;
+      primaryVerticalId?: string | null;
       verticalId?: string | null;
       billingInfo?: Record<string, unknown>;
       forceCreateDespiteDuplicates?: boolean;
@@ -396,7 +395,7 @@ export class EdgeSalesController {
       parentAccountId?: string | null;
       ownerAdministratorId?: string | null;
       teamId?: string | null;
-      primaryProductId?: string | null;
+      primaryVerticalId?: string | null;
       verticalId?: string | null;
     },
   ) {
@@ -590,7 +589,7 @@ export class EdgeSalesController {
     @Body()
     body: {
       needConfirmed: boolean;
-      productFit: boolean;
+      verticalFit: boolean;
       decisionCapacity: boolean;
       budgetIndicative?: string | null;
       decisionTimeline?: string | null;
@@ -714,7 +713,6 @@ export class EdgeSalesController {
       pipelineId?: string | null;
       ownerAdministratorId?: string | null;
       teamId?: string | null;
-      productId?: string | null;
       verticalId?: string | null;
       needSummary?: string | null;
       scopeSummary?: string | null;
@@ -745,7 +743,6 @@ export class EdgeSalesController {
       name?: string;
       ownerAdministratorId?: string | null;
       teamId?: string | null;
-      productId?: string | null;
       verticalId?: string | null;
       needSummary?: string | null;
       scopeSummary?: string | null;
@@ -968,15 +965,15 @@ export class EdgeSalesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body()
     body: {
-      productId: string;
-      productLifecycleStatus: string;
+      verticalId: string;
+      verticalLifecycleStatus: string;
       planId: string;
-      planProductId: string;
+      planVerticalId: string;
       planStatus: string;
       packageId?: string | null;
-      packageProductId?: string | null;
+      packageVerticalId?: string | null;
       addonIds?: string[];
-      addonProductIds?: string[];
+      addonVerticalIds?: string[];
       currency?: string;
       listAmount?: number | null;
       netAmount?: number | null;
@@ -1025,7 +1022,7 @@ export class EdgeSalesController {
         quantity: number;
         unitPrice: number;
         discountPercent?: number;
-        productId?: string | null;
+        verticalId?: string | null;
         planId?: string | null;
         packageId?: string | null;
         addonId?: string | null;
@@ -1070,7 +1067,7 @@ export class EdgeSalesController {
         quantity: number;
         unitPrice: number;
         discountPercent?: number;
-        productId?: string | null;
+        verticalId?: string | null;
         planId?: string | null;
         packageId?: string | null;
         addonId?: string | null;
@@ -1325,7 +1322,7 @@ export class EdgeSalesController {
       confirmed: boolean;
       externalSystem?: string;
       externalRef?: string | null;
-      productId?: string | null;
+      verticalId?: string | null;
       claimFulfilled?: boolean;
     },
   ) {
@@ -1344,14 +1341,12 @@ export class EdgeSalesController {
     @Query('model') model?: 'PIPELINE' | 'WEIGHTED' | 'BEST_CASE' | 'COMMIT' | 'MOST_LIKELY',
     @Query('ownerAdministratorId') ownerAdministratorId?: string,
     @Query('teamId') teamId?: string,
-    @Query('productId') productId?: string,
     @Query('verticalId') verticalId?: string,
   ) {
     return this.getForecast.execute({
       model,
       ownerAdministratorId,
       teamId,
-      productId,
       verticalId,
     });
   }

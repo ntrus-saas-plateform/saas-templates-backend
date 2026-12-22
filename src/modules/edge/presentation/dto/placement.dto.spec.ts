@@ -11,7 +11,7 @@ describe('placement.dto validation', () => {
   it('rejects invalid UUID on CreatePlacementRequestDto', async () => {
     const dto = plainToInstance(CreatePlacementRequestDto, {
       provisioningRequestId: 'not-a-uuid',
-      productRegistryId: '11111111-1111-4111-8111-111111111111',
+      verticalRegistryId: '11111111-1111-4111-8111-111111111111',
       technicalVersionId: '11111111-1111-4111-8111-111111111112',
       contractId: '11111111-1111-4111-8111-111111111113',
       deploymentProfileId: '11111111-1111-4111-8111-111111111114',
@@ -25,14 +25,14 @@ describe('placement.dto validation', () => {
   it('rejects unknown properties (forbidNonWhitelisted path)', async () => {
     const dto = plainToInstance(CreatePlacementRequestDto, {
       provisioningRequestId: '11111111-1111-4111-8111-111111111111',
-      productRegistryId: '11111111-1111-4111-8111-111111111112',
+      verticalRegistryId: '11111111-1111-4111-8111-111111111112',
       technicalVersionId: '11111111-1111-4111-8111-111111111113',
       contractId: '11111111-1111-4111-8111-111111111114',
       deploymentProfileId: '11111111-1111-4111-8111-111111111115',
       requestedEnvironmentType: 'PRODUCTION',
       requestedDeploymentModel: 'SHARED_SAAS',
       accountId: 'attacker-forged',
-      productId: 'attacker-forged',
+      verticalId: 'attacker-forged',
     });
     const errors = await validate(dto, {
       whitelist: true,
@@ -45,7 +45,7 @@ describe('placement.dto validation', () => {
     const dto = plainToInstance(CreatePlacementRequestDto, {
       idempotencyKey: 'idem-1',
       provisioningRequestId: '11111111-1111-4111-8111-111111111111',
-      productRegistryId: '11111111-1111-4111-8111-111111111112',
+      verticalRegistryId: '11111111-1111-4111-8111-111111111112',
       technicalVersionId: '11111111-1111-4111-8111-111111111113',
       contractId: '11111111-1111-4111-8111-111111111114',
       deploymentProfileId: '11111111-1111-4111-8111-111111111115',

@@ -73,7 +73,7 @@ describe('VaultP7SecretsProvider', () => {
 describe('VaultCredentialProvider', () => {
   it('resolves, enforces auth profile and revocation', async () => {
     const { client } = fakeVault();
-    await client.write('okapi-edge/p7/product-control/pci-bb', {
+    await client.write('okapi-edge/p7/vertical-control/pci-bb', {
       authProfile: 'BEARER',
       accessToken: 'tok',
       hmacSecret: 'h'.repeat(40),

@@ -478,7 +478,7 @@ export type OperationalException = {
   approverId: string | null;
   expiresAt: Date;
   compensatingControls: string | null;
-  /** Vertical/Product Workspace scope — null = platform-wide / legacy. */
+  /** Vertical/Vertical Workspace scope — null = platform-wide / legacy. */
   verticalId: string | null;
   createdAt: Date;
 };

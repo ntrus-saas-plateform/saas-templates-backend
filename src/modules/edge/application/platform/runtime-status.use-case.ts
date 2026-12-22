@@ -2,7 +2,7 @@ import type { EnvironmentConfig } from '../../../../shared/configuration/environ
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
 import type { VerticalRepositoryPort } from '../../domain/ports/vertical-repository.port.js';
 import type { Vertical } from '../../domain/vertical/vertical.entity.js';
-import { ControlV1BusinessBackendClient } from '../../infrastructure/product-control/control-v1-business-backend.client.js';
+import { ControlV1BusinessBackendClient } from '../../infrastructure/vertical-control/control-v1-business-backend.client.js';
 
 export const RUNTIME_STATUS_USE_CASE = Symbol('RUNTIME_STATUS_USE_CASE');
 

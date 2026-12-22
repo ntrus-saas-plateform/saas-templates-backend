@@ -64,7 +64,7 @@ export class EdgeCertificationController {
   async listPackages(@Query() query: CertificationPaginationQueryDto) {
     return this.lists.packages({
       status: query.status,
-      productId: query.productId,
+      verticalId: query.verticalId,
       deploymentProfileCode: query.deploymentProfileCode,
       q: query.q,
       limit: query.limit,
@@ -98,7 +98,7 @@ export class EdgeCertificationController {
       code: body.code,
       name: body.name,
       description: body.description,
-      productId: body.productId,
+      verticalId: body.verticalId,
       deploymentProfileCode: body.deploymentProfileCode,
       scope: body.scope,
       provisioningRequestId: body.provisioningRequestId,

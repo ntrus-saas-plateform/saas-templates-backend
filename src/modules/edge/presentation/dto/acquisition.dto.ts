@@ -23,12 +23,12 @@ export class AcquisitionListQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productId?: string;
+  verticalId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productPresentationId?: string;
+  verticalPresentationId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -39,13 +39,6 @@ export class AcquisitionListQueryDto {
   @IsOptional()
   @IsUUID()
   applicationId?: string;
-
-  @ApiPropertyOptional({
-    description: 'Workspace switch scope — filter rows linked to products of this vertical',
-  })
-  @IsOptional()
-  @IsUUID()
-  verticalId?: string;
 
   @ApiPropertyOptional({ default: 50 })
   @IsOptional()
@@ -63,10 +56,10 @@ export class AcquisitionListQueryDto {
   offset?: number;
 }
 
-export class CreateProductPresentationDto {
+export class CreateVerticalPresentationDto {
   @ApiProperty()
   @IsUUID()
-  productId!: string;
+  verticalId!: string;
 
   @ApiProperty()
   @IsString()
@@ -147,7 +140,7 @@ export class CreateSegmentPresentationDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productPresentationId?: string | null;
+  verticalPresentationId?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -188,7 +181,7 @@ export class CreatePlanPresentationDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productPresentationId?: string | null;
+  verticalPresentationId?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -245,7 +238,7 @@ export class CreateProspectDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productId?: string | null;
+  verticalId?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -459,7 +452,7 @@ export class CreateFormSchemaDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productId?: string | null;
+  verticalId?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -477,14 +470,14 @@ export class CreateFormSchemaDto {
   correlationId?: string;
 }
 
-export class InstantiateProductAcquisitionFormDto {
-  @ApiProperty({ description: 'Product id that owns the instantiated form' })
+export class InstantiateVerticalAcquisitionFormDto {
+  @ApiProperty({ description: 'Vertical id that owns the instantiated form' })
   @IsUUID()
-  productId!: string;
+  verticalId!: string;
 
   @ApiProperty({
     description:
-      'Versioned product acquisition contract code (e.g. pharmacy.retail.v1)',
+      'Versioned vertical acquisition contract code (e.g. pharmacy.retail.v1)',
     example: 'pharmacy.retail.v1',
   })
   @IsString()
@@ -593,7 +586,7 @@ export class CreateApplicationDraftDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productId?: string | null;
+  verticalId?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -1295,7 +1288,7 @@ export class PublicPlansQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productPresentationId?: string;
+  verticalPresentationId?: string;
 
   @ApiPropertyOptional({ default: 50 })
   @IsOptional()
@@ -1314,7 +1307,7 @@ export class PublicPlansQueryDto {
 }
 
 export class PublicEcosystemQueryDto {
-  @ApiPropertyOptional({ description: 'Filter profiles/products by vertical' })
+  @ApiPropertyOptional({ description: 'Filter profiles/verticals by vertical' })
   @IsOptional()
   @IsUUID()
   verticalId?: string;
@@ -1361,7 +1354,7 @@ export class PublicSubmitApplicationDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productId?: string | null;
+  verticalId?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()

@@ -21,10 +21,10 @@ import {
   CaptureAcquisitionLeadUseCase,
   GetPublicCheckoutSessionUseCase,
   GetPublicFormBySlugUseCase,
-  GetPublicProductPageUseCase,
+  GetPublicVerticalPageUseCase,
   IssueAcquisitionChallengeUseCase,
   ListPlanPresentationsUseCase,
-  ListPublicProductDiscoveryUseCase,
+  ListPublicVerticalDiscoveryUseCase,
   RecordAnalyticsEventUseCase,
 } from '../../application/acquisition/acquisition.use-cases.js';
 import {
@@ -80,8 +80,8 @@ export function resolveAcquisitionPublicClientIp(req: Request): string {
 @Controller()
 export class AcquisitionPublicController {
   constructor(
-    private readonly listPublicProducts: ListPublicProductDiscoveryUseCase,
-    private readonly getPublicProduct: GetPublicProductPageUseCase,
+    private readonly listPublicVerticals: ListPublicVerticalDiscoveryUseCase,
+    private readonly getPublicVertical: GetPublicVerticalPageUseCase,
     private readonly listPlans: ListPlanPresentationsUseCase,
     private readonly getPublicForm: GetPublicFormBySlugUseCase,
     private readonly getPublicCheckout: GetPublicCheckoutSessionUseCase,
@@ -112,27 +112,27 @@ export class AcquisitionPublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
-  @Get('edge/acquisition/public/products')
-  @ApiOperation({ summary: 'Public product discovery (CommercialAvailability filtered)' })
-  async publicProducts(
+  @Get('edge/acquisition/public/verticals')
+  @ApiOperation({ summary: 'Public vertical discovery (CommercialAvailability filtered)' })
+  async publicVerticals(
     @Query() query: AcquisitionListQueryDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.guard(req, res, 'products', 60);
-    return this.listPublicProducts.execute(query);
+    await this.guard(req, res, 'verticals', 60);
+    return this.listPublicVerticals.execute(query);
   }
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
-  @Get('edge/acquisition/public/products/:slug')
-  async publicProductBySlug(
+  @Get('edge/acquisition/public/verticals/:slug')
+  async publicVerticalBySlug(
     @Param('slug') slug: string,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.guard(req, res, 'products-slug', 60);
-    return this.getPublicProduct.execute({ slug });
+    await this.guard(req, res, 'verticals-slug', 60);
+    return this.getPublicVertical.execute({ slug });
   }
 
   @Public()
@@ -145,7 +145,7 @@ export class AcquisitionPublicController {
   ) {
     await this.guard(req, res, 'plans', 60);
     return this.listPlans.execute({
-      productPresentationId: query.productPresentationId,
+      verticalPresentationId: query.verticalPresentationId,
       status: 'PUBLISHED',
       limit: query.limit,
       offset: query.offset,
@@ -163,7 +163,7 @@ export class AcquisitionPublicController {
   ) {
     await this.guard(req, res, 'segments', 60);
     return this.listPublicSegments.execute({
-      productId: query.productId,
+      verticalId: query.verticalId,
       limit: query.limit,
       offset: query.offset,
     });
@@ -174,7 +174,6 @@ export class AcquisitionPublicController {
   @Get('edge/acquisition/public/catalog')
   @ApiOperation({ summary: 'Public PUBLISHED commercial catalog (plans/packages/addons)' })
   async publicCatalog(
-    @Query('productId') productId: string | undefined,
     @Query('verticalId') verticalId: string | undefined,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -183,7 +182,6 @@ export class AcquisitionPublicController {
     return {
       data: await this.catalogView.execute({
         view: 'PUBLISHED',
-        productId: productId?.trim() || undefined,
         verticalId: verticalId?.trim() || undefined,
       }),
     };
@@ -197,12 +195,12 @@ export class AcquisitionPublicController {
       'Public published plan amounts (published price books) and latest FX rates for conversion',
   })
   async publicPricingEndpoint(
-    @Query('productId') productId: string | undefined,
+    @Query('verticalId') verticalId: string | undefined,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
     await this.guard(req, res, 'pricing', 60);
-    return { data: await this.publicPricing.execute({ productId: productId?.trim() || undefined }) };
+    return { data: await this.publicPricing.execute({ verticalId: verticalId?.trim() || undefined }) };
   }
 
   @Public()
@@ -210,7 +208,7 @@ export class AcquisitionPublicController {
   @Get('edge/acquisition/public/ecosystem')
   @ApiOperation({
     summary:
-      'Public ecosystem bundle: profiles, applications, products, relationships (marketing discovery)',
+      'Public ecosystem bundle: profiles, applications, verticals, relationships (marketing discovery)',
   })
   async publicEcosystem(
     @Query() query: PublicEcosystemQueryDto,
@@ -230,7 +228,7 @@ export class AcquisitionPublicController {
   @Get('edge/acquisition/public/get-started-catalog')
   @ApiOperation({
     summary:
-      'Public get-started activity catalog (profiles → products → applications) for business wizard',
+      'Public get-started activity catalog (profiles → verticals → applications) for business wizard',
   })
   async publicGetStartedCatalog(
     @Query() query: PublicGetStartedCatalogQueryDto,

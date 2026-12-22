@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DomainError } from '../../../../core/domain/errors/domain-error.js';
 import { EntitlementCapabilityKind } from '../../domain/subscription/subscription.entity.js';
 import { PublishEntitlementsUseCase } from './subscription.use-cases.js';
-import type { ControlV1BusinessBackendClient } from '../../infrastructure/product-control/control-v1-business-backend.client.js';
+import type { ControlV1BusinessBackendClient } from '../../infrastructure/vertical-control/control-v1-business-backend.client.js';
 
 describe('PublishEntitlementsUseCase', () => {
   it('rejects empty snapshot projection', async () => {

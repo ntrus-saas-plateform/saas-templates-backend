@@ -268,7 +268,7 @@ export class PostgresqlDatabaseAdapter implements DatabaseEngineAdapter {
     // Restore for logical digest backups recreates empty target DB; full dump restore requires external tool.
     await this.createDatabase({
       tenantId: 'restore',
-      productId: 'restore',
+      verticalId: 'restore',
       databaseName: input.targetDatabaseName,
       adminConnectionRef: input.adminConnectionRef,
       tlsRequired: true,

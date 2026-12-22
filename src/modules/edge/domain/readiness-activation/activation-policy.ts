@@ -77,8 +77,8 @@ export function mapCheckCodeToPhase(checkCode: string): string {
       return 'P78_ENTITLEMENTS';
     case 'experience.ready':
       return 'P79_EXPERIENCE';
-    case 'product_control.reachable':
-      return 'P75_PRODUCT_CONTROL';
+    case 'vertical_control.reachable':
+      return 'P75_VERTICAL_CONTROL';
     case 'aggregate.ready':
       return 'AGGREGATE';
     default:

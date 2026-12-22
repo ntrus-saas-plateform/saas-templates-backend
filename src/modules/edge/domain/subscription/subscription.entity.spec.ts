@@ -4,7 +4,7 @@ import {
   EntitlementCapabilityKind,
   SubscriptionStatus,
   assertNotActiveWithoutGates,
-  assertSingleProductSubscription,
+  assertSingleVerticalSubscription,
   assertSubscriptionStatusTransition,
   assertTrialNotPaid,
   nextPeriodEnd,
@@ -74,14 +74,14 @@ describe('subscription lifecycle transitions', () => {
   });
 });
 
-describe('single product rule', () => {
-  it('rejects multi-product items', () => {
+describe('single vertical rule', () => {
+  it('rejects multi-vertical items', () => {
     expect(() =>
-      assertSingleProductSubscription({
-        productId: 'p1',
-        itemProductIds: ['p1', 'p2'],
+      assertSingleVerticalSubscription({
+        verticalId: 'p1',
+        itemVerticalIds: ['p1', 'p2'],
       }),
-    ).toThrow(/same product/i);
+    ).toThrow(/same vertical/i);
   });
 });
 
@@ -193,15 +193,15 @@ describe('renewal period math', () => {
 });
 
 describe('addon compatibility', () => {
-  it('rejects cross-product addons', () => {
+  it('rejects cross-vertical addons', () => {
     expect(() =>
       assertAddonCompatible({
-        addonProductId: 'p2',
-        subscriptionProductId: 'p1',
+        addonVerticalId: 'p2',
+        subscriptionVerticalId: 'p1',
         available: true,
         eligible: true,
       }),
-    ).toThrow(/different product/i);
+    ).toThrow(/different vertical/i);
   });
 });
 

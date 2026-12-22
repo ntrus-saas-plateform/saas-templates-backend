@@ -4,11 +4,11 @@ import {
   CapabilityDependencyKind,
   CapabilityMappingClassification,
   type CapabilityDependency,
-  type ProductCapabilityMapping,
+  type VerticalCapabilityMapping,
   type TechnicalCapability,
 } from '../../domain/capability/technical-capability.entity.js';
 import type { CapabilityRepositoryPort } from '../../domain/ports/capability-repository.port.js';
-import type { ProductRepositoryPort } from '../../domain/ports/product-repository.port.js';
+import type { VerticalCatalogRepositoryPort } from '../../domain/ports/vertical-catalog-repository.port.js';
 
 export class CreateCapabilityUseCase {
   constructor(private readonly capabilities: CapabilityRepositoryPort) {}
@@ -74,23 +74,23 @@ export class AddCapabilityDependencyUseCase {
   }
 }
 
-export class UpsertProductCapabilityMappingUseCase {
+export class UpsertVerticalCapabilityMappingUseCase {
   constructor(
-    private readonly products: ProductRepositoryPort,
+    private readonly verticals: VerticalCatalogRepositoryPort,
     private readonly capabilities: CapabilityRepositoryPort,
   ) {}
 
   async execute(input: {
-    productId: string;
-    productVersionId?: string | null;
+    verticalId: string;
+    verticalVersionId?: string | null;
     capabilityId: string;
     classification: CapabilityMappingClassification;
     technicalStatus?: string | null;
     commercialAvailability?: string | null;
     restrictions?: Record<string, unknown>;
-  }): Promise<ProductCapabilityMapping> {
-    if (!(await this.products.findById(input.productId))) {
-      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
+  }): Promise<VerticalCapabilityMapping> {
+    if (!(await this.verticals.findById(input.verticalId))) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
     }
     if (!(await this.capabilities.findById(input.capabilityId))) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Capability not found');
@@ -99,10 +99,10 @@ export class UpsertProductCapabilityMappingUseCase {
   }
 }
 
-export class ListProductCapabilityMappingsUseCase {
+export class ListVerticalCapabilityMappingsUseCase {
   constructor(private readonly capabilities: CapabilityRepositoryPort) {}
 
-  async execute(productId: string) {
-    return this.capabilities.listMappingsByProduct(productId);
+  async execute(verticalId: string) {
+    return this.capabilities.listMappingsByVertical(verticalId);
   }
 }

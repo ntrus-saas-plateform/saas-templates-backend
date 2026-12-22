@@ -11,7 +11,7 @@ import {
   assertHandoffCreateInput,
   assertNoSelfApproval,
   assertNotActiveWithoutGates,
-  assertSingleProductSubscription,
+  assertSingleVerticalSubscription,
   assertSubscriptionStatusTransition,
   assertSuspensionReasonRequired,
   assertTrialNotPaid,
@@ -31,9 +31,9 @@ import {
   type EntitlementSource,
 } from '../../domain/subscription/subscription.entity.js';
 import { assessEntitlementPayload } from '../../domain/provisioning/entitlement-payload.guard.js';
-import type { ControlV1BusinessBackendClient } from '../../infrastructure/product-control/control-v1-business-backend.client.js';
+import type { ControlV1BusinessBackendClient } from '../../infrastructure/vertical-control/control-v1-business-backend.client.js';
 import type { BindSubscriptionTenantAssociationUseCase } from './subscription-tenant-association.use-cases.js';
-import { assertPlanChangeKeepsProductTenant } from '../../domain/subscription/subscription-tenant-association.js';
+import { assertPlanChangeKeepsVerticalTenant } from '../../domain/subscription/subscription-tenant-association.js';
 import {
   commercialPlanEntitlementSnapshot,
 } from '../../domain/commercial/commercial-plan-entitlements.js';
@@ -168,14 +168,14 @@ export class CreateSubscriptionFromHandoffUseCase {
     if (!handoff) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Handoff not found');
 
     const pkg = handoff.packagePayload ?? {};
-    const productId = String(pkg.productId ?? '');
+    const verticalId = String(pkg.verticalId ?? '');
     const accountId = handoff.accountId;
     const salesOrderId = handoff.salesOrderId;
     const correlationId = handoff.correlationId;
 
     assertHandoffCreateInput({
       accountId,
-      productId,
+      verticalId,
       salesOrderId,
       correlationId,
     });
@@ -187,7 +187,7 @@ export class CreateSubscriptionFromHandoffUseCase {
 
     assertHandoffPackageComplete({
       accountId,
-      productId,
+      verticalId,
       commercialTermsPresent,
       requireContract: Boolean(pkg.contractId),
       contractExecutedWhenRequired: true,
@@ -229,7 +229,7 @@ export class CreateSubscriptionFromHandoffUseCase {
       contractId: handoff.contractId,
       salesOrderId,
       handoffId: handoff.id,
-      productId,
+      verticalId,
       planId: planId ?? null,
       packageId: packageId ?? null,
       correlationId,
@@ -238,7 +238,7 @@ export class CreateSubscriptionFromHandoffUseCase {
       metadata: {
         ...provisioningTermsOf(commercialTerms),
         ...(typeof pkg.metadata === 'object' && pkg.metadata ? (pkg.metadata as object) : {}),
-        ...(planCode ? { planCode, productCode: catalog?.productFamily } : {}),
+        ...(planCode ? { planCode, verticalCode: catalog?.verticalFamily } : {}),
         ...(profileCode ? { profileCode } : {}),
       },
       createdBy: input.actorId,
@@ -252,14 +252,14 @@ export class CreateSubscriptionFromHandoffUseCase {
         ...(capabilities.length
           ? { capabilities }
           : catalog
-            ? { capabilities: catalog.capabilities, productFamily: catalog.productFamily }
+            ? { capabilities: catalog.capabilities, verticalFamily: catalog.verticalFamily }
             : {}),
-        ...(catalog ? { productFamily: catalog.productFamily } : {}),
+        ...(catalog ? { verticalFamily: catalog.verticalFamily } : {}),
       };
       await this.subscriptions.addItem({
         subscriptionId: sub.id,
         itemType: packageId && !catalog ? SubscriptionItemType.PACKAGE : SubscriptionItemType.PLAN,
-        productId,
+        verticalId,
         offerRef: planCode ?? planId ?? packageId ?? null,
         snapshot,
       });
@@ -272,7 +272,7 @@ export class CreateSubscriptionFromHandoffUseCase {
         correlationId,
         subscriptionId: sub.id,
         accountId,
-        productId,
+        verticalId,
         salesOrderId,
       }),
     );
@@ -304,7 +304,7 @@ export class CreateSubscriptionUseCase {
   async execute(input: {
     actorId: string;
     accountId: string;
-    productId: string;
+    verticalId: string;
     contractId?: string | null;
     planId?: string | null;
     packageId?: string | null;
@@ -316,7 +316,7 @@ export class CreateSubscriptionUseCase {
     enterpriseProfile?: Record<string, unknown>;
     metadata?: Record<string, unknown>;
   }) {
-    assertSingleProductSubscription({ productId: input.productId });
+    assertSingleVerticalSubscription({ verticalId: input.verticalId });
     const correlationId = input.correlationId ?? randomUUID();
     const planCode =
       input.planCode?.trim() ||
@@ -331,7 +331,7 @@ export class CreateSubscriptionUseCase {
     const profileCode = catalog?.profileCode ?? null;
     const sub = await this.subscriptions.createSubscription({
       accountId: input.accountId,
-      productId: input.productId,
+      verticalId: input.verticalId,
       contractId: input.contractId,
       planId: input.planId,
       packageId: input.packageId,
@@ -343,7 +343,7 @@ export class CreateSubscriptionUseCase {
       createdBy: input.actorId,
       metadata: {
         ...(input.metadata ?? {}),
-        ...(planCode ? { planCode, productCode: catalog?.productFamily } : {}),
+        ...(planCode ? { planCode, verticalCode: catalog?.verticalFamily } : {}),
         ...(profileCode ? { profileCode } : {}),
       },
     });
@@ -351,11 +351,11 @@ export class CreateSubscriptionUseCase {
       await this.subscriptions.addItem({
         subscriptionId: sub.id,
         itemType: SubscriptionItemType.PLAN,
-        productId: input.productId,
+        verticalId: input.verticalId,
         offerRef: catalog?.planCode ?? planCode,
         snapshot: {
           planCode: catalog?.planCode ?? planCode,
-          productFamily: catalog?.productFamily,
+          verticalFamily: catalog?.verticalFamily,
           capabilities: capabilities.length ? capabilities : (catalog?.capabilities ?? []),
         },
       });
@@ -367,7 +367,7 @@ export class CreateSubscriptionUseCase {
         correlationId,
         subscriptionId: sub.id,
         accountId: input.accountId,
-        productId: input.productId,
+        verticalId: input.verticalId,
         salesOrderId: null,
       }),
     );
@@ -546,7 +546,7 @@ export class RequestActivationUseCase {
           subscriptionId: sub.id,
           subscriptionNumber: sub.subscriptionNumber,
           accountId: sub.accountId,
-          productId: sub.productId,
+          verticalId: sub.verticalId,
           correlationId,
         });
         outcome =
@@ -982,7 +982,7 @@ export class AddSubscriptionItemUseCase {
     actorId: string;
     subscriptionId: string;
     itemType: string;
-    productId?: string | null;
+    verticalId?: string | null;
     offerRef?: string | null;
     quantity?: number;
     snapshot?: Record<string, unknown>;
@@ -992,14 +992,14 @@ export class AddSubscriptionItemUseCase {
     const sub = await this.subscriptions.getById(input.subscriptionId);
     if (!sub) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Subscription not found');
     const items = await this.subscriptions.listItems(sub.id);
-    assertSingleProductSubscription({
-      productId: sub.productId,
-      itemProductIds: [...items.map((i) => i.productId), input.productId],
+    assertSingleVerticalSubscription({
+      verticalId: sub.verticalId,
+      itemVerticalIds: [...items.map((i) => i.verticalId), input.verticalId],
     });
     if (input.itemType === SubscriptionItemType.ADDON) {
       assertAddonCompatible({
-        addonProductId: input.productId,
-        subscriptionProductId: sub.productId,
+        addonVerticalId: input.verticalId,
+        subscriptionVerticalId: sub.verticalId,
         available: input.available,
         eligible: input.eligible,
       });
@@ -1007,7 +1007,7 @@ export class AddSubscriptionItemUseCase {
     return this.subscriptions.addItem({
       subscriptionId: sub.id,
       itemType: input.itemType,
-      productId: input.productId ?? sub.productId,
+      verticalId: input.verticalId ?? sub.verticalId,
       offerRef: input.offerRef,
       quantity: input.quantity,
       snapshot: input.snapshot,
@@ -1238,15 +1238,15 @@ export class ExecuteChangeRequestUseCase {
       ? await this.associations.getActiveBySubscription(input.subscriptionId)
       : null;
     const proposedTenantId =
-      typeof change.proposedConfig.productTenantId === 'string'
-        ? change.proposedConfig.productTenantId
+      typeof change.proposedConfig.verticalTenantId === 'string'
+        ? change.proposedConfig.verticalTenantId
         : typeof change.proposedConfig.tenantId === 'string'
           ? change.proposedConfig.tenantId
           : null;
-    assertPlanChangeKeepsProductTenant({
+    assertPlanChangeKeepsVerticalTenant({
       changeType: change.changeType,
       activeAssociation,
-      proposedProductTenantId: proposedTenantId,
+      proposedVerticalTenantId: proposedTenantId,
     });
 
     const patch = change.proposedConfig;
@@ -1297,7 +1297,7 @@ export class ExecuteChangeRequestUseCase {
       await this.subscriptions.addItem({
         subscriptionId: sub.id,
         itemType: SubscriptionItemType.PLAN,
-        productId: sub.productId,
+        verticalId: sub.verticalId,
         offerRef: planCode,
         quantity: typeof patch.quantity === 'number' ? patch.quantity : undefined,
         snapshot: {
@@ -1308,9 +1308,9 @@ export class ExecuteChangeRequestUseCase {
       });
     } else if (change.changeType === SubscriptionChangeType.ADDON_ADD) {
       assertAddonCompatible({
-        addonProductId:
-          typeof patch.productId === 'string' ? patch.productId : sub.productId,
-        subscriptionProductId: sub.productId,
+        addonVerticalId:
+          typeof patch.verticalId === 'string' ? patch.verticalId : sub.verticalId,
+        subscriptionVerticalId: sub.verticalId,
         available: patch.available !== false,
         eligible: patch.eligible !== false,
       });
@@ -1318,7 +1318,7 @@ export class ExecuteChangeRequestUseCase {
       await this.subscriptions.addItem({
         subscriptionId: sub.id,
         itemType: SubscriptionItemType.ADDON,
-        productId: sub.productId,
+        verticalId: sub.verticalId,
         offerRef:
           (patch.offerRef as string | undefined) ??
           (patch.addonCode as string | undefined) ??
@@ -1390,8 +1390,8 @@ export class ExecuteChangeRequestUseCase {
       snapshot,
       publication,
       association: activeAssociation,
-      productTenantRetained: activeAssociation?.productTenantId ?? null,
-      note: 'Entitlements recalculated without creating a new product tenant',
+      verticalTenantRetained: activeAssociation?.verticalTenantId ?? null,
+      note: 'Entitlements recalculated without creating a new vertical tenant',
     };
   }
 }
@@ -1478,7 +1478,7 @@ export class StartTrialUseCase {
   async execute(input: {
     actorId: string;
     accountId: string;
-    productId: string;
+    verticalId: string;
     subscriptionId?: string;
     durationDays?: number;
     packageId?: string;
@@ -1490,7 +1490,7 @@ export class StartTrialUseCase {
     end.setUTCDate(end.getUTCDate() + days);
     const trial = await this.subscriptions.createTrial({
       accountId: input.accountId,
-      productId: input.productId,
+      verticalId: input.verticalId,
       subscriptionId: input.subscriptionId ?? null,
       packageId: input.packageId,
       status: 'ACTIVE',
@@ -1590,7 +1590,7 @@ export class RequestBillingCoordinationUseCase {
         subscriptionId: sub.id,
         subscriptionNumber: sub.subscriptionNumber,
         accountId: sub.accountId,
-        productId: sub.productId,
+        verticalId: sub.verticalId,
         correlationId,
         billingAccountRef: input.billingAccountRef,
       });
@@ -1725,16 +1725,16 @@ export class RequestProvisioningUseCase {
 
     const payload: Record<string, unknown> = {
       tenantId: existingTenantRef ?? undefined,
-      productId: sub.productId,
+      verticalId: sub.verticalId,
       subscriptionId: sub.id,
       note: 'edge_provisioning_payload',
     };
 
     const meta = (sub.metadata ?? {}) as Record<string, unknown>;
-    if (typeof meta.productCode === 'string' && meta.productCode.trim()) {
-      payload.product_code = meta.productCode.trim();
-    } else if (typeof meta.product_code === 'string' && meta.product_code.trim()) {
-      payload.product_code = meta.product_code.trim();
+    if (typeof meta.verticalCode === 'string' && meta.verticalCode.trim()) {
+      payload.vertical_code = meta.verticalCode.trim();
+    } else if (typeof meta.vertical_code === 'string' && meta.vertical_code.trim()) {
+      payload.vertical_code = meta.vertical_code.trim();
     }
     if (typeof meta.profileCode === 'string' && meta.profileCode.trim()) {
       payload.profile_code = meta.profileCode.trim();
@@ -1768,7 +1768,7 @@ export class RequestProvisioningUseCase {
           sqlRows,
         );
         if (catalog || capabilities.length) {
-          if (!payload.product_code && catalog) payload.product_code = catalog.productFamily;
+          if (!payload.vertical_code && catalog) payload.vertical_code = catalog.verticalFamily;
           if (!payload.profile_code && catalog?.profileCode) {
             payload.profile_code = catalog.profileCode;
           }
@@ -1831,7 +1831,7 @@ export class RequestProvisioningUseCase {
         subscriptionId: sub.id,
         subscriptionNumber: sub.subscriptionNumber,
         accountId: sub.accountId,
-        productId: sub.productId,
+        verticalId: sub.verticalId,
         correlationId,
         payload,
       });
@@ -1933,7 +1933,7 @@ export class CompleteProvisioningUseCase {
       association = await this.bindAssociation.execute({
         actorId: input.actorId,
         subscriptionId: sub.id,
-        productTenantRef: tenantRef,
+        verticalTenantRef: tenantRef,
         supersedeExisting: true,
         correlationId,
       });

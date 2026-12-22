@@ -44,8 +44,8 @@ export class PgProvisioningRepository implements ProvisioningRepositoryPort {
       operation: String(r.operation),
       accountId: String(r.account_id),
       subscriptionId: String(r.subscription_id),
-      productId: String(r.product_id),
-      productTenantId: (r.product_tenant_id as string | null) ?? null,
+      verticalId: String(r.vertical_id),
+      verticalTenantId: (r.vertical_tenant_id as string | null) ?? null,
       correlationId: String(r.correlation_id),
       causationId: (r.causation_id as string | null) ?? null,
       idempotencyKey: String(r.idempotency_key),
@@ -89,9 +89,9 @@ export class PgProvisioningRepository implements ProvisioningRepositoryPort {
       authorizationRowId: (r.authorization_row_id as string | null) ?? null,
       operation: String(r.operation),
       accountId: String(r.account_id),
-      productId: String(r.product_id),
+      verticalId: String(r.vertical_id),
       subscriptionId: String(r.subscription_id),
-      productTenantId: (r.product_tenant_id as string | null) ?? null,
+      verticalTenantId: (r.vertical_tenant_id as string | null) ?? null,
       correlationId: String(r.correlation_id),
       causationId: (r.causation_id as string | null) ?? null,
       requestStatus: String(r.request_status) as ProvisioningRequestStatus,
@@ -130,7 +130,7 @@ export class PgProvisioningRepository implements ProvisioningRepositoryPort {
     const rows = await this.q(
       `INSERT INTO edge_provisioning_authorizations (
          authorization_id, authorization_version, schema_version, authorization_type, operation,
-         account_id, subscription_id, product_id, product_tenant_id, correlation_id, causation_id,
+         account_id, subscription_id, vertical_id, vertical_tenant_id, correlation_id, causation_id,
          idempotency_key, decision, authorization_status, decision_reason_code, decision_timestamp,
          issued_at, not_before, expires_at, entitlement_snapshot_reference, entitlement_version,
          subscription_version, commercial_policy_version, contract_reference, billing_evaluation_reference,
@@ -203,8 +203,8 @@ export class PgProvisioningRepository implements ProvisioningRepositoryPort {
         a.operation,
         a.account_id,
         a.subscription_id,
-        a.product_id,
-        a.product_tenant_id ?? null,
+        a.vertical_id,
+        a.vertical_tenant_id ?? null,
         a.correlation_id,
         a.causation_id ?? null,
         a.idempotency_key,
@@ -321,7 +321,7 @@ export class PgProvisioningRepository implements ProvisioningRepositoryPort {
       const insert = await client.query(
         `INSERT INTO edge_p7_provisioning_requests (
            request_number, authorization_id, authorization_version, authorization_row_id, operation,
-           account_id, product_id, subscription_id, product_tenant_id, correlation_id, causation_id,
+           account_id, vertical_id, subscription_id, vertical_tenant_id, correlation_id, causation_id,
            request_status, environment_slot, idempotency_key, deduplication_reference, payload_digest,
            entitlement_snapshot_reference, policy_version, rejection_reason_code, source,
            created_by, last_actor, metadata, accepted_at, rejected_at
@@ -336,9 +336,9 @@ export class PgProvisioningRepository implements ProvisioningRepositoryPort {
           input.authorizationRowId,
           input.operation,
           input.accountId,
-          input.productId,
+          input.verticalId,
           input.subscriptionId,
-          input.productTenantId,
+          input.verticalTenantId,
           input.correlationId,
           input.causationId,
           input.requestStatus,
@@ -480,13 +480,13 @@ export class PgProvisioningRepository implements ProvisioningRepositoryPort {
       where.push(`account_id = $${i++}`);
       params.push(filter.accountId);
     }
-    if (filter.productId) {
-      where.push(`product_id = $${i++}`);
-      params.push(filter.productId);
+    if (filter.verticalId) {
+      where.push(`vertical_id = $${i++}`);
+      params.push(filter.verticalId);
     }
     if (filter.verticalId) {
       where.push(
-        `product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${i++})`,
+        `vertical_id IN (SELECT id FROM edge_verticals WHERE id = $${i++})`,
       );
       params.push(filter.verticalId);
     }
@@ -553,7 +553,7 @@ export class PgProvisioningRepository implements ProvisioningRepositoryPort {
     let scope = '';
     if (opts?.verticalId) {
       params.push(opts.verticalId);
-      scope = ` WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $1)`;
+      scope = ` WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = $1)`;
     }
     const rows = await this.q<{ request_status: string; count: string }>(
       `SELECT request_status, COUNT(*)::text AS count

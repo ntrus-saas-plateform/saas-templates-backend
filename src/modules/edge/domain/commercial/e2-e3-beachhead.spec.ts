@@ -9,7 +9,7 @@ describe('E2 offer eligibility / geo / discount', () => {
     expect(
       evaluateOfferEligibility({
         planStatus: 'PUBLISHED',
-        productPublished: true,
+        verticalPublished: true,
         commerciallyIncludable: true,
         fitsScale: true,
         needsSalesAssist: false,
@@ -20,7 +20,7 @@ describe('E2 offer eligibility / geo / discount', () => {
     expect(
       evaluateOfferEligibility({
         planStatus: 'PUBLISHED',
-        productPublished: true,
+        verticalPublished: true,
         commerciallyIncludable: true,
         fitsScale: true,
         needsSalesAssist: true,
@@ -31,7 +31,7 @@ describe('E2 offer eligibility / geo / discount', () => {
     expect(
       evaluateOfferEligibility({
         planStatus: 'DRAFT',
-        productPublished: true,
+        verticalPublished: true,
         commerciallyIncludable: true,
         fitsScale: null,
         needsSalesAssist: false,
@@ -62,7 +62,7 @@ describe('E2 offer eligibility / geo / discount', () => {
 describe('E3 solution wizard', () => {
   it('never grants entitlements', () => {
     const r = runSolutionWizard({
-      productCode: 'OKAPI_RESTAURANT',
+      verticalCode: 'OKAPI_RESTAURANT',
       sites: 1,
       users: 5,
     });
@@ -72,7 +72,7 @@ describe('E3 solution wizard', () => {
 
   it('recommends multi-site and allows profile correction', () => {
     const r = runSolutionWizard({
-      productCode: 'OKAPI_RESTAURANT',
+      verticalCode: 'OKAPI_RESTAURANT',
       sites: 4,
       correctedProfileCode: 'MULTI_SITE_RESTAURANT',
       mode: 'GUIDED',
@@ -83,7 +83,7 @@ describe('E3 solution wizard', () => {
 
   it('golden Wholesale-ish scale maps to Business on Pharma', () => {
     const r = runSolutionWizard({
-      productCode: 'SYNTIX_PHARMA',
+      verticalCode: 'SYNTIX_PHARMA',
       sites: 3,
       users: 45,
       needs: ['warehouse'],

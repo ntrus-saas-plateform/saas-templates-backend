@@ -1,9 +1,9 @@
 /**
  * P7 — Tenant Provisioning orchestration (master saga).
  *
- * One run per ACCEPTED provisioning request (1 Product Tenant = 1 product).
+ * One run per ACCEPTED provisioning request (1 Vertical Tenant = 1 vertical).
  * The run never performs side effects itself: each stage delegates to the
- * owning P7 domain (placement, infrastructure, identity, product control,
+ * owning P7 domain (placement, infrastructure, identity, vertical control,
  * readiness, activation, lifecycle), most of which execute through durable
  * P7.4 workflows. The run records progress, evidence references and explicit
  * partial failures. A stage is only DONE on positive proof from its domain.
@@ -67,8 +67,8 @@ export type StageState = {
 export type TenantProvisioningRun = {
   id: string;
   provisioningRequestId: string;
-  productTenantId: string;
-  productId: string;
+  verticalTenantId: string;
+  verticalId: string;
   accountId: string;
   subscriptionId: string;
   authorizationRowId: string;
@@ -251,7 +251,7 @@ export interface TenantProvisioningRunRepositoryPort {
   create(run: Omit<TenantProvisioningRun, 'version' | 'createdAt' | 'updatedAt'>): Promise<TenantProvisioningRun>;
   get(id: string): Promise<TenantProvisioningRun | null>;
   getByProvisioningRequest(provisioningRequestId: string): Promise<TenantProvisioningRun | null>;
-  list(filter: { status?: string; productId?: string; provisioningRequestId?: string; limit?: number; offset?: number }): Promise<{ items: TenantProvisioningRun[]; total: number }>;
+  list(filter: { status?: string; verticalId?: string; provisioningRequestId?: string; limit?: number; offset?: number }): Promise<{ items: TenantProvisioningRun[]; total: number }>;
   /** Claim due runs with a lease (FOR UPDATE SKIP LOCKED) — at most one worker per run. */
   /** `workflowId`: also claim the run WAITING on that child workflow, before its next poll. */
   claimDue(input: { workerId: string; leaseMs: number; limit: number; workflowId?: string }): Promise<TenantProvisioningRun[]>;

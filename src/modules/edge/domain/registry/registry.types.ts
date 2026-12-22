@@ -87,18 +87,18 @@ export enum CompatibilityResult {
 }
 
 export enum RegistryResourceType {
-  PRODUCT_REGISTRY = 'PRODUCT_REGISTRY',
-  PRODUCT_TECHNICAL_VERSION = 'PRODUCT_TECHNICAL_VERSION',
-  PRODUCT_PLATFORM = 'PRODUCT_PLATFORM',
+  VERTICAL_REGISTRY = 'VERTICAL_REGISTRY',
+  VERTICAL_TECHNICAL_VERSION = 'VERTICAL_TECHNICAL_VERSION',
+  VERTICAL_PLATFORM = 'VERTICAL_PLATFORM',
   RUNTIME_ENVIRONMENT = 'RUNTIME_ENVIRONMENT',
   DEPLOYMENT_PROFILE = 'DEPLOYMENT_PROFILE',
-  PRODUCT_CONTROL_CONTRACT = 'PRODUCT_CONTROL_CONTRACT',
+  VERTICAL_CONTROL_CONTRACT = 'VERTICAL_CONTROL_CONTRACT',
   COMPATIBILITY_EVALUATION = 'COMPATIBILITY_EVALUATION',
 }
 
-export type ProductRegistryRecord = {
+export type VerticalRegistryRecord = {
   id: string;
-  productId: string;
+  verticalId: string;
   code: string;
   name: string;
   description: string | null;
@@ -120,9 +120,9 @@ export type ProductRegistryRecord = {
   updatedAt: Date;
 };
 
-export type ProductTechnicalVersion = {
+export type VerticalTechnicalVersion = {
   id: string;
-  productRegistryId: string;
+  verticalRegistryId: string;
   technicalVersion: string;
   releaseChannel: string;
   versionStatus: TechnicalVersionStatus;
@@ -143,14 +143,14 @@ export type ProductTechnicalVersion = {
   updatedAt: Date;
 };
 
-export type ProductPlatform = {
+export type VerticalPlatform = {
   id: string;
   code: string;
   name: string;
   description: string | null;
   platformType: PlatformType;
   businessBackendId: string | null;
-  allowedProductIds: string[];
+  allowedVerticalIds: string[];
   supportedEnvironmentTypes: unknown[];
   supportedProfileCodes: unknown[];
   connectivityReference: string | null;
@@ -209,7 +209,7 @@ export type DeploymentProfile = {
   backupRequirements: Record<string, unknown>;
   availabilityRequirements: Record<string, unknown>;
   disasterRecoveryRequirements: Record<string, unknown>;
-  compatibleProductIds: string[];
+  compatibleVerticalIds: string[];
   compatiblePlatformTypes: unknown[];
   compatibleEnvironmentTypes: unknown[];
   certificationStatus: CertificationStatus;
@@ -222,9 +222,9 @@ export type DeploymentProfile = {
   updatedAt: Date;
 };
 
-export type ProductControlContract = {
+export type VerticalControlContract = {
   id: string;
-  productId: string;
+  verticalId: string;
   platformId: string;
   contractCode: string;
   contractVersion: string;
@@ -254,7 +254,7 @@ export type ProductControlContract = {
 export type CompatibilityEvaluation = {
   id: string;
   correlationId: string;
-  productRegistryId: string | null;
+  verticalRegistryId: string | null;
   technicalVersionId: string | null;
   platformId: string | null;
   environmentId: string | null;

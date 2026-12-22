@@ -50,7 +50,7 @@ export class ConfigurationPaginationQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  productId?: string;
+  verticalId?: string;
 }
 
 export class CreateConfigurationSchemaDto {
@@ -73,7 +73,7 @@ export class CreateConfigurationSchemaDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  productId?: string;
+  verticalId?: string;
 
   @ApiPropertyOptional({ default: 1 })
   @IsOptional()
@@ -111,7 +111,7 @@ export class CreateConfigurationTemplateDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  productId?: string;
+  verticalId?: string;
 
   @ApiProperty()
   @IsString()
@@ -183,7 +183,7 @@ export class CreateConfigurationBundleDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  productId?: string;
+  verticalId?: string;
 
   @ApiProperty({ type: [ConfigurationTemplateRefDto] })
   @IsArray()
@@ -244,7 +244,7 @@ export class AssignTenantConfigurationDto {
   @ApiProperty()
   @IsString()
   @IsNotEmpty()
-  productId!: string;
+  verticalId!: string;
 
   @ApiProperty({ description: 'P7.1 provisioning request id (required, fail-closed)' })
   @IsString()

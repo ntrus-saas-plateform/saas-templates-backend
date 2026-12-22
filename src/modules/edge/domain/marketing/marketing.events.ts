@@ -49,7 +49,7 @@ export function createMarketingCampaignCreatedEvent(params: {
   actorId: string;
   correlationId: string;
   campaignId: string;
-  productId: string;
+  verticalId: string;
   code: string;
 }) {
   return marketingEvent({
@@ -60,7 +60,7 @@ export function createMarketingCampaignCreatedEvent(params: {
     aggregateId: params.campaignId,
     payload: {
       campaignId: params.campaignId,
-      productId: params.productId,
+      verticalId: params.verticalId,
       code: params.code,
     },
   });
@@ -70,7 +70,7 @@ export function createMarketingCampaignPublishedEvent(params: {
   actorId: string;
   correlationId: string;
   campaignId: string;
-  productId: string;
+  verticalId: string;
   version: number;
 }) {
   return marketingEvent({
@@ -81,7 +81,7 @@ export function createMarketingCampaignPublishedEvent(params: {
     aggregateId: params.campaignId,
     payload: {
       campaignId: params.campaignId,
-      productId: params.productId,
+      verticalId: params.verticalId,
       version: params.version,
     },
   });

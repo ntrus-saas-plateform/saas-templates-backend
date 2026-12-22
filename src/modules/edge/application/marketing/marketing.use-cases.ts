@@ -6,7 +6,7 @@ import {
   type SubmittedConsent,
 } from '../../domain/marketing/marketing-consent.js';
 import {
-  assertCampaignCanPromoteProduct,
+  assertCampaignCanPromoteVertical,
   assertCampaignPublishable,
   assertCampaignStatusTransition,
   assertFormDoesNotProvisionTenant,
@@ -29,7 +29,7 @@ import {
 } from '../../domain/marketing/marketing.events.js';
 import type { CommercialRepositoryPort } from '../../domain/ports/commercial-repository.port.js';
 import type { MarketingRepositoryPort } from '../../domain/ports/marketing-repository.port.js';
-import type { ProductRepositoryPort } from '../../domain/ports/product-repository.port.js';
+import type { VerticalCatalogRepositoryPort } from '../../domain/ports/vertical-catalog-repository.port.js';
 
 export class CreateMarketingStrategyUseCase {
   constructor(
@@ -43,7 +43,6 @@ export class CreateMarketingStrategyUseCase {
     name: string;
     description?: string | null;
     scopeType: string;
-    productId?: string | null;
     verticalId?: string | null;
     marketId?: string | null;
   }) {
@@ -68,7 +67,7 @@ export class CreateMarketingStrategyUseCase {
 
 export class ListMarketingStrategiesUseCase {
   constructor(private readonly marketing: MarketingRepositoryPort) {}
-  execute(opts?: { productId?: string; verticalId?: string }) {
+  execute(opts?: { verticalId?: string; }) {
     return this.marketing.listStrategies(opts);
   }
 }
@@ -81,7 +80,6 @@ export class CreateMarketingAudienceUseCase {
     name: string;
     description?: string | null;
     audienceKind?: string;
-    productId?: string | null;
     verticalId?: string | null;
     rules?: {
       ruleType: string;
@@ -111,7 +109,7 @@ export class CreateMarketingAudienceUseCase {
 
 export class ListMarketingAudiencesUseCase {
   constructor(private readonly marketing: MarketingRepositoryPort) {}
-  execute(opts?: { productId?: string; verticalId?: string }) {
+  execute(opts?: { verticalId?: string; }) {
     return this.marketing.listAudiences(opts);
   }
 }
@@ -119,7 +117,7 @@ export class ListMarketingAudiencesUseCase {
 export class CreateMarketingCampaignUseCase {
   constructor(
     private readonly marketing: MarketingRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly verticals: VerticalCatalogRepositoryPort,
     private readonly commercial: CommercialRepositoryPort,
     private readonly outbox?: ControlPlaneOutboxTransactionService,
   ) {}
@@ -131,8 +129,7 @@ export class CreateMarketingCampaignUseCase {
     description?: string | null;
     campaignType: string;
     objective?: string | null;
-    productId: string;
-    verticalId?: string | null;
+    verticalId: string;
     marketId?: string | null;
     segmentId?: string | null;
     icpId?: string | null;
@@ -145,12 +142,12 @@ export class CreateMarketingCampaignUseCase {
     budgetCurrency?: string | null;
     channels?: unknown[];
   }) {
-    const product = await this.products.findById(input.productId);
-    if (!product) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
-    assertCampaignCanPromoteProduct({
-      productLifecycleStatus: product.lifecycleStatus,
-      commercialAvailability: product.commercialAvailability,
-      requirePublishedProduct: false,
+    const vertical = await this.verticals.findById(input.verticalId);
+    if (!vertical) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
+    assertCampaignCanPromoteVertical({
+      verticalLifecycleStatus: vertical.lifecycleStatus,
+      commercialAvailability: vertical.commercialAvailability,
+      requirePublishedVertical: false,
     });
 
     if (input.offerType && input.offerId) {
@@ -170,7 +167,7 @@ export class CreateMarketingCampaignUseCase {
         actorId: input.actorId,
         correlationId: campaign.id,
         campaignId: campaign.id,
-        productId: campaign.productId,
+        verticalId: campaign.verticalId,
         code: campaign.code,
       });
       await this.outbox.runWithOutbox(EDGE_MARKETING_OUTBOX_TENANT, async (_c, enqueue) => {
@@ -199,7 +196,7 @@ export class CreateMarketingCampaignUseCase {
 
 export class ListMarketingCampaignsUseCase {
   constructor(private readonly marketing: MarketingRepositoryPort) {}
-  execute(opts?: { productId?: string; status?: string; verticalId?: string }) {
+  execute(opts?: { verticalId?: string; status?: string; }) {
     return this.marketing.listCampaigns(opts);
   }
 }
@@ -262,7 +259,7 @@ export class ApproveMarketingCampaignUseCase {
 export class PublishMarketingCampaignUseCase {
   constructor(
     private readonly marketing: MarketingRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly verticals: VerticalCatalogRepositoryPort,
     private readonly commercial: CommercialRepositoryPort,
     private readonly outbox?: ControlPlaneOutboxTransactionService,
   ) {}
@@ -271,12 +268,12 @@ export class PublishMarketingCampaignUseCase {
     const campaign = await this.marketing.getCampaign(input.campaignId);
     if (!campaign) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Campaign not found');
 
-    const product = await this.products.findById(campaign.productId);
-    if (!product) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
-    assertCampaignCanPromoteProduct({
-      productLifecycleStatus: product.lifecycleStatus,
-      commercialAvailability: product.commercialAvailability,
-      requirePublishedProduct: true,
+    const vertical = await this.verticals.findById(campaign.verticalId);
+    if (!vertical) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
+    assertCampaignCanPromoteVertical({
+      verticalLifecycleStatus: vertical.lifecycleStatus,
+      commercialAvailability: vertical.commercialAvailability,
+      requirePublishedVertical: true,
     });
 
     if (campaign.offerType && campaign.offerId) {
@@ -310,7 +307,7 @@ export class PublishMarketingCampaignUseCase {
         actorId: input.actorId,
         correlationId: published.id,
         campaignId: published.id,
-        productId: published.productId,
+        verticalId: published.verticalId,
         version: published.version,
       });
       await this.outbox.runWithOutbox(EDGE_MARKETING_OUTBOX_TENANT, async (_c, enqueue) => {
@@ -345,7 +342,7 @@ export class CreateMarketingFormUseCase {
     name: string;
     formType: string;
     slug: string;
-    productId?: string | null;
+    verticalId?: string | null;
     campaignId?: string | null;
     fields?: unknown[];
     requiredConsents?: unknown[];
@@ -362,7 +359,7 @@ export class CreateMarketingFormUseCase {
 
 export class ListMarketingFormsUseCase {
   constructor(private readonly marketing: MarketingRepositoryPort) {}
-  execute(opts?: { productId?: string; verticalId?: string }) {
+  execute(opts?: { verticalId?: string; }) {
     return this.marketing.listForms(opts);
   }
 }
@@ -428,7 +425,7 @@ export class SubmitMarketingFormPublicUseCase {
     if (!lead) {
       lead = await this.marketing.createLead({
         emailNormalized,
-        primaryProductId: form.productId,
+        primaryVerticalId: form.verticalId,
         sourceType: form.formType,
         sourceCampaignId: form.campaignId,
         sourceFormId: form.id,
@@ -467,7 +464,7 @@ export class SubmitMarketingFormPublicUseCase {
       utm: input.utm,
       sourceUrl: input.sourceUrl,
       campaignId: form.campaignId,
-      productId: form.productId,
+      verticalId: form.verticalId,
       status: 'PROCESSED',
     });
 
@@ -520,7 +517,7 @@ export class SubmitMarketingFormPublicUseCase {
 
 export class ListMarketingLeadsUseCase {
   constructor(private readonly marketing: MarketingRepositoryPort) {}
-  execute(opts?: { status?: string; productId?: string; verticalId?: string; limit?: number }) {
+  execute(opts?: { status?: string; verticalId?: string;  limit?: number }) {
     return this.marketing.listLeads(opts);
   }
 }
@@ -666,7 +663,6 @@ export class CreateMarketingBudgetUseCase {
     scopeType: string;
     currency: string;
     plannedAmount: string;
-    productId?: string | null;
     verticalId?: string | null;
     campaignId?: string | null;
   }) {

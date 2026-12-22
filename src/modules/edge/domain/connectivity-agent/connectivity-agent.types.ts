@@ -45,7 +45,7 @@ export type ConnectivityAgentRecord = {
   agentCode: string;
   displayName: string;
   tenantId: string | null;
-  productId: string | null;
+  verticalId: string | null;
   deploymentProfileCode: string | null;
   agentStatus: AgentStatus | string;
   publicKeyRef: string;

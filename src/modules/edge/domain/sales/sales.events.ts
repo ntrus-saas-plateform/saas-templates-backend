@@ -297,7 +297,7 @@ export function createOfferConfigurationCreatedEvent(params: {
   correlationId: string;
   configurationId: string;
   opportunityId: string;
-  productId: string;
+  verticalId: string;
 }) {
   return salesEvent({
     eventType: 'sales.offer_configuration.created.v1',
@@ -308,7 +308,7 @@ export function createOfferConfigurationCreatedEvent(params: {
     payload: {
       configurationId: params.configurationId,
       opportunityId: params.opportunityId,
-      productId: params.productId,
+      verticalId: params.verticalId,
     },
   });
 }

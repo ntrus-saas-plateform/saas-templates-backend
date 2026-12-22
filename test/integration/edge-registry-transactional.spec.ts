@@ -11,8 +11,8 @@ import { PgControlPlaneOutboxStore } from '../../src/shared/messaging/pg-control
 import { PgAuditEventRepository } from '../../src/modules/edge/infrastructure/persistence/pg-audit-event.repository.js';
 import { PgRegistryRepository } from '../../src/modules/edge/infrastructure/registry/pg-registry.repository.js';
 import {
-  RegisterProductUseCase,
-  UpdateProductRegistryUseCase,
+  RegisterVerticalUseCase,
+  UpdateVerticalRegistryUseCase,
 } from '../../src/modules/edge/application/registry/registry.use-cases.js';
 import type { AuditEventRepositoryPort } from '../../src/modules/edge/domain/ports/audit-event-repository.port.js';
 import type { RegistryRepositoryPort } from '../../src/modules/edge/domain/registry/registry-repository.port.js';
@@ -23,7 +23,7 @@ const ACTOR_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 describe.skipIf(!runTestcontainers)('P7.2 registry transactional atomicity (Testcontainers)', () => {
   let container: StartedPostgreSqlContainer;
   let pool: pg.Pool;
-  let productId: string;
+  let verticalId: string;
   let seq = 0;
 
   const cpDb = {
@@ -72,7 +72,7 @@ describe.skipIf(!runTestcontainers)('P7.2 registry transactional atomicity (Test
 
   async function counts() {
     const [registry, history, audit, outbox] = await Promise.all([
-      pool.query<{ c: string }>(`SELECT COUNT(*)::text AS c FROM edge_p7_product_registry`),
+      pool.query<{ c: string }>(`SELECT COUNT(*)::text AS c FROM edge_p7_vertical_registry`),
       pool.query<{ c: string }>(`SELECT COUNT(*)::text AS c FROM edge_p7_registry_history`),
       pool.query<{ c: string }>(`SELECT COUNT(*)::text AS c FROM edge_audit_events`),
       pool.query<{ c: string }>(
@@ -88,7 +88,7 @@ describe.skipIf(!runTestcontainers)('P7.2 registry transactional atomicity (Test
     };
   }
 
-  async function seedProduct(): Promise<string> {
+  async function seedVertical(): Promise<string> {
     seq += 1;
     const code = `p72-prod-${seq}`;
     const vertical = await pool.query<{ id: string }>(
@@ -97,13 +97,7 @@ describe.skipIf(!runTestcontainers)('P7.2 registry transactional atomicity (Test
        RETURNING id`,
       [`p72-v-${seq}`, `P72 Vertical ${seq}`],
     );
-    const product = await pool.query<{ id: string }>(
-      `INSERT INTO edge_products (code, slug, name, vertical_id, lifecycle_status, commercial_availability)
-       VALUES ($1, $1, $2, $3, 'PUBLISHED', 'AVAILABLE')
-       RETURNING id`,
-      [code, `Product ${seq}`, vertical.rows[0].id],
-    );
-    return product.rows[0].id;
+    return vertical.rows[0].id;
   }
 
   beforeAll(async () => {
@@ -120,7 +114,7 @@ describe.skipIf(!runTestcontainers)('P7.2 registry transactional atomicity (Test
       password: container.getPassword(),
     });
     const result = await applyControlPlaneMigrations(pool);
-    expect(result.applied).toContain('096_edge_p7_product_platform_runtime_registry');
+    expect(result.applied).toContain('096_edge_p7_vertical_platform_runtime_registry');
     // Edge control-plane outbox tenants are logical strings (edge-control-plane),
     // while migration 021 typed tenant_id as UUID FK. Loosen for TX proof only.
     await pool.query(`
@@ -137,22 +131,22 @@ describe.skipIf(!runTestcontainers)('P7.2 registry transactional atomicity (Test
   });
 
   beforeEach(async () => {
-    productId = await seedProduct();
+    verticalId = await seedVertical();
   });
 
   it('happy path: registry + history + audit + outbox land in one TX', async () => {
     const before = await counts();
-    const products = { findById: vi.fn(async () => ({ id: productId })) };
-    const uc = new RegisterProductUseCase(
+    const verticals = { findById: vi.fn(async () => ({ id: verticalId })) };
+    const uc = new RegisterVerticalUseCase(
       buildRepo(),
-      products as never,
+      verticals as never,
       buildOutbox(),
       buildAudit(),
     );
 
     const record = await uc.execute({
       actorId: ACTOR_ID,
-      productId,
+      verticalId,
       code: `REG-${seq}`,
       name: `Registry ${seq}`,
     });
@@ -169,7 +163,7 @@ describe.skipIf(!runTestcontainers)('P7.2 registry transactional atomicity (Test
        WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 1`,
       [EDGE_P7_OUTBOX_TENANT],
     );
-    expect(outboxRow.rows[0]?.event_type).toContain('registry.product.registered');
+    expect(outboxRow.rows[0]?.event_type).toContain('registry.vertical.registered');
   }, 60_000);
 
   it('rolls back all four writes when audit fails inside TX', async () => {
@@ -182,10 +176,10 @@ describe.skipIf(!runTestcontainers)('P7.2 registry transactional atomicity (Test
       },
       list: (p) => realAudit.list(p),
     };
-    const products = { findById: vi.fn(async () => ({ id: productId })) };
-    const uc = new RegisterProductUseCase(
+    const verticals = { findById: vi.fn(async () => ({ id: verticalId })) };
+    const uc = new RegisterVerticalUseCase(
       buildRepo(),
-      products as never,
+      verticals as never,
       buildOutbox(),
       failingAudit,
     );
@@ -193,7 +187,7 @@ describe.skipIf(!runTestcontainers)('P7.2 registry transactional atomicity (Test
     await expect(
       uc.execute({
         actorId: ACTOR_ID,
-        productId,
+        verticalId,
         code: `REG-AUDIT-FAIL-${seq}`,
         name: `Audit fail ${seq}`,
       }),
@@ -214,10 +208,10 @@ describe.skipIf(!runTestcontainers)('P7.2 registry transactional atomicity (Test
       markFailed: (t, id, err) => realStore.markFailed(t, id, err),
       markDeadLetter: (t, id, err) => realStore.markDeadLetter(t, id, err),
     };
-    const products = { findById: vi.fn(async () => ({ id: productId })) };
-    const uc = new RegisterProductUseCase(
+    const verticals = { findById: vi.fn(async () => ({ id: verticalId })) };
+    const uc = new RegisterVerticalUseCase(
       buildRepo(),
-      products as never,
+      verticals as never,
       buildOutbox(buildTxManager(), failingStore),
       buildAudit(),
     );
@@ -225,7 +219,7 @@ describe.skipIf(!runTestcontainers)('P7.2 registry transactional atomicity (Test
     await expect(
       uc.execute({
         actorId: ACTOR_ID,
-        productId,
+        verticalId,
         code: `REG-OUTBOX-FAIL-${seq}`,
         name: `Outbox fail ${seq}`,
       }),
@@ -248,10 +242,10 @@ describe.skipIf(!runTestcontainers)('P7.2 registry transactional atomicity (Test
         return typeof value === 'function' ? value.bind(target) : value;
       },
     });
-    const products = { findById: vi.fn(async () => ({ id: productId })) };
-    const uc = new RegisterProductUseCase(
+    const verticals = { findById: vi.fn(async () => ({ id: verticalId })) };
+    const uc = new RegisterVerticalUseCase(
       sabotaged,
-      products as never,
+      verticals as never,
       buildOutbox(),
       buildAudit(),
     );
@@ -259,7 +253,7 @@ describe.skipIf(!runTestcontainers)('P7.2 registry transactional atomicity (Test
     await expect(
       uc.execute({
         actorId: ACTOR_ID,
-        productId,
+        verticalId,
         code: `REG-HIST-FAIL-${seq}`,
         name: `History fail ${seq}`,
       }),
@@ -269,22 +263,22 @@ describe.skipIf(!runTestcontainers)('P7.2 registry transactional atomicity (Test
   }, 60_000);
 
   it('rolls back update mutation on expectedVersion conflict', async () => {
-    const products = { findById: vi.fn(async () => ({ id: productId })) };
-    const register = new RegisterProductUseCase(
+    const verticals = { findById: vi.fn(async () => ({ id: verticalId })) };
+    const register = new RegisterVerticalUseCase(
       buildRepo(),
-      products as never,
+      verticals as never,
       buildOutbox(),
       buildAudit(),
     );
     const created = await register.execute({
       actorId: ACTOR_ID,
-      productId,
+      verticalId,
       code: `REG-VER-${seq}`,
       name: `Version ${seq}`,
     });
     const before = await counts();
 
-    const update = new UpdateProductRegistryUseCase(buildRepo(), buildOutbox(), buildAudit());
+    const update = new UpdateVerticalRegistryUseCase(buildRepo(), buildOutbox(), buildAudit());
     await expect(
       update.execute({
         actorId: ACTOR_ID,
@@ -297,7 +291,7 @@ describe.skipIf(!runTestcontainers)('P7.2 registry transactional atomicity (Test
     const after = await counts();
     expect(after).toEqual(before);
     const row = await pool.query<{ name: string; version: number }>(
-      `SELECT name, version FROM edge_p7_product_registry WHERE id = $1`,
+      `SELECT name, version FROM edge_p7_vertical_registry WHERE id = $1`,
       [created.id],
     );
     expect(row.rows[0]?.name).toBe(`Version ${seq}`);

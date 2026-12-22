@@ -13,7 +13,7 @@ export enum ReadinessEvaluationStatus {
 
 export enum ReadinessCheckPhase {
   P71_AUTH = 'P71_AUTH',
-  P75_PRODUCT_CONTROL = 'P75_PRODUCT_CONTROL',
+  P75_VERTICAL_CONTROL = 'P75_VERTICAL_CONTROL',
   P76_INFRA = 'P76_INFRA',
   P77_KEYCLOAK = 'P77_KEYCLOAK',
   P78_CONFIGURATION = 'P78_CONFIGURATION',
@@ -63,7 +63,7 @@ export const READINESS_CHECK_CODES = [
   'configuration.deployed',
   'entitlements.deployed',
   'experience.ready',
-  'product_control.reachable',
+  'vertical_control.reachable',
   'aggregate.ready',
 ] as const;
 
@@ -72,7 +72,7 @@ export type ReadinessCheckCode = (typeof READINESS_CHECK_CODES)[number];
 export type TenantReadinessEvaluationRecord = {
   id: string;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId: string | null;
   accountId: string | null;
   provisioningRequestId: string;
@@ -111,7 +111,7 @@ export type ReadinessCheckRecord = {
 export type ActivationRecordRecord = {
   id: string;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId: string | null;
   accountId: string | null;
   provisioningRequestId: string;
@@ -138,7 +138,7 @@ export type ActivationRunRecord = {
   activationRecordId: string;
   evaluationId: string | null;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   operation: string;
   workflowId: string | null;
   outcome: string;
@@ -177,7 +177,7 @@ export const READINESS_HANDLER_KEYS = [
   'readiness.check_configuration',
   'readiness.check_entitlements',
   'readiness.check_experience',
-  'readiness.check_product_control',
+  'readiness.check_vertical_control',
   'readiness.aggregate',
 ] as const;
 

@@ -30,7 +30,7 @@ export enum LifecycleErrorCode {
 export type TenantLifecycleRecord = {
   id: string;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId: string | null;
   accountId: string | null;
   provisioningRequestId: string;
@@ -59,7 +59,7 @@ export type LifecycleRunRecord = {
   id: string;
   lifecycleRecordId: string;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   operation: string;
   workflowId: string | null;
   outcome: string;
@@ -106,8 +106,8 @@ export const LIFECYCLE_HANDLER_KEYS = [
   'lifecycle.coord_experience_resume',
   'lifecycle.coord_infra_quiesce',
   'lifecycle.coord_infra_resume',
-  'lifecycle.coord_product_control_suspend',
-  'lifecycle.coord_product_control_resume',
+  'lifecycle.coord_vertical_control_suspend',
+  'lifecycle.coord_vertical_control_resume',
   'lifecycle.verify',
 ] as const;
 

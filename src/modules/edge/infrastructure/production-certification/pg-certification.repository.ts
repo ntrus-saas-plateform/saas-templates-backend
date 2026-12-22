@@ -81,7 +81,7 @@ export class PgCertificationRepository implements CertificationRepositoryPort {
       code: str(row.code),
       name: str(row.name),
       description: strOrNull(row.description),
-      productId: strOrNull(row.product_id),
+      verticalId: strOrNull(row.vertical_id),
       deploymentProfileCode: strOrNull(row.deployment_profile_code),
       packageStatus: str(row.package_status),
       scope: asJson(row.scope, {}),
@@ -167,7 +167,7 @@ export class PgCertificationRepository implements CertificationRepositoryPort {
     try {
       const rows = await this.q(
         `INSERT INTO edge_p7_certification_packages (
-           id, code, name, description, product_id, deployment_profile_code,
+           id, code, name, description, vertical_id, deployment_profile_code,
            package_status, scope, gate_results, evidence_manifest,
            certified_at, revoked_at, revocation_reason, workflow_id,
            provisioning_request_id, authorization_row_id, authorization_version,
@@ -184,7 +184,7 @@ export class PgCertificationRepository implements CertificationRepositoryPort {
           input.code,
           input.name,
           input.description,
-          input.productId,
+          input.verticalId,
           input.deploymentProfileCode,
           input.packageStatus,
           JSON.stringify(input.scope ?? {}),
@@ -224,7 +224,7 @@ export class PgCertificationRepository implements CertificationRepositoryPort {
 
   async listPackages(filter: {
     status?: string;
-    productId?: string;
+    verticalId?: string;
     deploymentProfileCode?: string;
     q?: string;
     limit?: number;
@@ -237,7 +237,7 @@ export class PgCertificationRepository implements CertificationRepositoryPort {
       where.push(clause.replace('?', `$${params.length}`));
     };
     if (filter.status) add('package_status = ?', filter.status);
-    if (filter.productId) add('product_id = ?::uuid', filter.productId);
+    if (filter.verticalId) add('vertical_id = ?::uuid', filter.verticalId);
     if (filter.deploymentProfileCode) add('deployment_profile_code = ?', filter.deploymentProfileCode);
     if (filter.q) {
       params.push(`%${filter.q}%`);
@@ -275,7 +275,7 @@ export class PgCertificationRepository implements CertificationRepositoryPort {
     if (patch.code !== undefined) set('code', patch.code);
     if (patch.name !== undefined) set('name', patch.name);
     if (patch.description !== undefined) set('description', patch.description);
-    if (patch.productId !== undefined) set('product_id', patch.productId, '::uuid');
+    if (patch.verticalId !== undefined) set('vertical_id', patch.verticalId, '::uuid');
     if (patch.deploymentProfileCode !== undefined) {
       set('deployment_profile_code', patch.deploymentProfileCode);
     }

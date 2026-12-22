@@ -4,7 +4,7 @@ import { scoreSegmentPriority } from './segment-priority.js';
 const weights = {
   marketAttractiveness: 0.15,
   strategicFit: 0.15,
-  productReadiness: 0.15,
+  verticalReadiness: 0.15,
   competitiveIntensity: 0.1,
   acquisitionComplexity: 0.1,
   revenuePotential: 0.1,

@@ -80,7 +80,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
       accountId: String(r.account_id),
       version: Number(r.version),
       status: String(r.status),
-      productId: String(r.product_id),
+      verticalId: String(r.vertical_id),
       planId: (r.plan_id as string | null) ?? null,
       solutionPackageId: (r.solution_package_id as string | null) ?? null,
       addonIds: (r.addon_ids as unknown[]) ?? [],
@@ -179,7 +179,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
       contractType: String(r.contract_type),
       status: String(r.status),
       currentVersion: Number(r.current_version),
-      productId: (r.product_id as string | null) ?? null,
+      verticalId: (r.vertical_id as string | null) ?? null,
       currency: String(r.currency),
       contractValue: r.contract_value != null ? String(r.contract_value) : null,
       commercialTermsSnapshot:
@@ -202,7 +202,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
       opportunityId: (r.opportunity_id as string | null) ?? null,
       quoteId: (r.quote_id as string | null) ?? null,
       status: String(r.status),
-      productId: (r.product_id as string | null) ?? null,
+      verticalId: (r.vertical_id as string | null) ?? null,
       currency: String(r.currency),
       totalAmount: String(r.total_amount),
       commercialTerms: (r.commercial_terms as Record<string, unknown>) ?? {},
@@ -370,7 +370,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
     opportunityId: string;
     accountId: string;
     version: number;
-    productId: string;
+    verticalId: string;
     planId?: string | null;
     solutionPackageId?: string | null;
     addonIds?: unknown[];
@@ -385,7 +385,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
   }): Promise<OfferConfiguration> {
     const rows = await this.q(
       `INSERT INTO edge_sales_offer_configurations (
-         opportunity_id, account_id, version, product_id, plan_id, solution_package_id, addon_ids,
+         opportunity_id, account_id, version, vertical_id, plan_id, solution_package_id, addon_ids,
          currency, list_amount, net_amount, eligibility_decision, p2_snapshot, configurator_result,
          commercial_terms, created_by, status
        ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$12::jsonb,$13::jsonb,$14::jsonb,$15,'VALIDATED')
@@ -394,7 +394,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
         input.opportunityId,
         input.accountId,
         input.version,
-        input.productId,
+        input.verticalId,
         input.planId ?? null,
         input.solutionPackageId ?? null,
         JSON.stringify(input.addonIds ?? []),
@@ -453,7 +453,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
       discountPercent?: number;
       discountAmount?: number;
       lineTotal: number;
-      productId?: string | null;
+      verticalId?: string | null;
       planId?: string | null;
       packageId?: string | null;
       addonId?: string | null;
@@ -512,7 +512,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
       for (const line of input.lines ?? []) {
         await client.query(
           `INSERT INTO edge_sales_quote_lines (
-             quote_id, version, line_number, line_type, product_id, plan_id, package_id, addon_id,
+             quote_id, version, line_number, line_type, vertical_id, plan_id, package_id, addon_id,
              description, quantity, unit_price, discount_percent, discount_amount, line_total,
              pricing_model, p2_refs
            ) VALUES ($1,1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb)`,
@@ -520,7 +520,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
             quote.id,
             line.lineNumber,
             line.lineType ?? 'PLAN',
-            line.productId ?? null,
+            line.verticalId ?? null,
             line.planId ?? null,
             line.packageId ?? null,
             line.addonId ?? null,
@@ -610,7 +610,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
       discountPercent?: number;
       discountAmount?: number;
       lineTotal: number;
-      productId?: string | null;
+      verticalId?: string | null;
       planId?: string | null;
       packageId?: string | null;
       addonId?: string | null;
@@ -670,7 +670,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
       for (const line of input.lines) {
         await client.query(
           `INSERT INTO edge_sales_quote_lines (
-             quote_id, version, line_number, line_type, product_id, plan_id, package_id, addon_id,
+             quote_id, version, line_number, line_type, vertical_id, plan_id, package_id, addon_id,
              description, quantity, unit_price, discount_percent, discount_amount, line_total,
              pricing_model, p2_refs
            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb)`,
@@ -679,7 +679,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
             nextVersion,
             line.lineNumber,
             line.lineType ?? 'PLAN',
-            line.productId ?? null,
+            line.verticalId ?? null,
             line.planId ?? null,
             line.packageId ?? null,
             line.addonId ?? null,
@@ -927,45 +927,45 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
     if (opts?.verticalId) {
       params.push(opts.verticalId);
       const v = `$${params.length}`;
-      // Scope via subject → opportunity/product/vertical (covers primary commercial subjects).
+      // Scope via subject → opportunity/vertical/vertical (covers primary commercial subjects).
       verticalClause = `
          AND (
            (subject_type = 'OPPORTUNITY' AND subject_id IN (
              SELECT id FROM edge_sales_opportunities
              WHERE vertical_id = ${v}
-                OR product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})
+                OR vertical_id IN (SELECT id FROM edge_verticals WHERE id = ${v})
            ))
            OR (subject_type = 'DISCOUNT_REQUEST' AND subject_id IN (
              SELECT d.id FROM edge_sales_discount_requests d
              JOIN edge_sales_opportunities o ON o.id = d.opportunity_id
              WHERE o.vertical_id = ${v}
-                OR o.product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})
+                OR o.vertical_id IN (SELECT id FROM edge_verticals WHERE id = ${v})
            ))
            OR (subject_type = 'OFFER_CONFIGURATION' AND subject_id IN (
              SELECT id FROM edge_sales_offer_configurations
              WHERE vertical_id = ${v}
-                OR product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})
+                OR vertical_id IN (SELECT id FROM edge_verticals WHERE id = ${v})
            ))
            OR (subject_type = 'QUOTE' AND subject_id IN (
              SELECT q.id FROM edge_sales_quotes q
              JOIN edge_sales_opportunities o ON o.id = q.opportunity_id
              WHERE o.vertical_id = ${v}
-                OR o.product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})
+                OR o.vertical_id IN (SELECT id FROM edge_verticals WHERE id = ${v})
            ))
            OR (subject_type = 'PROPOSAL' AND subject_id IN (
              SELECT p.id FROM edge_sales_proposals p
              JOIN edge_sales_opportunities o ON o.id = p.opportunity_id
              WHERE o.vertical_id = ${v}
-                OR o.product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})
+                OR o.vertical_id IN (SELECT id FROM edge_verticals WHERE id = ${v})
            ))
            OR (subject_type = 'CONTRACT' AND subject_id IN (
              SELECT id FROM edge_sales_contracts
-             WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})
+             WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = ${v})
            ))
            OR (subject_type = 'SALES_ORDER' AND subject_id IN (
              SELECT id FROM edge_sales_orders
              WHERE vertical_id = ${v}
-                OR product_id IN (SELECT id FROM edge_products WHERE vertical_id = ${v})
+                OR vertical_id IN (SELECT id FROM edge_verticals WHERE id = ${v})
            ))
          )`;
     }
@@ -1020,7 +1020,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
     opportunityId?: string | null;
     quoteId?: string | null;
     contractType?: string;
-    productId?: string | null;
+    verticalId?: string | null;
     currency?: string;
     contractValue?: number | null;
     commercialTermsSnapshot?: Record<string, unknown>;
@@ -1030,7 +1030,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
   }): Promise<SalesContract> {
     const rows = await this.q(
       `INSERT INTO edge_sales_contracts (
-         contract_number, account_id, opportunity_id, quote_id, contract_type, product_id,
+         contract_number, account_id, opportunity_id, quote_id, contract_type, vertical_id,
          currency, contract_value, commercial_terms_snapshot, parties, signers, created_by
        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,$11::jsonb,$12)
        RETURNING *`,
@@ -1040,7 +1040,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
         input.opportunityId ?? null,
         input.quoteId ?? null,
         input.contractType ?? 'SAAS_SUBSCRIPTION',
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.currency ?? 'USD',
         input.contractValue ?? null,
         JSON.stringify(input.commercialTermsSnapshot ?? {}),
@@ -1168,7 +1168,6 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
     contractId?: string | null;
     opportunityId?: string | null;
     quoteId?: string | null;
-    productId?: string | null;
     verticalId?: string | null;
     currency?: string;
     totalAmount?: number;
@@ -1180,10 +1179,10 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
   }): Promise<SalesOrder> {
     const rows = await this.q(
       `INSERT INTO edge_sales_orders (
-         order_number, account_id, contract_id, opportunity_id, quote_id, product_id, vertical_id,
+         order_number, account_id, contract_id, opportunity_id, quote_id, vertical_id,
          currency, total_amount, commercial_terms, offer_configuration, requested_go_live_date,
          owner_administrator_id, created_by
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11::jsonb,$12,$13,$14)
+       ) VALUES ($1,$2,$3,$4,$5,COALESCE($6::uuid, $7::uuid),$8,$9,$10::jsonb,$11::jsonb,$12,$13,$14)
        RETURNING *`,
       [
         input.orderNumber,
@@ -1191,7 +1190,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
         input.contractId ?? null,
         input.opportunityId ?? null,
         input.quoteId ?? null,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.verticalId ?? null,
         input.currency ?? 'USD',
         input.totalAmount ?? 0,
@@ -1371,12 +1370,12 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
     externalSystem: string;
     externalRef: string;
     refType?: string;
-    productId?: string | null;
+    verticalId?: string | null;
     confirmed?: boolean;
   }): Promise<void> {
     await this.q(
       `INSERT INTO edge_sales_provisioning_references (
-         handoff_id, account_id, external_system, external_ref, ref_type, product_id, confirmed, confirmed_at
+         handoff_id, account_id, external_system, external_ref, ref_type, vertical_id, confirmed, confirmed_at
        ) VALUES ($1,$2,$3,$4,$5,$6,$7, CASE WHEN $7 THEN NOW() ELSE NULL END)
        ON CONFLICT (external_system, external_ref) DO UPDATE
          SET confirmed = EXCLUDED.confirmed,
@@ -1387,7 +1386,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
         input.externalSystem,
         input.externalRef,
         input.refType ?? 'TENANT',
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.confirmed ?? false,
       ],
     );
@@ -1397,7 +1396,6 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
     model: 'PIPELINE' | 'WEIGHTED' | 'BEST_CASE' | 'COMMIT' | 'MOST_LIKELY';
     ownerAdministratorId?: string | null;
     teamId?: string | null;
-    productId?: string | null;
     verticalId?: string | null;
   }): Promise<{
     currency: string;
@@ -1429,7 +1427,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
        WHERE status IN ('OPEN','REOPENED')
          AND ($2::uuid IS NULL OR owner_administrator_id = $2)
          AND ($3::uuid IS NULL OR team_id = $3)
-         AND ($4::uuid IS NULL OR product_id = $4)
+         AND ($4::uuid IS NULL OR vertical_id = $4)
          AND ($5::uuid IS NULL OR account_id IN
               (SELECT id FROM edge_sales_commercial_accounts WHERE vertical_id = $5))
        GROUP BY currency
@@ -1439,7 +1437,7 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
         input.model,
         input.ownerAdministratorId ?? null,
         input.teamId ?? null,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.verticalId ?? null,
       ],
     );
@@ -1453,7 +1451,6 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
         filters: {
           ownerAdministratorId: input.ownerAdministratorId ?? null,
           teamId: input.teamId ?? null,
-          productId: input.productId ?? null,
           verticalId: input.verticalId ?? null,
         },
       },

@@ -115,7 +115,7 @@ export class CreateKeycloakTopologyDto {
   @ApiProperty()
   @IsString()
   @IsNotEmpty()
-  productId!: string;
+  verticalId!: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -187,7 +187,7 @@ export class KeycloakPaginationQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  productId?: string;
+  verticalId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

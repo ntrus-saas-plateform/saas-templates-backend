@@ -24,14 +24,14 @@ import {
   SYNTIX_PLANS,
 } from './syntix-pharma-catalog.seed.js';
 import {
-  defaultProfileForProductCode,
-  type EdgeProductFamily,
-} from './product-family-bindings.js';
+  defaultProfileForVerticalCode,
+  type EdgeVerticalFamily,
+} from './vertical-family-bindings.js';
 
 export type CommercialPlanEntitlementSnapshot = {
   planCode: string;
-  productFamily: string;
-  productCode: string;
+  verticalFamily: string;
+  verticalCode: string;
   profileCode: string | null;
   capabilities: EntitlementSource[];
   roadmapStatus: 'BEACHHEAD' | 'PLANNED_STUB' | 'CONTROLLED_ROLLOUT';
@@ -40,8 +40,8 @@ export type CommercialPlanEntitlementSnapshot = {
 
 export type CommercialPackageEntitlementSnapshot = {
   packageCode: string;
-  productFamily: string;
-  productCode: string;
+  verticalFamily: string;
+  verticalCode: string;
   profileCode: string | null;
   capabilities: EntitlementSource[];
   sellable: boolean;
@@ -49,9 +49,9 @@ export type CommercialPackageEntitlementSnapshot = {
 
 /**
  * Mirror of BB `FAMILY_BY_PROFILE` (ADR-055) for Edge-side assurance — doc 39 W4.
- * Keep in sync with `edge-business-backend/.../product-family.ts`.
+ * Keep in sync with `edge-business-backend/.../vertical-family.ts`.
  */
-export const EDGE_FAMILY_BY_PROFILE: Readonly<Record<string, EdgeProductFamily>> = Object.freeze({
+export const EDGE_FAMILY_BY_PROFILE: Readonly<Record<string, EdgeVerticalFamily>> = Object.freeze({
   PHARMACY: 'SYNTIX_PHARMA',
   WHOLESALE: 'SYNTIX_PHARMA',
   DISTRIBUTION: 'SYNTIX_PHARMA',
@@ -73,15 +73,15 @@ export const EDGE_FAMILY_BY_PROFILE: Readonly<Record<string, EdgeProductFamily>>
   HOTEL_HOSPITALITY: 'OKAPI_HOSPITALITY',
 });
 
-export function productFamilyForProfileCode(profileCode: string | null | undefined): EdgeProductFamily {
+export function verticalFamilyForProfileCode(profileCode: string | null | undefined): EdgeVerticalFamily {
   const canonical = profileCode?.trim().toUpperCase() ?? '';
   return EDGE_FAMILY_BY_PROFILE[canonical] ?? 'OKAPI_OTHER';
 }
 
 export type CommercialPlanCapabilityRow = {
   readonly planCode: string;
-  readonly productFamily: string;
-  readonly productCode: string;
+  readonly verticalFamily: string;
+  readonly verticalCode: string;
   readonly profileCode: string;
   /** Commercial module keys → BB `capability_definitions` / ModuleGuard. */
   readonly moduleCapabilityCodes: readonly string[];
@@ -96,7 +96,7 @@ const QUOTA_CAPABILITY_CODES = new Set([
   'max_warehouses',
   'max_pos_terminals',
   'max_customers',
-  'max_products',
+  'max_verticals',
 ]);
 
 function splitModuleAndQuotaCodes(sources: readonly EntitlementSource[]): {
@@ -119,8 +119,8 @@ function splitModuleAndQuotaCodes(sources: readonly EntitlementSource[]): {
   return { modules, quotas };
 }
 
-function capabilityCatalogIsPlanned(productFamily: string, code: string): boolean {
-  switch (productFamily) {
+function capabilityCatalogIsPlanned(verticalFamily: string, code: string): boolean {
+  switch (verticalFamily) {
     case 'SYNTIX_PHARMA': {
       const row = SYNTIX_CAPABILITIES.find((c) => c.code === code);
       return !row || row.technicalStatus === 'PLANNED';
@@ -142,9 +142,9 @@ function capabilityCatalogIsPlanned(productFamily: string, code: string): boolea
   }
 }
 
-function capabilityCatalogHasCode(productFamily: string, code: string): boolean {
+function capabilityCatalogHasCode(verticalFamily: string, code: string): boolean {
   if (QUOTA_CAPABILITY_CODES.has(code)) {
-    switch (productFamily) {
+    switch (verticalFamily) {
       case 'SYNTIX_PHARMA':
         return SYNTIX_CAPABILITIES.some((c) => c.code === code);
       case 'OKAPI_RESTAURANT':
@@ -157,7 +157,7 @@ function capabilityCatalogHasCode(productFamily: string, code: string): boolean 
         return false;
     }
   }
-  return !capabilityCatalogIsPlanned(productFamily, code);
+  return !capabilityCatalogIsPlanned(verticalFamily, code);
 }
 
 /** Machine-readable plan → commercial cap codes (Pharma / Restaurant / Café / Retail / Hospitality). */
@@ -176,8 +176,8 @@ export function commercialPlanCapabilityMatrix(): readonly CommercialPlanCapabil
     const { modules, quotas } = splitModuleAndQuotaCodes(snap.capabilities);
     rows.push({
       planCode: snap.planCode,
-      productFamily: snap.productFamily,
-      productCode: snap.productCode,
+      verticalFamily: snap.verticalFamily,
+      verticalCode: snap.verticalCode,
       profileCode: snap.profileCode,
       moduleCapabilityCodes: modules,
       quotaCapabilityCodes: quotas,
@@ -194,13 +194,13 @@ export function assertPlanCapsAlignCapabilityCatalog(planCode: string): void {
   if (!snap) {
     throw new Error(`COMMERCIAL_CAP_UNKNOWN_PLAN: ${planCode}`);
   }
-  const family = productFamilyForProfileCode(snap.profileCode);
-  if (family !== snap.productFamily) {
+  const family = verticalFamilyForProfileCode(snap.profileCode);
+  if (family !== snap.verticalFamily) {
     throw new Error(
-      `PROFILE_FAMILY_MISMATCH: ${snap.profileCode} → ${family}, expected ${snap.productFamily}`,
+      `PROFILE_FAMILY_MISMATCH: ${snap.profileCode} → ${family}, expected ${snap.verticalFamily}`,
     );
   }
-  const catalogFamily = snap.productFamily;
+  const catalogFamily = snap.verticalFamily;
   const { modules, quotas } = splitModuleAndQuotaCodes(snap.capabilities);
   for (const code of modules) {
     if (!capabilityCatalogHasCode(catalogFamily, code)) {
@@ -262,8 +262,8 @@ export function commercialPlanEntitlementSnapshot(
   if (code === RESTAURANT_CAFE_CONTROLLED_PLAN.code) {
     return {
       planCode: RESTAURANT_CAFE_CONTROLLED_PLAN.code,
-      productFamily: 'OKAPI_RESTAURANT',
-      productCode: 'OKAPI_RESTAURANT',
+      verticalFamily: 'OKAPI_RESTAURANT',
+      verticalCode: 'OKAPI_RESTAURANT',
       profileCode: RESTAURANT_CAFE_CONTROLLED_PLAN.bbProfileCode,
       capabilities: stubSources(
         RESTAURANT_CAFE_CONTROLLED_PLAN.code,
@@ -277,15 +277,15 @@ export function commercialPlanEntitlementSnapshot(
 
   const beachhead = beachheadPlanEntitlementSnapshot(code);
   if (beachhead) {
-    const productCode =
-      beachhead.productFamily === 'SYNTIX_PHARMA' ? 'SYNTIX_PHARMA' : 'OKAPI_RESTAURANT';
+    const verticalCode =
+      beachhead.verticalFamily === 'SYNTIX_PHARMA' ? 'SYNTIX_PHARMA' : 'OKAPI_RESTAURANT';
     return {
       planCode: beachhead.planCode,
-      productFamily: beachhead.productFamily,
-      productCode,
+      verticalFamily: beachhead.verticalFamily,
+      verticalCode,
       profileCode:
-        defaultProfileForProductCode(productCode) ??
-        beachheadProfileCodeForFamily(beachhead.productFamily),
+        defaultProfileForVerticalCode(verticalCode) ??
+        beachheadProfileCodeForFamily(beachhead.verticalFamily),
       capabilities: beachhead.capabilities,
       roadmapStatus: 'BEACHHEAD',
       sellable: true,
@@ -296,8 +296,8 @@ export function commercialPlanEntitlementSnapshot(
   if (retail) {
     return {
       planCode: retail.code,
-      productFamily: 'OKAPI_RETAIL',
-      productCode: 'OKAPI_RETAIL',
+      verticalFamily: 'OKAPI_RETAIL',
+      verticalCode: 'OKAPI_RETAIL',
       profileCode: retail.bbProfileCode,
       capabilities: stubSources(retail.code, retail.caps, retail.quotas),
       roadmapStatus: 'PLANNED_STUB',
@@ -309,8 +309,8 @@ export function commercialPlanEntitlementSnapshot(
   if (hosp) {
     return {
       planCode: hosp.code,
-      productFamily: 'OKAPI_HOSPITALITY',
-      productCode: 'OKAPI_HOSPITALITY',
+      verticalFamily: 'OKAPI_HOSPITALITY',
+      verticalCode: 'OKAPI_HOSPITALITY',
       profileCode: hosp.bbProfileCode,
       capabilities: stubSources(hosp.code, hosp.caps, hosp.quotas),
       roadmapStatus: 'PLANNED_STUB',
@@ -331,8 +331,8 @@ export function commercialPackageEntitlementSnapshot(
   if (code === RESTAURANT_CAFE_CONTROLLED_PACK.code) {
     return {
       packageCode: code,
-      productFamily: 'OKAPI_RESTAURANT',
-      productCode: 'OKAPI_RESTAURANT',
+      verticalFamily: 'OKAPI_RESTAURANT',
+      verticalCode: 'OKAPI_RESTAURANT',
       profileCode: RESTAURANT_CAFE_CONTROLLED_PACK.bbProfileCode,
       capabilities: catalogSources(
         'PACKAGE',
@@ -383,20 +383,20 @@ export function extractCommercialPlanCode(
 export function assertCommercialPlanSellableOrThrow(planCode: string): void {
   const snap = commercialPlanEntitlementSnapshot(planCode);
   if (!snap) {
-    throw new Error(`PRODUCT_NOT_SELLABLE: unknown plan ${planCode}`);
+    throw new Error(`VERTICAL_NOT_SELLABLE: unknown plan ${planCode}`);
   }
   if (!snap.sellable) {
     throw new Error(
-      `PRODUCT_NOT_SELLABLE: ${planCode} is ${snap.roadmapStatus} (INTERNAL_ONLY / CONTROLLED until G11 PASS, doc 39).`,
+      `VERTICAL_NOT_SELLABLE: ${planCode} is ${snap.roadmapStatus} (INTERNAL_ONLY / CONTROLLED until G11 PASS, doc 39).`,
     );
   }
 }
 
-export function profileCodeForProductOrFamily(
-  productOrFamily: string | null | undefined,
+export function profileCodeForVerticalOrFamily(
+  verticalOrFamily: string | null | undefined,
 ): string | null {
   return (
-    defaultProfileForProductCode(productOrFamily) ??
-    beachheadProfileCodeForFamily(productOrFamily)
+    defaultProfileForVerticalCode(verticalOrFamily) ??
+    beachheadProfileCodeForFamily(verticalOrFamily)
   );
 }

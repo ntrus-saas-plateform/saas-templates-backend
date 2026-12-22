@@ -213,7 +213,7 @@ export class MongodbDatabaseAdapter implements DatabaseEngineAdapter {
   async restoreBackup(input: RestoreDatabaseInput): Promise<{ evidence: Record<string, unknown> }> {
     await this.createDatabase({
       tenantId: 'restore',
-      productId: 'restore',
+      verticalId: 'restore',
       databaseName: input.targetDatabaseName,
       adminConnectionRef: input.adminConnectionRef,
       tlsRequired: true,

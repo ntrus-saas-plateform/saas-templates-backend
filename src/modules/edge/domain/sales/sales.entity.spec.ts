@@ -120,7 +120,7 @@ describe('sales lead transitions', () => {
     expect(() =>
       assertQualificationDecision({
         needConfirmed: true,
-        productFit: true,
+        verticalFit: true,
         decisionCapacity: false,
       }),
     ).toThrow(DomainError);
@@ -157,13 +157,13 @@ describe('opportunity pipeline controls', () => {
     ).toThrow(DomainError);
   });
 
-  it('blocks closed won without product/value', () => {
+  it('blocks closed won without vertical/value', () => {
     expect(() =>
       assertClosedWonGates({
         toStageKind: PipelineStageKind.WON,
         accountId: 'acc',
         estimatedValue: 0,
-        productId: 'p',
+        verticalId: 'p',
       }),
     ).toThrow(DomainError);
   });

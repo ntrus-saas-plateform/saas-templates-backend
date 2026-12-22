@@ -10,7 +10,7 @@ import type {
 import {
   CONTROL_V1_BB_CLIENT_PORT,
   type ControlV1BusinessBackendClient,
-} from '../product-control/control-v1-business-backend.client.js';
+} from '../vertical-control/control-v1-business-backend.client.js';
 
 /**
  * Lab-only P7 provisioning adapter: calls Business Backend `/control/v1/provision`
@@ -65,7 +65,7 @@ export class LabBbProvisioningAdapter implements SubscriptionProvisioningCoordin
       tenant_id: tenantId,
       account_id: input.accountId,
       subscription_id: input.subscriptionId,
-      product_id: input.productId,
+      vertical_id: input.verticalId,
       plan_version:
         typeof payload.plan_version === 'string'
           ? payload.plan_version

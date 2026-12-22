@@ -6,13 +6,13 @@ import type {
   SecretsProviderPort,
   StoredSecretRef,
 } from '../../domain/infrastructure-provisioning/secrets-provider.port.js';
-import type { CredentialProviderPort, ResolvedCredential } from '../../domain/product-control/credential-provider.port.js';
-import { ProductControlErrorCode } from '../../domain/product-control/product-control.types.js';
+import type { CredentialProviderPort, ResolvedCredential } from '../../domain/vertical-control/credential-provider.port.js';
+import { VerticalControlErrorCode } from '../../domain/vertical-control/vertical-control.types.js';
 import type { VaultKvClient } from './vault-kv.client.js';
 
 /** Vault layout (under the KV v2 mount). */
 export const P7_SECRET_PREFIX = 'okapi-edge/p7/secrets';
-export const P7_PCI_CREDENTIAL_PREFIX = 'okapi-edge/p7/product-control';
+export const P7_PCI_CREDENTIAL_PREFIX = 'okapi-edge/p7/vertical-control';
 
 type StoredEntry = {
   kind: string;
@@ -141,9 +141,9 @@ type PciEntry = {
 const PCI_REF_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
 /**
- * P7.5 Product Control credentials backed by Vault (closes AUD-P2-03).
+ * P7.5 Vertical Control credentials backed by Vault (closes AUD-P2-03).
  * `credential_ref` (stored in PostgreSQL) maps to
- * `okapi-edge/p7/product-control/<credential_ref>` — material never leaves Vault
+ * `okapi-edge/p7/vertical-control/<credential_ref>` — material never leaves Vault
  * except as ephemeral, in-process values for one outbound call.
  */
 export class VaultCredentialProvider implements CredentialProviderPort {
@@ -152,7 +152,7 @@ export class VaultCredentialProvider implements CredentialProviderPort {
   private path(ref: string): string {
     if (!PCI_REF_RE.test(ref)) {
       throw new DomainError(ErrorCode.UNAUTHORIZED, 'Malformed credential reference', [
-        { code: ProductControlErrorCode.AUTHENTICATION_FAILED, credentialRef: ref },
+        { code: VerticalControlErrorCode.AUTHENTICATION_FAILED, credentialRef: ref },
       ]);
     }
     return `${P7_PCI_CREDENTIAL_PREFIX}/${ref}`;
@@ -161,7 +161,7 @@ export class VaultCredentialProvider implements CredentialProviderPort {
   async resolve(credentialRef: string, authProfile: string): Promise<ResolvedCredential> {
     const hit = await this.vault.read(this.path(credentialRef));
     const entry = hit?.data as PciEntry | undefined;
-    const deny = (message: string, code = ProductControlErrorCode.AUTHENTICATION_FAILED) =>
+    const deny = (message: string, code = VerticalControlErrorCode.AUTHENTICATION_FAILED) =>
       new DomainError(ErrorCode.UNAUTHORIZED, message, [{ code, credentialRef }]);
     if (!entry || entry.status === 'REVOKED') throw deny('Credential ref unknown or revoked');
     // HMAC_SIGNED is used by SignatureService for any bound ref verification.
@@ -170,7 +170,7 @@ export class VaultCredentialProvider implements CredentialProviderPort {
     }
     const expiresAt = entry.expiresAt ? new Date(entry.expiresAt) : undefined;
     if (expiresAt && expiresAt.getTime() <= Date.now()) {
-      throw deny('Credential expired', ProductControlErrorCode.REQUEST_EXPIRED);
+      throw deny('Credential expired', VerticalControlErrorCode.REQUEST_EXPIRED);
     }
     return {
       credentialRef,

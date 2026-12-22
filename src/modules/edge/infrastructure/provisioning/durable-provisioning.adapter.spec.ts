@@ -11,7 +11,7 @@ describe('DurableSubscriptionProvisioningAdapter', () => {
       subscriptionId: 's',
       subscriptionNumber: 'SN',
       accountId: 'a',
-      productId: 'p',
+      verticalId: 'p',
       correlationId: 'c',
       payload: {},
     });

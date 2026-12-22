@@ -43,7 +43,7 @@ export class ConnectivityAgentPaginationQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productId?: string;
+  verticalId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -80,7 +80,7 @@ export class CreateConnectivityAgentDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productId?: string;
+  verticalId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

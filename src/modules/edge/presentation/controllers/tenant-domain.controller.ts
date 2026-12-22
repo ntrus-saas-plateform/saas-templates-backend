@@ -33,7 +33,7 @@ function text(value: unknown, name: string, min: number, max: number): string {
   return v;
 }
 
-/** The subdomain of each Product Tenant (one, shared by its organizations) and its custom domains. */
+/** The subdomain of each Vertical Tenant (one, shared by its organizations) and its custom domains. */
 @EdgeRoute()
 @UseGuards(EdgeAuthGuard, EdgeOptionalWorkspaceGuard, EdgePermissionGuard)
 @Controller('edge/provisioning/tenant-domains')
@@ -68,13 +68,13 @@ export class EdgeTenantDomainController {
   @Post('tenants/:tenantId')
   @RequireEdgePermissions(OPERATE)
   async add(
-    @Param('tenantId', ParseUUIDPipe) productTenantId: string,
+    @Param('tenantId', ParseUUIDPipe) verticalTenantId: string,
     @Body() body: { hostname?: string },
     @Req() req: EdgeRequest,
   ) {
     const hostname = text(body?.hostname, 'hostname', 3, 253);
     return {
-      data: await this.domains.addCustom({ productTenantId, hostname, actorId: actorId(req) }),
+      data: await this.domains.addCustom({ verticalTenantId, hostname, actorId: actorId(req) }),
     };
   }
 

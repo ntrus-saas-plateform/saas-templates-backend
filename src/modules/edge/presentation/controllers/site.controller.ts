@@ -25,7 +25,7 @@ import {
   DeleteSiteNavItemUseCase,
   GetSitePageUseCase,
   GetSitePricingCopyUseCase,
-  GetSiteProductUseCase,
+  GetSiteVerticalUseCase,
   GetSiteResourceUseCase,
   GetSiteSettingsUseCase,
   ListSiteCapabilitiesUseCase,
@@ -35,7 +35,7 @@ import {
   ListSiteNavUseCase,
   ListSitePagesUseCase,
   ListSitePlanPresentationsUseCase,
-  ListSiteProductsUseCase,
+  ListSiteVerticalsUseCase,
   ListSiteResourceCategoriesUseCase,
   ListSiteResourcesUseCase,
   ListSiteSegmentsUseCase,
@@ -50,7 +50,7 @@ import {
   UpsertSitePageUseCase,
   UpsertSitePlanPresentationUseCase,
   UpsertSitePricingCopyUseCase,
-  UpsertSiteProductUseCase,
+  UpsertSiteVerticalUseCase,
   UpsertSiteResourceCategoryUseCase,
   UpsertSiteResourceUseCase,
   UpsertSiteSegmentUseCase,
@@ -95,9 +95,9 @@ export class EdgeSiteController {
     private readonly listPages: ListSitePagesUseCase,
     private readonly getPage: GetSitePageUseCase,
     private readonly upsertPage: UpsertSitePageUseCase,
-    private readonly listProducts: ListSiteProductsUseCase,
-    private readonly getProduct: GetSiteProductUseCase,
-    private readonly upsertProduct: UpsertSiteProductUseCase,
+    private readonly listVerticals: ListSiteVerticalsUseCase,
+    private readonly getVertical: GetSiteVerticalUseCase,
+    private readonly upsertVertical: UpsertSiteVerticalUseCase,
     private readonly listIndustries: ListSiteIndustriesUseCase,
     private readonly upsertIndustry: UpsertSiteIndustryUseCase,
     private readonly listSegments: ListSiteSegmentsUseCase,
@@ -216,30 +216,30 @@ export class EdgeSiteController {
     };
   }
 
-  @Get('products')
+  @Get('verticals')
   @RequireEdgePermissions('platform:site:read')
-  async products(@Query('publicationStatus') publicationStatus?: string) {
+  async verticals(@Query('publicationStatus') publicationStatus?: string) {
     return {
-      data: await this.listProducts.execute({
+      data: await this.listVerticals.execute({
         publicationStatus: this.statusFilter(publicationStatus),
       }),
     };
   }
 
-  @Get('products/:slug')
+  @Get('verticals/:slug')
   @RequireEdgePermissions('platform:site:read')
-  async product(@Param('slug') slug: string) {
-    return { data: await this.getProduct.execute(slug) };
+  async vertical(@Param('slug') slug: string) {
+    return { data: await this.getVertical.execute(slug) };
   }
 
-  @Put('products')
+  @Put('verticals')
   @RequireEdgePermissions('platform:site:manage')
-  async putProduct(@Body() body: Record<string, unknown>) {
+  async putVertical(@Body() body: Record<string, unknown>) {
     return {
-      data: await this.upsertProduct.execute({
+      data: await this.upsertVertical.execute({
         ...body,
         updatedBy: this.actorId(),
-      } as Parameters<UpsertSiteProductUseCase['execute']>[0]),
+      } as Parameters<UpsertSiteVerticalUseCase['execute']>[0]),
     };
   }
 
@@ -310,12 +310,12 @@ export class EdgeSiteController {
   @RequireEdgePermissions('platform:site:read')
   async capabilities(
     @Query('publicationStatus') publicationStatus?: string,
-    @Query('productSlug') productSlug?: string,
+    @Query('verticalSlug') verticalSlug?: string,
   ) {
     return {
       data: await this.listCapabilities.execute({
         publicationStatus: this.statusFilter(publicationStatus),
-        productSlug,
+        verticalSlug,
       }),
     };
   }
@@ -355,12 +355,12 @@ export class EdgeSiteController {
   @RequireEdgePermissions('platform:site:read')
   async resources(
     @Query('publicationStatus') publicationStatus?: string,
-    @Query('productSlug') productSlug?: string,
+    @Query('verticalSlug') verticalSlug?: string,
   ) {
     return {
       data: await this.listResources.execute({
         publicationStatus: this.statusFilter(publicationStatus),
-        productSlug,
+        verticalSlug,
       }),
     };
   }
@@ -386,12 +386,12 @@ export class EdgeSiteController {
   @RequireEdgePermissions('platform:site:read')
   async planPresentations(
     @Query('publicationStatus') publicationStatus?: string,
-    @Query('productSlug') productSlug?: string,
+    @Query('verticalSlug') verticalSlug?: string,
   ) {
     return {
       data: await this.listPlanPresentations.execute({
         publicationStatus: this.statusFilter(publicationStatus),
-        productSlug,
+        verticalSlug,
       }),
     };
   }
@@ -407,22 +407,22 @@ export class EdgeSiteController {
     };
   }
 
-  @Get('pricing/:productSlug')
+  @Get('pricing/:verticalSlug')
   @RequireEdgePermissions('platform:site:read')
-  async pricing(@Param('productSlug') productSlug: string) {
-    return { data: await this.getPricingCopy.execute(productSlug) };
+  async pricing(@Param('verticalSlug') verticalSlug: string) {
+    return { data: await this.getPricingCopy.execute(verticalSlug) };
   }
 
-  @Put('pricing/:productSlug')
+  @Put('pricing/:verticalSlug')
   @RequireEdgePermissions('platform:site:manage')
   async putPricing(
-    @Param('productSlug') productSlug: string,
+    @Param('verticalSlug') verticalSlug: string,
     @Body() body: Record<string, unknown>,
   ) {
     return {
       data: await this.upsertPricingCopy.execute({
         ...body,
-        productSlug,
+        verticalSlug,
         updatedBy: this.actorId(),
       } as Parameters<UpsertSitePricingCopyUseCase['execute']>[0]),
     };
@@ -432,12 +432,12 @@ export class EdgeSiteController {
   @RequireEdgePermissions('platform:site:read')
   async media(
     @Query('publicationStatus') publicationStatus?: string,
-    @Query('productSlug') productSlug?: string,
+    @Query('verticalSlug') verticalSlug?: string,
   ) {
     return {
       data: await this.listMedia.execute({
         publicationStatus: this.statusFilter(publicationStatus),
-        productSlug,
+        verticalSlug,
       }),
     };
   }
@@ -558,7 +558,7 @@ export class EdgeSiteController {
         mimeType: body.mimeType,
         buffer,
         alt: body.alt,
-        productSlug: body.productSlug,
+        verticalSlug: body.verticalSlug,
         slot: body.slot,
         folder: body.folder,
         updatedBy: this.actorId(),

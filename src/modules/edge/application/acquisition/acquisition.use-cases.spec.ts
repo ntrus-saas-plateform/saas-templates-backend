@@ -6,18 +6,18 @@ import type {
   Application,
   FormSchema,
   FormVersion,
-  ProductPresentation,
+  VerticalPresentation,
 } from '../../domain/acquisition/acquisition.types.js';
-import { CommercialAvailability } from '../../domain/product/product.entity.js';
-import type { ProductRepositoryPort } from '../../domain/ports/product-repository.port.js';
+import { CommercialAvailability } from '../../domain/vertical/vertical-catalog.entity.js';
+import type { VerticalCatalogRepositoryPort } from '../../domain/ports/vertical-catalog-repository.port.js';
 import {
   AttachPaymentReferenceUseCase,
   CaptureAcquisitionLeadUseCase,
   CreateApplicationDraftUseCase,
   CreateFormSchemaUseCase,
   InitiateAcquisitionPaymentUseCase,
-  InstantiateProductAcquisitionFormUseCase,
-  ListPublicProductDiscoveryUseCase,
+  InstantiateVerticalAcquisitionFormUseCase,
+  ListPublicVerticalDiscoveryUseCase,
   PublishFormVersionUseCase,
   SaveApplicationAnswersUseCase,
   SubmitApplicationUseCase,
@@ -32,7 +32,7 @@ function outboxStub() {
 }
 
 type Store = {
-  presentations: ProductPresentation[];
+  presentations: VerticalPresentation[];
   formSchemas: Map<string, FormSchema>;
   formVersions: Map<string, FormVersion>;
   applications: Map<string, Application>;
@@ -45,7 +45,7 @@ type Store = {
 function createFakeRepo(store: Store): AcquisitionRepositoryPort {
   const now = () => new Date();
   return {
-    listProductPresentations: async (filter: { status?: string } | undefined) => {
+    listVerticalPresentations: async (filter: { status?: string } | undefined) => {
       let items = store.presentations;
       if (filter?.status) items = items.filter((p) => p.status === filter.status);
       return { items, total: items.length };
@@ -101,7 +101,7 @@ function createFakeRepo(store: Store): AcquisitionRepositoryPort {
       formSchemaId: string;
       formVersionId: string;
       formPublicationId?: string | null;
-      productId?: string | null;
+      verticalId?: string | null;
       commercialPlanId?: string | null;
       planPresentationId?: string | null;
       status?: string;
@@ -116,7 +116,7 @@ function createFakeRepo(store: Store): AcquisitionRepositoryPort {
         formSchemaId: input.formSchemaId,
         formVersionId: input.formVersionId,
         formPublicationId: input.formPublicationId ?? null,
-        productId: input.productId ?? null,
+        verticalId: input.verticalId ?? null,
         commercialPlanId: input.commercialPlanId ?? null,
         planPresentationId: input.planPresentationId ?? null,
         status: input.status ?? 'DRAFT',
@@ -143,7 +143,7 @@ function createFakeRepo(store: Store): AcquisitionRepositoryPort {
         companyName: null,
         status: 'NEW',
         commercialAccountId: null,
-        productId: null,
+        verticalId: null,
         commercialPlanId: null,
         planPresentationId: null,
         locale: null,
@@ -196,7 +196,7 @@ function createFakeRepo(store: Store): AcquisitionRepositoryPort {
       name: string;
       description?: string | null;
       status?: string;
-      productId?: string | null;
+      verticalId?: string | null;
       commercialPlanId?: string | null;
       metadata?: Record<string, unknown>;
       createdBy?: string | null;
@@ -207,7 +207,7 @@ function createFakeRepo(store: Store): AcquisitionRepositoryPort {
         name: input.name,
         description: input.description ?? null,
         status: input.status ?? 'DRAFT',
-        productId: input.productId ?? null,
+        verticalId: input.verticalId ?? null,
         commercialPlanId: input.commercialPlanId ?? null,
         currentPublishedVersionId: null,
         metadata: input.metadata ?? {},
@@ -350,7 +350,7 @@ describe('P10 acquisition use-cases', () => {
       name: 'Acquisition',
       description: null,
       status: 'DRAFT',
-      productId: 'prod-1',
+      verticalId: 'prod-1',
       commercialPlanId: null,
       currentPublishedVersionId: null,
       metadata: {},
@@ -524,12 +524,12 @@ describe('P10 acquisition use-cases', () => {
     expect(ok.billingSessionRef).toBe('pi_ok_123');
   });
 
-  it('ListPublicProductDiscoveryUseCase returns only PUBLISHED + commercially presentable', async () => {
+  it('ListPublicVerticalDiscoveryUseCase returns only PUBLISHED + commercially presentable', async () => {
     const store: Store = {
       presentations: [
         {
           id: 'pp-pub-ok',
-          productId: 'prod-available',
+          verticalId: 'prod-available',
           code: 'a',
           slug: 'a',
           title: 'Available',
@@ -546,7 +546,7 @@ describe('P10 acquisition use-cases', () => {
         },
         {
           id: 'pp-draft',
-          productId: 'prod-available',
+          verticalId: 'prod-available',
           code: 'b',
           slug: 'b',
           title: 'Draft',
@@ -563,7 +563,7 @@ describe('P10 acquisition use-cases', () => {
         },
         {
           id: 'pp-pub-blocked',
-          productId: 'prod-unavailable',
+          verticalId: 'prod-unavailable',
           code: 'c',
           slug: 'c',
           title: 'Blocked',
@@ -587,7 +587,7 @@ describe('P10 acquisition use-cases', () => {
       checkoutSessions: new Map(),
     };
     const repo = createFakeRepo(store);
-    const products = {
+    const verticals = {
       findById: vi.fn(async (id: string) => {
         if (id === 'prod-available') {
           return { id, commercialAvailability: CommercialAvailability.AVAILABLE };
@@ -597,13 +597,13 @@ describe('P10 acquisition use-cases', () => {
         }
         return null;
       }),
-    } as unknown as ProductRepositoryPort;
+    } as unknown as VerticalCatalogRepositoryPort;
 
-    const uc = new ListPublicProductDiscoveryUseCase(repo, products);
+    const uc = new ListPublicVerticalDiscoveryUseCase(repo, verticals);
     const result = await uc.execute();
     expect(result.items.map((i) => i.id)).toEqual(['pp-pub-ok']);
     expect(result.total).toBe(1);
-    expect(products.findById).toHaveBeenCalled();
+    expect(verticals.findById).toHaveBeenCalled();
   });
 
   it('InitiateAcquisitionPaymentUseCase creates intent then attaches ref (never marks paid on SUCCEEDED)', async () => {
@@ -916,7 +916,7 @@ describe('P10 acquisition use-cases', () => {
     expect(saved.application.version).toBe(2);
   });
 
-  it('CreateFormSchemaUseCase rejects missing productId', async () => {
+  it('CreateFormSchemaUseCase rejects missing verticalId', async () => {
     const store: Store = {
       presentations: [],
       formSchemas: new Map(),
@@ -927,23 +927,23 @@ describe('P10 acquisition use-cases', () => {
       checkoutSessions: new Map(),
     };
     const repo = createFakeRepo(store);
-    const products = {
+    const verticals = {
       findById: vi.fn().mockResolvedValue(null),
-    } as unknown as ProductRepositoryPort;
-    const uc = new CreateFormSchemaUseCase(repo, outboxStub() as never, products);
+    } as unknown as VerticalCatalogRepositoryPort;
+    const uc = new CreateFormSchemaUseCase(repo, outboxStub() as never, verticals);
 
     await expect(
       uc.execute({
         actorId: 'actor',
         code: 'f1',
         name: 'Form',
-        productId: 'missing-prod',
+        verticalId: 'missing-prod',
       }),
     ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_ERROR });
-    expect(products.findById).toHaveBeenCalledWith('missing-prod');
+    expect(verticals.findById).toHaveBeenCalledWith('missing-prod');
   });
 
-  it('PublishFormVersionUseCase rejects when form schema product is missing', async () => {
+  it('PublishFormVersionUseCase rejects when form schema vertical is missing', async () => {
     const store: Store = {
       presentations: [],
       formSchemas: new Map(),
@@ -959,7 +959,7 @@ describe('P10 acquisition use-cases', () => {
       name: 'Acquisition',
       description: null,
       status: 'DRAFT',
-      productId: 'missing-prod',
+      verticalId: 'missing-prod',
       commercialPlanId: null,
       currentPublishedVersionId: null,
       metadata: {},
@@ -987,17 +987,17 @@ describe('P10 acquisition use-cases', () => {
       createdAt: new Date(),
     });
     const repo = createFakeRepo(store);
-    const products = {
+    const verticals = {
       findById: vi.fn().mockResolvedValue(null),
-    } as unknown as ProductRepositoryPort;
-    const uc = new PublishFormVersionUseCase(repo, outboxStub() as never, products);
+    } as unknown as VerticalCatalogRepositoryPort;
+    const uc = new PublishFormVersionUseCase(repo, outboxStub() as never, verticals);
 
     await expect(
       uc.execute({ actorId: 'actor-1', formVersionId: 'fv1' }),
     ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_ERROR });
   });
 
-  it('InstantiateProductAcquisitionFormUseCase creates draft schema+version from contract', async () => {
+  it('InstantiateVerticalAcquisitionFormUseCase creates draft schema+version from contract', async () => {
     const store: Store = {
       presentations: [],
       formSchemas: new Map(),
@@ -1009,18 +1009,18 @@ describe('P10 acquisition use-cases', () => {
       documentRequirements: [],
     };
     const repo = createFakeRepo(store);
-    const products = {
+    const verticals = {
       findById: vi.fn().mockResolvedValue({ id: 'prod-1', code: 'pharmacy' }),
-    } as unknown as ProductRepositoryPort;
-    const uc = new InstantiateProductAcquisitionFormUseCase(
+    } as unknown as VerticalCatalogRepositoryPort;
+    const uc = new InstantiateVerticalAcquisitionFormUseCase(
       repo,
       outboxStub() as never,
-      products,
+      verticals,
     );
 
     const result = await uc.execute({
       actorId: 'actor-1',
-      productId: 'prod-1',
+      verticalId: 'prod-1',
       contractCode: 'pharmacy.retail.v1',
       code: 'pharma-acq-1',
       name: 'Pharmacy acquisition',
@@ -1028,7 +1028,7 @@ describe('P10 acquisition use-cases', () => {
 
     expect(result.contractCode).toBe('pharmacy.retail.v1');
     expect(result.formSchema.status).toBe('DRAFT');
-    expect(result.formSchema.productId).toBe('prod-1');
+    expect(result.formSchema.verticalId).toBe('prod-1');
     expect(result.formSchema.metadata.contractCode).toBe('pharmacy.retail.v1');
     expect(result.formVersion.status).toBe('DRAFT');
     expect(result.formVersion.publishedAt).toBeNull();
@@ -1041,7 +1041,7 @@ describe('P10 acquisition use-cases', () => {
     expect(store.formVersions.get(result.formVersion.id)?.status).toBe('DRAFT');
   });
 
-  it('InstantiateProductAcquisitionFormUseCase rejects unknown contract and missing product', async () => {
+  it('InstantiateVerticalAcquisitionFormUseCase rejects unknown contract and missing vertical', async () => {
     const store: Store = {
       presentations: [],
       formSchemas: new Map(),
@@ -1053,19 +1053,19 @@ describe('P10 acquisition use-cases', () => {
       documentRequirements: [],
     };
     const repo = createFakeRepo(store);
-    const products = {
+    const verticals = {
       findById: vi.fn().mockResolvedValue(null),
-    } as unknown as ProductRepositoryPort;
-    const uc = new InstantiateProductAcquisitionFormUseCase(
+    } as unknown as VerticalCatalogRepositoryPort;
+    const uc = new InstantiateVerticalAcquisitionFormUseCase(
       repo,
       outboxStub() as never,
-      products,
+      verticals,
     );
 
     await expect(
       uc.execute({
         actorId: 'actor',
-        productId: 'prod-1',
+        verticalId: 'prod-1',
         contractCode: 'not.a.contract',
         code: 'x',
         name: 'X',
@@ -1075,7 +1075,7 @@ describe('P10 acquisition use-cases', () => {
     await expect(
       uc.execute({
         actorId: 'actor',
-        productId: 'missing',
+        verticalId: 'missing',
         contractCode: 'retail.commerce.v1',
         code: 'x',
         name: 'X',
@@ -1100,7 +1100,7 @@ describe('P10 acquisition use-cases', () => {
       name: 'Consent form',
       description: null,
       status: 'ACTIVE',
-      productId: 'prod-1',
+      verticalId: 'prod-1',
       commercialPlanId: null,
       currentPublishedVersionId: 'fv-consent',
       metadata: {},
@@ -1143,7 +1143,7 @@ describe('P10 acquisition use-cases', () => {
       formSchemaId: schema.id,
       formVersionId: 'fv-consent',
       formPublicationId: null,
-      productId: null,
+      verticalId: null,
       commercialPlanId: null,
       planPresentationId: null,
       status: 'DRAFT',

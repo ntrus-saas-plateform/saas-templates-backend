@@ -34,7 +34,7 @@ export class CreateSiteLeadDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  productSlug?: string;
+  verticalSlug?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -171,7 +171,7 @@ export class UploadSiteMediaDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  productSlug?: string;
+  verticalSlug?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

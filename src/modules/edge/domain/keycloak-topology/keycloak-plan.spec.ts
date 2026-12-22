@@ -29,7 +29,7 @@ function happyContext(overrides: Partial<PlanValidationContext> = {}): PlanValid
 function baseInput(overrides: Partial<KeycloakPlanInput> = {}): KeycloakPlanInput {
   return {
     tenantId: '11111111-1111-4111-8111-111111111111',
-    productId: '22222222-2222-4222-8222-222222222222',
+    verticalId: '22222222-2222-4222-8222-222222222222',
     providerId: '33333333-3333-4333-8333-333333333333',
     serverId: '44444444-4444-4444-8444-444444444444',
     topologyType: KeycloakTopologyType.DEDICATED_REALM,
@@ -152,7 +152,7 @@ describe('validateResourcePlan (P7.7 fail-closed)', () => {
       baseInput({ profileOptions: { issuer: 'http://169.254.169.254/latest' } }),
       happyContext(),
     );
-    // The realm name is ALWAYS derived from tenant/product — never from an endpoint.
+    // The realm name is ALWAYS derived from tenant/vertical — never from an endpoint.
     expect(result.resolvedRealmName).not.toContain('169.254');
     expect(result.resolvedRealmName).toMatch(/^okapi-t-/);
   });

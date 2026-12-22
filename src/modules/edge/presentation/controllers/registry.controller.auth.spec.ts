@@ -15,15 +15,15 @@ describe('EdgeRegistryController authz', () => {
     method: keyof EdgeRegistryController;
     permission: string;
   }> = [
-    { method: 'listProducts', permission: 'platform:product_registry:read' },
-    { method: 'createProduct', permission: 'platform:product_registry:manage' },
-    { method: 'patchProduct', permission: 'platform:product_registry:manage' },
+    { method: 'listVerticals', permission: 'platform:vertical_registry:read' },
+    { method: 'createVertical', permission: 'platform:vertical_registry:manage' },
+    { method: 'patchVertical', permission: 'platform:vertical_registry:manage' },
     {
-      method: 'transitionProductStatus',
-      permission: 'platform:product_registry:certify',
+      method: 'transitionVerticalStatus',
+      permission: 'platform:vertical_registry:certify',
     },
-    { method: 'listPlatforms', permission: 'platform:product_platforms:read' },
-    { method: 'createPlatform', permission: 'platform:product_platforms:manage' },
+    { method: 'listPlatforms', permission: 'platform:vertical_platforms:read' },
+    { method: 'createPlatform', permission: 'platform:vertical_platforms:manage' },
     {
       method: 'listEnvironments',
       permission: 'platform:runtime_environments:read',
@@ -38,11 +38,11 @@ describe('EdgeRegistryController authz', () => {
     },
     {
       method: 'listContracts',
-      permission: 'platform:product_control_contracts:read',
+      permission: 'platform:vertical_control_contracts:read',
     },
     {
       method: 'transitionContractStatus',
-      permission: 'platform:product_control_contracts:certify',
+      permission: 'platform:vertical_control_contracts:certify',
     },
     {
       method: 'evaluate',
@@ -87,12 +87,12 @@ describe('EdgeRegistryController authz', () => {
       vi.mocked(reflector.getAllAndOverride).mockImplementation((key) => {
         if (key === IS_PUBLIC_KEY) return false;
         if (key === EDGE_PERMISSIONS_KEY) {
-          return ['platform:product_registry:manage'];
+          return ['platform:vertical_registry:manage'];
         }
         return undefined;
       });
       edgeContext.get.mockReturnValue({
-        permissions: ['platform:product_registry:read'],
+        permissions: ['platform:vertical_registry:read'],
       });
 
       expect(() => guard.canActivate(createContext())).toThrow(ForbiddenException);
@@ -103,12 +103,12 @@ describe('EdgeRegistryController authz', () => {
       vi.mocked(reflector.getAllAndOverride).mockImplementation((key) => {
         if (key === IS_PUBLIC_KEY) return false;
         if (key === EDGE_PERMISSIONS_KEY) {
-          return ['platform:product_registry:manage'];
+          return ['platform:vertical_registry:manage'];
         }
         return undefined;
       });
       edgeContext.get.mockReturnValue({
-        permissions: ['platform:product_registry:manage'],
+        permissions: ['platform:vertical_registry:manage'],
       });
 
       expect(guard.canActivate(createContext())).toBe(true);
@@ -118,12 +118,12 @@ describe('EdgeRegistryController authz', () => {
       vi.mocked(reflector.getAllAndOverride).mockImplementation((key) => {
         if (key === IS_PUBLIC_KEY) return false;
         if (key === EDGE_PERMISSIONS_KEY) {
-          return ['platform:product_registry:certify'];
+          return ['platform:vertical_registry:certify'];
         }
         return undefined;
       });
       edgeContext.get.mockReturnValue({
-        permissions: ['platform:product_registry:manage'],
+        permissions: ['platform:vertical_registry:manage'],
       });
 
       expect(() => guard.canActivate(createContext())).toThrow(ForbiddenException);

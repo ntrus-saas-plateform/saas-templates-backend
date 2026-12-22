@@ -93,7 +93,7 @@ export class PgActivationRepository implements ActivationRepositoryPort {
     return {
       id: str(row.id),
       tenantId: str(row.tenant_id),
-      productId: str(row.product_id),
+      verticalId: str(row.vertical_id),
       subscriptionId: strOrNull(row.subscription_id),
       accountId: strOrNull(row.account_id),
       provisioningRequestId: str(row.provisioning_request_id),
@@ -125,7 +125,7 @@ export class PgActivationRepository implements ActivationRepositoryPort {
     try {
       const rows = await this.q(
         `INSERT INTO edge_p7_tenant_readiness_evaluations (
-           id, tenant_id, product_id, subscription_id, account_id, provisioning_request_id,
+           id, tenant_id, vertical_id, subscription_id, account_id, provisioning_request_id,
            authorization_row_id, authorization_version, evaluation_status, workflow_id,
            overall_score, blocking_codes, summary, evaluated_at, expires_at, metadata,
            created_by, updated_by, version
@@ -137,7 +137,7 @@ export class PgActivationRepository implements ActivationRepositoryPort {
         [
           input.id ?? null,
           input.tenantId,
-          input.productId,
+          input.verticalId,
           input.subscriptionId,
           input.accountId,
           input.provisioningRequestId,
@@ -173,7 +173,7 @@ export class PgActivationRepository implements ActivationRepositoryPort {
 
   async listEvaluations(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     status?: string;
     provisioningRequestId?: string;
     limit?: number;
@@ -187,9 +187,9 @@ export class PgActivationRepository implements ActivationRepositoryPort {
       params.push(filter.tenantId);
       where.push(`tenant_id = $${params.length}`);
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
     if (filter.status) {
       params.push(filter.status);
@@ -351,7 +351,7 @@ export class PgActivationRepository implements ActivationRepositoryPort {
     return {
       id: str(row.id),
       tenantId: str(row.tenant_id),
-      productId: str(row.product_id),
+      verticalId: str(row.vertical_id),
       subscriptionId: strOrNull(row.subscription_id),
       accountId: strOrNull(row.account_id),
       provisioningRequestId: str(row.provisioning_request_id),
@@ -384,7 +384,7 @@ export class PgActivationRepository implements ActivationRepositoryPort {
     try {
       const rows = await this.q(
         `INSERT INTO edge_p7_activation_records (
-           id, tenant_id, product_id, subscription_id, account_id, provisioning_request_id,
+           id, tenant_id, vertical_id, subscription_id, account_id, provisioning_request_id,
            authorization_row_id, authorization_version, readiness_evaluation_id,
            activation_status, workflow_id, activated_at, p5_signal_emitted_at, p5_signal_event_id,
            failure_code, failure_message, metadata, created_by, updated_by, version
@@ -395,7 +395,7 @@ export class PgActivationRepository implements ActivationRepositoryPort {
         [
           input.id ?? null,
           input.tenantId,
-          input.productId,
+          input.verticalId,
           input.subscriptionId,
           input.accountId,
           input.provisioningRequestId,
@@ -418,7 +418,7 @@ export class PgActivationRepository implements ActivationRepositoryPort {
       );
       return this.mapActivation(rows[0]!);
     } catch (err) {
-      this.rethrow(err, 'Active activation record already exists for tenant/product');
+      this.rethrow(err, 'Active activation record already exists for tenant/vertical');
     }
   }
 
@@ -429,23 +429,23 @@ export class PgActivationRepository implements ActivationRepositoryPort {
 
   async getActiveActivationRecord(
     tenantId: string,
-    productId: string,
+    verticalId: string,
   ): Promise<ActivationRecordRecord | null> {
     const rows = await this.q(
       `SELECT * FROM edge_p7_activation_records
-       WHERE tenant_id = $1 AND product_id = $2
+       WHERE tenant_id = $1 AND vertical_id = $2
          AND activation_status IN (
            'PENDING','EVALUATING','READY_FOR_ACTIVATION','ACTIVATING','ACTIVE'
          )
        ORDER BY created_at DESC LIMIT 1`,
-      [tenantId, productId],
+      [tenantId, verticalId],
     );
     return rows[0] ? this.mapActivation(rows[0]) : null;
   }
 
   async listActivationRecords(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     status?: string;
     provisioningRequestId?: string;
     limit?: number;
@@ -459,9 +459,9 @@ export class PgActivationRepository implements ActivationRepositoryPort {
       params.push(filter.tenantId);
       where.push(`tenant_id = $${params.length}`);
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
     if (filter.status) {
       params.push(filter.status);
@@ -546,7 +546,7 @@ export class PgActivationRepository implements ActivationRepositoryPort {
       activationRecordId: str(row.activation_record_id),
       evaluationId: strOrNull(row.evaluation_id),
       tenantId: str(row.tenant_id),
-      productId: str(row.product_id),
+      verticalId: str(row.vertical_id),
       operation: str(row.operation),
       workflowId: strOrNull(row.workflow_id),
       outcome: str(row.outcome),
@@ -587,7 +587,7 @@ export class PgActivationRepository implements ActivationRepositoryPort {
   ): Promise<ActivationRunRecord> {
     const rows = await this.q(
       `INSERT INTO edge_p7_activation_runs (
-         id, activation_record_id, evaluation_id, tenant_id, product_id, operation,
+         id, activation_record_id, evaluation_id, tenant_id, vertical_id, operation,
          workflow_id, outcome, error_code, error_message, observed_state, evidence,
          started_at, finished_at, performed_by, correlation_id
        ) VALUES (
@@ -599,7 +599,7 @@ export class PgActivationRepository implements ActivationRepositoryPort {
         input.activationRecordId,
         input.evaluationId,
         input.tenantId,
-        input.productId,
+        input.verticalId,
         input.operation,
         input.workflowId,
         input.outcome,

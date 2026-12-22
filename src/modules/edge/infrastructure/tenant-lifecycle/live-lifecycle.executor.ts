@@ -83,7 +83,7 @@ type AuthorizationDecision =
 
 function authorizationEvidence(
   decision: AuthorizationDecision,
-  context: { tenantId: string; productId: string; provisioningRequestId: string | null },
+  context: { tenantId: string; verticalId: string; provisioningRequestId: string | null },
 ): Record<string, unknown> {
   return {
     p71AuthorizationDecision: decision.allowed ? 'ALLOW' : 'DENY',
@@ -92,7 +92,7 @@ function authorizationEvidence(
     p71AuthorizationVersion: decision.version ?? null,
     p71ProvisioningRequestId: context.provisioningRequestId,
     tenantId: context.tenantId,
-    productId: context.productId,
+    verticalId: context.verticalId,
     decidedAt: new Date().toISOString(),
   };
 }
@@ -226,7 +226,7 @@ export function createLiveLifecycleExecutor(deps: {
     input: WorkflowHandlerInput,
     bound: {
       tenantId: string;
-      productId: string;
+      verticalId: string;
       authorizationRowId: string | null;
       authorizationVersion: number | null;
       provisioningRequestId: string | null;
@@ -262,7 +262,7 @@ export function createLiveLifecycleExecutor(deps: {
     const decision = await revalidateAuthorization(s, bound);
     const evidence = authorizationEvidence(decision, {
       tenantId: bound.tenantId,
-      productId: bound.productId,
+      verticalId: bound.verticalId,
       provisioningRequestId: bound.provisioningRequestId,
     });
     await recordEvidence(
@@ -333,7 +333,7 @@ export function createLiveLifecycleExecutor(deps: {
             input,
             {
               tenantId: record.tenantId,
-              productId: record.productId,
+              verticalId: record.verticalId,
               authorizationRowId: record.authorizationRowId,
               authorizationVersion: record.authorizationVersion,
               provisioningRequestId: record.provisioningRequestId,
@@ -365,7 +365,7 @@ export function createLiveLifecycleExecutor(deps: {
             input,
             {
               tenantId: record.tenantId,
-              productId: record.productId,
+              verticalId: record.verticalId,
               authorizationRowId: record.authorizationRowId,
               authorizationVersion: record.authorizationVersion,
               provisioningRequestId: record.provisioningRequestId,
@@ -418,7 +418,7 @@ export function createLiveLifecycleExecutor(deps: {
             input,
             {
               tenantId: record.tenantId,
-              productId: record.productId,
+              verticalId: record.verticalId,
               authorizationRowId: record.authorizationRowId,
               authorizationVersion: record.authorizationVersion,
               provisioningRequestId: record.provisioningRequestId,
@@ -450,7 +450,7 @@ export function createLiveLifecycleExecutor(deps: {
             input,
             {
               tenantId: record.tenantId,
-              productId: record.productId,
+              verticalId: record.verticalId,
               authorizationRowId: record.authorizationRowId,
               authorizationVersion: record.authorizationVersion,
               provisioningRequestId: record.provisioningRequestId,
@@ -494,7 +494,7 @@ export function createLiveLifecycleExecutor(deps: {
             input,
             {
               tenantId: record.tenantId,
-              productId: record.productId,
+              verticalId: record.verticalId,
               authorizationRowId: record.authorizationRowId,
               authorizationVersion: record.authorizationVersion,
               provisioningRequestId: record.provisioningRequestId,
@@ -528,7 +528,7 @@ export function createLiveLifecycleExecutor(deps: {
             input,
             {
               tenantId: record.tenantId,
-              productId: record.productId,
+              verticalId: record.verticalId,
               authorizationRowId: record.authorizationRowId,
               authorizationVersion: record.authorizationVersion,
               provisioningRequestId: record.provisioningRequestId,
@@ -627,8 +627,8 @@ export function createLiveLifecycleExecutor(deps: {
         case 'lifecycle.coord_experience_resume':
         case 'lifecycle.coord_infra_quiesce':
         case 'lifecycle.coord_infra_resume':
-        case 'lifecycle.coord_product_control_suspend':
-        case 'lifecycle.coord_product_control_resume': {
+        case 'lifecycle.coord_vertical_control_suspend':
+        case 'lifecycle.coord_vertical_control_resume': {
           const record = await loadRecord(s);
           if (!record) {
             return fail(LifecycleErrorCode.VALIDATION, 'lifecycleRecordId required');
@@ -637,7 +637,7 @@ export function createLiveLifecycleExecutor(deps: {
             input,
             {
               tenantId: record.tenantId,
-              productId: record.productId,
+              verticalId: record.verticalId,
               authorizationRowId: record.authorizationRowId,
               authorizationVersion: record.authorizationVersion,
               provisioningRequestId: record.provisioningRequestId,
@@ -650,7 +650,7 @@ export function createLiveLifecycleExecutor(deps: {
           const destructive =
             key === 'lifecycle.coord_experience_deactivate' ||
             key === 'lifecycle.coord_infra_quiesce' ||
-            key === 'lifecycle.coord_product_control_suspend';
+            key === 'lifecycle.coord_vertical_control_suspend';
           const isDeprovisionPath =
             String(s.operation) === 'DEPROVISION' || s.destructive === true;
 
@@ -674,7 +674,7 @@ export function createLiveLifecycleExecutor(deps: {
               ? 'experience'
               : key.includes('infra')
                 ? 'infra'
-                : 'product_control';
+                : 'vertical_control';
           const coordValue = key.includes('resume')
             ? 'RESUME_REQUESTED'
             : key.includes('quiesce') || key.includes('deactivate') || key.includes('suspend')
@@ -683,7 +683,7 @@ export function createLiveLifecycleExecutor(deps: {
 
           /**
            * Coordination signal: record intent locally in metadata.coordination.*
-           * and evidence. Does NOT call foreign mutators (experience/infra/product-control
+           * and evidence. Does NOT call foreign mutators (experience/infra/vertical-control
            * workflows). PASSES when the coordination signal is durably recorded.
            * Foreign ports are intentionally unused here — separate workflows own mutation.
            */
@@ -718,7 +718,7 @@ export function createLiveLifecycleExecutor(deps: {
             input,
             {
               tenantId: record.tenantId,
-              productId: record.productId,
+              verticalId: record.verticalId,
               authorizationRowId: record.authorizationRowId,
               authorizationVersion: record.authorizationVersion,
               provisioningRequestId: record.provisioningRequestId,

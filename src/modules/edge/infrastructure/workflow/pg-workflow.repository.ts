@@ -119,7 +119,7 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
       authorizationId: asStrOrNull(r.authorization_id),
       authorizationVersion: r.authorization_version == null ? null : num(r.authorization_version),
       accountId: asStrOrNull(r.account_id),
-      productId: asStrOrNull(r.product_id),
+      verticalId: asStrOrNull(r.vertical_id),
       subscriptionId: asStrOrNull(r.subscription_id),
       correlationId: String(r.correlation_id),
       causationId: asStrOrNull(r.causation_id),
@@ -460,7 +460,7 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
       `INSERT INTO edge_p7_workflow_instances (
          definition_id, definition_version, definition_snapshot, workflow_type, business_reference,
          provisioning_request_id, placement_decision_id, authorization_row_id, authorization_id,
-         authorization_version, account_id, product_id, subscription_id, correlation_id, causation_id,
+         authorization_version, account_id, vertical_id, subscription_id, correlation_id, causation_id,
          idempotency_key, input_snapshot, state, current_step_key, started_at, completed_at,
          deadline_at, cancellation_reason, failure_details, initiating_actor, execution_context, version, id
        ) VALUES (
@@ -479,7 +479,7 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
         input.authorizationId,
         input.authorizationVersion,
         input.accountId,
-        input.productId,
+        input.verticalId,
         input.subscriptionId,
         input.correlationId,
         input.causationId,
@@ -525,14 +525,14 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
       params.push(filter.workflowType);
       where.push(`workflow_type = $${params.length}`);
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
     if (filter.verticalId) {
       params.push(filter.verticalId);
       where.push(
-        `product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length})`,
+        `vertical_id IN (SELECT id FROM edge_verticals WHERE id = $${params.length})`,
       );
     }
     if (filter.q) {
@@ -1165,8 +1165,8 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
       where.push(
         `workflow_id IN (
            SELECT id FROM edge_p7_workflow_instances
-           WHERE product_id IN (
-             SELECT id FROM edge_products WHERE vertical_id = $${params.length}
+           WHERE vertical_id IN (
+             SELECT id FROM edge_verticals WHERE id = $${params.length}
            )
          )`,
       );

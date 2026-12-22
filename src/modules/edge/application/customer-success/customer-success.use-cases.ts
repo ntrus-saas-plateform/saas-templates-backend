@@ -3,7 +3,7 @@ import {
   computeAhaCompletion,
   type IngestAdoptionEventInput,
 } from '../../domain/customer-success/adoption-events.js';
-import { listAhaMomentsForSegment, type AhaProductSegment } from '../../domain/customer-success/aha-moments.js';
+import { listAhaMomentsForSegment, type AhaVerticalSegment } from '../../domain/customer-success/aha-moments.js';
 import { computeCustomerHealthScore } from '../../domain/customer-success/customer-health-score.js';
 import { computeChurnRisk } from '../../domain/customer-success/churn-risk.js';
 import {
@@ -13,7 +13,7 @@ import {
 import type { CustomerSuccessRepositoryPort } from '../../domain/ports/customer-success-repository.port.js';
 
 export class ListAhaMomentsUseCase {
-  execute(segment?: AhaProductSegment) {
+  execute(segment?: AhaVerticalSegment) {
     const seg = segment ?? 'RETAIL_PHARMACY';
     return {
       data: {
@@ -44,9 +44,9 @@ export class IngestAdoptionEventUseCase {
     const normalized = assertIngestableAdoptionEvent(input);
     const event = await this.cs.insertAdoptionEvent({
       subscriptionId: input.subscriptionId,
-      productTenantRef: input.productTenantRef ?? null,
+      verticalTenantRef: input.verticalTenantRef ?? null,
       eventCode: normalized.eventCode,
-      productSegment: normalized.productSegment,
+      verticalSegment: normalized.verticalSegment,
       occurredAt: normalized.occurredAt,
       source: normalized.source,
       correlationId: input.correlationId ?? null,
@@ -61,7 +61,7 @@ export class ListAdoptionEventsUseCase {
 
   async execute(input: {
     subscriptionId: string;
-    segment?: AhaProductSegment;
+    segment?: AhaVerticalSegment;
     limit?: number;
   }) {
     const events = await this.cs.listAdoptionEvents({
@@ -70,8 +70,8 @@ export class ListAdoptionEventsUseCase {
     });
     const segment =
       input.segment ??
-      events[0]?.productSegment ??
-      ('RETAIL_PHARMACY' as AhaProductSegment);
+      events[0]?.verticalSegment ??
+      ('RETAIL_PHARMACY' as AhaVerticalSegment);
     const completion = computeAhaCompletion(segment, events);
     return {
       data: {

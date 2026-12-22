@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LabBbProvisioningAdapter } from './lab-bb-provisioning.adapter.js';
-import type { ControlV1BusinessBackendClient } from '../product-control/control-v1-business-backend.client.js';
+import type { ControlV1BusinessBackendClient } from '../vertical-control/control-v1-business-backend.client.js';
 
 describe('LabBbProvisioningAdapter', () => {
   const baseInput = {
     subscriptionId: 'sub-1',
     subscriptionNumber: 'SN-1',
     accountId: 'acc-1',
-    productId: 'prod-pharmacy',
+    verticalId: 'prod-pharmacy',
     correlationId: 'corr-lab-bb-01',
   };
 
@@ -44,7 +44,7 @@ describe('LabBbProvisioningAdapter', () => {
     const adapter = new LabBbProvisioningAdapter(client);
     const result = await adapter.requestProvisioning({
       ...baseInput,
-      payload: { tenantId: 'tenant-fixed-1', productId: 'prod-pharmacy' },
+      payload: { tenantId: 'tenant-fixed-1', verticalId: 'prod-pharmacy' },
     });
 
     expect(result.outcome).toBe('ACCEPTED');
@@ -56,7 +56,7 @@ describe('LabBbProvisioningAdapter', () => {
       | [
           {
             tenant_id: string;
-            product_id?: string;
+            vertical_id?: string;
             account_id?: string;
             note?: string;
             initial_admin_contact?: { email?: string };
@@ -67,7 +67,7 @@ describe('LabBbProvisioningAdapter', () => {
     expect(call).toBeDefined();
     const [body, idem] = call!;
     expect(body.tenant_id).toBe('tenant-fixed-1');
-    expect(body.product_id).toBe('prod-pharmacy');
+    expect(body.vertical_id).toBe('prod-pharmacy');
     expect(body.account_id).toBe('acc-1');
     expect(body.note).toBe('lab_bb');
     expect(body.initial_admin_contact?.email).toMatch(/@example\.invalid$/);

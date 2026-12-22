@@ -96,7 +96,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
       code: str(row.code),
       name: str(row.name),
       description: strOrNull(row.description),
-      productId: strOrNull(row.product_id),
+      verticalId: strOrNull(row.vertical_id),
       schemaVersion: num(row.schema_version),
       jsonSchema: asJson(row.json_schema, {}),
       checksum: str(row.checksum),
@@ -115,7 +115,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
     try {
       const rows = await this.q(
         `INSERT INTO edge_p7_configuration_schemas (
-           id, code, name, description, product_id, schema_version, json_schema,
+           id, code, name, description, vertical_id, schema_version, json_schema,
            checksum, status, metadata, created_by
          ) VALUES (
            COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7::jsonb,
@@ -126,7 +126,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
           input.code,
           input.name,
           input.description,
-          input.productId,
+          input.verticalId,
           input.schemaVersion,
           JSON.stringify(input.jsonSchema ?? {}),
           input.checksum,
@@ -206,7 +206,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
       code: str(row.code),
       name: str(row.name),
       description: strOrNull(row.description),
-      productId: strOrNull(row.product_id),
+      verticalId: strOrNull(row.vertical_id),
       schemaId: str(row.schema_id),
       runtimeProfileCode: strOrNull(row.runtime_profile_code),
       deploymentProfileCode: strOrNull(row.deployment_profile_code),
@@ -251,7 +251,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
     try {
       const templateRows = await this.q(
         `INSERT INTO edge_p7_configuration_templates (
-           id, code, name, description, product_id, schema_id,
+           id, code, name, description, vertical_id, schema_id,
            runtime_profile_code, deployment_profile_code, template_status,
            latest_version, metadata, created_by, updated_by, version
          ) VALUES (
@@ -263,7 +263,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
           input.code,
           input.name,
           input.description,
-          input.productId,
+          input.verticalId,
           input.schemaId,
           input.runtimeProfileCode,
           input.deploymentProfileCode,
@@ -404,7 +404,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
       code: str(row.code),
       name: str(row.name),
       description: strOrNull(row.description),
-      productId: strOrNull(row.product_id),
+      verticalId: strOrNull(row.vertical_id),
       bundleStatus: str(row.bundle_status),
       latestVersion: num(row.latest_version),
       metadata: asJson(row.metadata, {}),
@@ -454,7 +454,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
     try {
       const bundleRows = await this.q(
         `INSERT INTO edge_p7_configuration_bundles (
-           id, code, name, description, product_id, bundle_status,
+           id, code, name, description, vertical_id, bundle_status,
            latest_version, metadata, created_by, updated_by, version
          ) VALUES (
            COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6,
@@ -465,7 +465,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
           input.code,
           input.name,
           input.description,
-          input.productId,
+          input.verticalId,
           input.bundleStatus ?? ConfigurationBundleStatus.DRAFT,
           JSON.stringify(input.metadata ?? {}),
           input.createdBy,
@@ -606,7 +606,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
     return {
       id: str(row.id),
       tenantId: str(row.tenant_id),
-      productId: str(row.product_id),
+      verticalId: str(row.vertical_id),
       subscriptionId: strOrNull(row.subscription_id),
       accountId: strOrNull(row.account_id),
       bundleId: str(row.bundle_id),
@@ -645,7 +645,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
     try {
       const rows = await this.q(
         `INSERT INTO edge_p7_tenant_configuration_assignments (
-           id, tenant_id, product_id, subscription_id, account_id, bundle_id,
+           id, tenant_id, vertical_id, subscription_id, account_id, bundle_id,
            bundle_version, bundle_checksum, assignment_status, desired_config,
            applied_config, applied_checksum, entitlement_snapshot_ref, entitlement_version,
            authorization_row_id, authorization_version, provisioning_request_id, workflow_id,
@@ -660,7 +660,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
         [
           input.id ?? null,
           input.tenantId,
-          input.productId,
+          input.verticalId,
           input.subscriptionId,
           input.accountId,
           input.bundleId,
@@ -703,21 +703,21 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
 
   async getActiveAssignment(
     tenantId: string,
-    productId: string,
+    verticalId: string,
   ): Promise<TenantConfigurationAssignmentRecord | null> {
     const rows = await this.q(
       `SELECT * FROM edge_p7_tenant_configuration_assignments
-       WHERE tenant_id = $1 AND product_id = $2
+       WHERE tenant_id = $1 AND vertical_id = $2
          AND assignment_status IN ('ASSIGNED','DEPLOYING','DEPLOYED','ROLLBACK_PENDING')
        ORDER BY created_at DESC LIMIT 1`,
-      [tenantId, productId],
+      [tenantId, verticalId],
     );
     return rows[0] ? this.mapAssignment(rows[0]) : null;
   }
 
   async listAssignments(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     limit?: number;
     offset?: number;
   }): Promise<{ items: TenantConfigurationAssignmentRecord[]; total: number }> {
@@ -729,9 +729,9 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
       params.push(filter.tenantId);
       where.push(`tenant_id = $${params.length}`);
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const countRows = await this.q(
@@ -817,7 +817,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
       id: str(row.id),
       assignmentId: str(row.assignment_id),
       tenantId: str(row.tenant_id),
-      productId: str(row.product_id),
+      verticalId: str(row.vertical_id),
       subscriptionId: strOrNull(row.subscription_id),
       entitlementSnapshotRef: str(row.entitlement_snapshot_ref),
       entitlementVersion: str(row.entitlement_version),
@@ -848,7 +848,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
     try {
       const rows = await this.q(
         `INSERT INTO edge_p7_entitlement_deployments (
-           id, assignment_id, tenant_id, product_id, subscription_id,
+           id, assignment_id, tenant_id, vertical_id, subscription_id,
            entitlement_snapshot_ref, entitlement_version, payload_digest,
            capabilities, feature_flags, quotas, limits, deployment_status,
            source, workflow_id, evidence, deployed_at, revoked_at, version
@@ -861,7 +861,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
           input.id ?? null,
           input.assignmentId,
           input.tenantId,
-          input.productId,
+          input.verticalId,
           input.subscriptionId,
           input.entitlementSnapshotRef,
           input.entitlementVersion,
@@ -888,15 +888,15 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
 
   async getEntitlementByDigest(
     tenantId: string,
-    productId: string,
+    verticalId: string,
     payloadDigest: string,
   ): Promise<EntitlementDeploymentRecord | null> {
     const rows = await this.q(
       `SELECT * FROM edge_p7_entitlement_deployments
-       WHERE tenant_id = $1 AND product_id = $2 AND payload_digest = $3
+       WHERE tenant_id = $1 AND vertical_id = $2 AND payload_digest = $3
          AND deployment_status IN ('PENDING','VALIDATING','DEPLOYING','DEPLOYED')
        ORDER BY created_at DESC LIMIT 1`,
-      [tenantId, productId, payloadDigest],
+      [tenantId, verticalId, payloadDigest],
     );
     return rows[0] ? this.mapEntitlement(rows[0]) : null;
   }
@@ -962,7 +962,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
       id: str(row.id),
       assignmentId: str(row.assignment_id),
       tenantId: str(row.tenant_id),
-      productId: str(row.product_id),
+      verticalId: str(row.vertical_id),
       operation: str(row.operation),
       strategy: str(row.strategy),
       workflowId: strOrNull(row.workflow_id),
@@ -1005,7 +1005,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
   ): Promise<ConfigurationDeploymentRunRecord> {
     const rows = await this.q(
       `INSERT INTO edge_p7_configuration_deployment_runs (
-         id, assignment_id, tenant_id, product_id, operation, strategy, workflow_id,
+         id, assignment_id, tenant_id, vertical_id, operation, strategy, workflow_id,
          from_bundle_version, to_bundle_version, outcome, error_code, error_message,
          observed_state, evidence, started_at, finished_at, performed_by, correlation_id
        ) VALUES (
@@ -1016,7 +1016,7 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
         input.id ?? null,
         input.assignmentId,
         input.tenantId,
-        input.productId,
+        input.verticalId,
         input.operation,
         input.strategy,
         input.workflowId,

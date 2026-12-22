@@ -8,7 +8,7 @@ import type {
 import {
   CONTROL_V1_BB_CLIENT_PORT,
   type ControlV1BusinessBackendClient,
-} from '../product-control/control-v1-business-backend.client.js';
+} from '../vertical-control/control-v1-business-backend.client.js';
 import { ControlV1TenantRuntimeStatusAdapter } from './control-v1-tenant-runtime-status.adapter.js';
 import { UnavailableTenantRuntimeStatusAdapter } from './unavailable-tenant-runtime-status.adapter.js';
 

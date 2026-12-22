@@ -13,8 +13,8 @@ function toRun(r: Row): TenantProvisioningRun {
   return {
     id: String(r.id),
     provisioningRequestId: String(r.provisioning_request_id),
-    productTenantId: String(r.product_tenant_id),
-    productId: String(r.product_id),
+    verticalTenantId: String(r.vertical_tenant_id),
+    verticalId: String(r.vertical_id),
     accountId: String(r.account_id),
     subscriptionId: String(r.subscription_id),
     authorizationRowId: String(r.authorization_row_id),
@@ -46,14 +46,14 @@ export class PgTenantProvisioningRunRepository implements TenantProvisioningRunR
       await client.query('BEGIN');
       const r = await client.query(
         `INSERT INTO edge_p7_tenant_provisioning_runs
-          (id, provisioning_request_id, product_tenant_id, product_id, account_id, subscription_id,
+          (id, provisioning_request_id, vertical_tenant_id, vertical_id, account_id, subscription_id,
            authorization_row_id, authorization_id, authorization_version, correlation_id, status,
            current_stage, stages, context, next_attempt_at, created_by)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
          ON CONFLICT (provisioning_request_id) DO NOTHING
          RETURNING *`,
         [
-          run.id, run.provisioningRequestId, run.productTenantId, run.productId, run.accountId,
+          run.id, run.provisioningRequestId, run.verticalTenantId, run.verticalId, run.accountId,
           run.subscriptionId, run.authorizationRowId, run.authorizationId, run.authorizationVersion,
           run.correlationId, run.status, run.currentStage, JSON.stringify(run.stages),
           JSON.stringify(run.context), run.nextAttemptAt, run.createdBy,
@@ -68,7 +68,7 @@ export class PgTenantProvisioningRunRepository implements TenantProvisioningRunR
       await client.query(
         `INSERT INTO edge_p7_tenant_provisioning_run_events (id, run_id, action, stage, status, details, actor_id)
          VALUES ($1,$2,'CREATED',$3,$4,$5,$6)`,
-        [randomUUID(), run.id, run.currentStage, run.status, JSON.stringify({ productTenantId: run.productTenantId }), run.createdBy],
+        [randomUUID(), run.id, run.currentStage, run.status, JSON.stringify({ verticalTenantId: run.verticalTenantId }), run.createdBy],
       );
       await client.query('COMMIT');
       return toRun(r.rows[0]);
@@ -93,16 +93,16 @@ export class PgTenantProvisioningRunRepository implements TenantProvisioningRunR
     return r.rows[0] ? toRun(r.rows[0]) : null;
   }
 
-  async list(filter: { status?: string; productId?: string; provisioningRequestId?: string; limit?: number; offset?: number }) {
+  async list(filter: { status?: string; verticalId?: string; provisioningRequestId?: string; limit?: number; offset?: number }) {
     const where: string[] = [];
     const params: unknown[] = [];
     if (filter.status) {
       params.push(filter.status);
       where.push(`status = $${params.length}`);
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
     if (filter.provisioningRequestId) {
       params.push(filter.provisioningRequestId);

@@ -21,7 +21,7 @@ export class PgPartnerOpportunityRepository implements PartnerOpportunityReposit
       partnerCode: String(r.partner_code),
       accountName: String(r.account_name),
       territoryCode: (r.territory_code as string | null) ?? null,
-      productSegment: (r.product_segment as string | null) ?? null,
+      verticalSegment: (r.vertical_segment as string | null) ?? null,
       estimatedMrr: r.estimated_mrr != null ? Number(r.estimated_mrr) : null,
       status: String(r.status) as PartnerOpportunityStatus,
       registeredAt: new Date(String(r.registered_at)),
@@ -40,7 +40,7 @@ export class PgPartnerOpportunityRepository implements PartnerOpportunityReposit
   ): Promise<PartnerOpportunityRegistration> {
     const result = await this.pool.query(
       `INSERT INTO edge_partner_opportunity_registrations (
-         partner_code, account_name, territory_code, product_segment,
+         partner_code, account_name, territory_code, vertical_segment,
          estimated_mrr, status, registered_at, conflict_window_days,
          conflict_expires_at, notes, metadata, created_by
        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12)
@@ -49,7 +49,7 @@ export class PgPartnerOpportunityRepository implements PartnerOpportunityReposit
         input.partnerCode,
         input.accountName,
         input.territoryCode ?? null,
-        input.productSegment ?? null,
+        input.verticalSegment ?? null,
         input.estimatedMrr,
         input.status,
         input.registeredAt.toISOString(),

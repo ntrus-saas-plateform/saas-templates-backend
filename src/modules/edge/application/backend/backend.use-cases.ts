@@ -2,10 +2,10 @@ import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-er
 import {
   BackendBindingType,
   type BusinessBackend,
-  type ProductBackendBinding,
+  type VerticalBackendBinding,
 } from '../../domain/backend/business-backend.entity.js';
 import type { BackendRepositoryPort } from '../../domain/ports/backend-repository.port.js';
-import type { ProductRepositoryPort } from '../../domain/ports/product-repository.port.js';
+import type { VerticalCatalogRepositoryPort } from '../../domain/ports/vertical-catalog-repository.port.js';
 
 export class CreateBackendUseCase {
   constructor(private readonly backends: BackendRepositoryPort) {}
@@ -48,24 +48,24 @@ export class GetBackendUseCase {
   }
 }
 
-export class CreateProductBackendBindingUseCase {
+export class CreateVerticalBackendBindingUseCase {
   constructor(
-    private readonly products: ProductRepositoryPort,
+    private readonly verticals: VerticalCatalogRepositoryPort,
     private readonly backends: BackendRepositoryPort,
   ) {}
 
   async execute(input: {
-    productId: string;
-    productVersionId?: string | null;
+    verticalId: string;
+    verticalVersionId?: string | null;
     backendId: string;
     bindingType: BackendBindingType;
     deploymentMode?: string | null;
     compatibilityStatus?: string | null;
     effectiveFrom?: Date | null;
     metadata?: Record<string, unknown>;
-  }): Promise<ProductBackendBinding> {
-    if (!(await this.products.findById(input.productId))) {
-      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
+  }): Promise<VerticalBackendBinding> {
+    if (!(await this.verticals.findById(input.verticalId))) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
     }
     if (!(await this.backends.findById(input.backendId))) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Backend not found');
@@ -74,10 +74,10 @@ export class CreateProductBackendBindingUseCase {
   }
 }
 
-export class ListProductBackendBindingsUseCase {
+export class ListVerticalBackendBindingsUseCase {
   constructor(private readonly backends: BackendRepositoryPort) {}
 
-  async execute(productId: string) {
-    return this.backends.listBindingsByProduct(productId);
+  async execute(verticalId: string) {
+    return this.backends.listBindingsByVertical(verticalId);
   }
 }

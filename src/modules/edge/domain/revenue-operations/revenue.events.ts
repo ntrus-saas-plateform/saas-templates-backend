@@ -20,7 +20,7 @@ export const RevenueEventTypes = {
   MRR_MOVEMENT_COMPUTED: 'edge.p11.mrr.movement.computed',
   CASH_REVENUE_COMPUTED: 'edge.p11.cash.revenue.computed',
   RETENTION_SNAPSHOT_RECORDED: 'edge.p11.retention.snapshot.recorded',
-  PRODUCT_PROFITABILITY_SNAPSHOT_RECORDED: 'edge.p11.product_profitability.snapshot.recorded',
+  VERTICAL_PROFITABILITY_SNAPSHOT_RECORDED: 'edge.p11.vertical_profitability.snapshot.recorded',
   ASSURANCE_SCAN_COMPLETED: 'edge.p11.assurance.scan.completed',
   UNIT_ECONOMICS_SNAPSHOT_RECORDED: 'edge.p11.unit_economics.snapshot.recorded',
   BUSINESS_ALERT_POLICY_CREATED: 'edge.p11.business.alert_policy.created',

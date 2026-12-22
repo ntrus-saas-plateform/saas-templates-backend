@@ -15,7 +15,7 @@ import {
 function run(): TenantProvisioningRun {
   const now = new Date();
   return {
-    id: 'r', provisioningRequestId: 'p', productTenantId: 't', productId: 'pr', accountId: 'a', subscriptionId: 's',
+    id: 'r', provisioningRequestId: 'p', verticalTenantId: 't', verticalId: 'pr', accountId: 'a', subscriptionId: 's',
     authorizationRowId: 'ar', authorizationId: 'ai', authorizationVersion: 1, correlationId: 'c',
     status: TenantProvisioningRunStatus.PENDING, currentStage: S.AUTHORIZATION, stages: initialStages(), context: {},
     lastErrorCode: null, lastErrorMessage: null, nextAttemptAt: now, version: 1, createdBy: 'x', createdAt: now, updatedAt: now, completedAt: null,

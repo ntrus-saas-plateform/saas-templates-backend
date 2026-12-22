@@ -121,13 +121,13 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
   private mapTenant(row: Row): TenantRegistryRecord {
     return {
       id: str(row.id),
-      productTenantId: str(row.product_tenant_id),
+      verticalTenantId: str(row.vertical_tenant_id),
       tenantCode: str(row.tenant_code),
       tenantSlug: str(row.tenant_slug),
       displayName: str(row.display_name),
       legalNameRef: strOrNull(row.legal_name_ref),
-      productId: str(row.product_id),
-      productCode: strOrNull(row.product_code),
+      verticalId: str(row.vertical_id),
+      verticalCode: strOrNull(row.vertical_code),
       accountId: strOrNull(row.account_id),
       subscriptionId: strOrNull(row.subscription_id),
       classification: str(row.classification),
@@ -195,7 +195,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     return {
       id: str(row.id),
       tenantRegistryId: str(row.tenant_registry_id),
-      productTenantId: str(row.product_tenant_id),
+      verticalTenantId: str(row.vertical_tenant_id),
       requestType: str(row.request_type),
       status: str(row.status),
       justification: str(row.justification),
@@ -240,7 +240,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     return {
       id: str(row.id),
       tenantRegistryId: str(row.tenant_registry_id),
-      productTenantId: str(row.product_tenant_id),
+      verticalTenantId: str(row.vertical_tenant_id),
       exceptionType: str(row.exception_type),
       status: str(row.status),
       description: str(row.description),
@@ -268,7 +268,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     return {
       id: str(row.id),
       tenantRegistryId: str(row.tenant_registry_id),
-      productTenantId: str(row.product_tenant_id),
+      verticalTenantId: str(row.vertical_tenant_id),
       migrationType: str(row.migration_type),
       status: str(row.status),
       justification: str(row.justification),
@@ -296,7 +296,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     return {
       id: str(row.id),
       tenantRegistryId: str(row.tenant_registry_id),
-      productTenantId: str(row.product_tenant_id),
+      verticalTenantId: str(row.vertical_tenant_id),
       recoveryType: str(row.recovery_type),
       status: str(row.status),
       priority: str(row.priority),
@@ -324,7 +324,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     return {
       id: str(row.id),
       tenantRegistryId: str(row.tenant_registry_id),
-      productTenantId: str(row.product_tenant_id),
+      verticalTenantId: str(row.vertical_tenant_id),
       status: str(row.status),
       justification: str(row.justification),
       contractualCheck: asJson(row.contractual_check, {}),
@@ -367,7 +367,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       id: str(row.id),
       runId: str(row.run_id),
       tenantRegistryId: strOrNull(row.tenant_registry_id),
-      productTenantId: strOrNull(row.product_tenant_id),
+      verticalTenantId: strOrNull(row.vertical_tenant_id),
       findingType: str(row.finding_type),
       severity: str(row.severity),
       status: str(row.status),
@@ -383,7 +383,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     return {
       id: str(row.id),
       tenantRegistryId: strOrNull(row.tenant_registry_id),
-      productTenantId: strOrNull(row.product_tenant_id),
+      verticalTenantId: strOrNull(row.vertical_tenant_id),
       eventType: str(row.event_type),
       action: str(row.action),
       actorId: strOrNull(row.actor_id),
@@ -409,13 +409,13 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
   ): unknown[] {
     return [
       input.id ?? null,
-      input.productTenantId,
+      input.verticalTenantId,
       input.tenantCode,
       input.tenantSlug,
       input.displayName,
       input.legalNameRef,
-      input.productId,
-      input.productCode,
+      input.verticalId,
+      input.verticalCode,
       input.accountId,
       input.subscriptionId,
       input.classification,
@@ -455,8 +455,8 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
   }
 
   private readonly tenantInsertSql = `INSERT INTO edge_p8_tenants (
-    id, product_tenant_id, tenant_code, tenant_slug, display_name, legal_name_ref,
-    product_id, product_code, account_id, subscription_id, classification, segment,
+    id, vertical_tenant_id, tenant_code, tenant_slug, display_name, legal_name_ref,
+    vertical_id, vertical_code, account_id, subscription_id, classification, segment,
     deployment_profile, environment_classification, region, administrative_status,
     technical_status, governance_status, health_status, risk_level, platform_tenant_ref,
     provisioning_request_id, activation_record_id, lifecycle_record_id, internal_owner_id,
@@ -485,11 +485,11 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       );
       return this.mapTenant(rows[0]!);
     } catch (err) {
-      this.rethrow(err, 'Tenant registry row already exists for code, slug, or product tenant id');
+      this.rethrow(err, 'Tenant registry row already exists for code, slug, or vertical tenant id');
     }
   }
 
-  async upsertByProductTenantId(
+  async upsertByVerticalTenantId(
     input: Omit<TenantRegistryRecord, 'id' | 'createdAt' | 'updatedAt' | 'version'> & {
       id?: string;
       version?: number;
@@ -499,13 +499,13 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     try {
       const rows = await this.q(
         `${this.tenantInsertSql}
-         ON CONFLICT (product_tenant_id) DO UPDATE SET
+         ON CONFLICT (vertical_tenant_id) DO UPDATE SET
            tenant_code = EXCLUDED.tenant_code,
            tenant_slug = EXCLUDED.tenant_slug,
            display_name = EXCLUDED.display_name,
            legal_name_ref = EXCLUDED.legal_name_ref,
-           product_id = EXCLUDED.product_id,
-           product_code = EXCLUDED.product_code,
+           vertical_id = EXCLUDED.vertical_id,
+           vertical_code = EXCLUDED.vertical_code,
            account_id = EXCLUDED.account_id,
            subscription_id = EXCLUDED.subscription_id,
            classification = EXCLUDED.classification,
@@ -556,9 +556,9 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     return rows[0] ? this.mapTenant(rows[0]) : null;
   }
 
-  async getByProductTenantId(productTenantId: string): Promise<TenantRegistryRecord | null> {
-    const rows = await this.q(`SELECT * FROM edge_p8_tenants WHERE product_tenant_id = $1`, [
-      productTenantId,
+  async getByVerticalTenantId(verticalTenantId: string): Promise<TenantRegistryRecord | null> {
+    const rows = await this.q(`SELECT * FROM edge_p8_tenants WHERE vertical_tenant_id = $1`, [
+      verticalTenantId,
     ]);
     return rows[0] ? this.mapTenant(rows[0]) : null;
   }
@@ -582,17 +582,17 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
         `(display_name ILIKE $${params.length}
           OR tenant_code ILIKE $${params.length}
           OR tenant_slug ILIKE $${params.length}
-          OR product_tenant_id::text ILIKE $${params.length})`,
+          OR vertical_tenant_id::text ILIKE $${params.length})`,
       );
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
     if (filter.verticalId) {
       params.push(filter.verticalId);
       where.push(
-        `product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length})`,
+        `vertical_id IN (SELECT id FROM edge_verticals WHERE id = $${params.length})`,
       );
     }
     if (filter.accountId) {
@@ -617,9 +617,9 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
         params.push(filter.operatorAccountIds);
         scopeClauses.push(`account_id = ANY($${params.length}::uuid[])`);
       }
-      if (filter.operatorProductIds && filter.operatorProductIds.length > 0) {
-        params.push(filter.operatorProductIds);
-        scopeClauses.push(`product_id = ANY($${params.length}::uuid[])`);
+      if (filter.operatorVerticalIds && filter.operatorVerticalIds.length > 0) {
+        params.push(filter.operatorVerticalIds);
+        scopeClauses.push(`vertical_id = ANY($${params.length}::uuid[])`);
       }
       if (filter.operatorOwnerIds && filter.operatorOwnerIds.length > 0) {
         params.push(filter.operatorOwnerIds);
@@ -630,7 +630,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       } else if (
         filter.operatorRegions ||
         filter.operatorAccountIds ||
-        filter.operatorProductIds ||
+        filter.operatorVerticalIds ||
         filter.operatorOwnerIds
       ) {
         where.push('FALSE');
@@ -715,7 +715,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
          tenant_slug = COALESCE($4, tenant_slug),
          display_name = COALESCE($5, display_name),
          legal_name_ref = COALESCE($6, legal_name_ref),
-         product_code = COALESCE($7, product_code),
+         vertical_code = COALESCE($7, vertical_code),
          account_id = COALESCE($8, account_id),
          subscription_id = COALESCE($9, subscription_id),
          classification = COALESCE($10, classification),
@@ -760,7 +760,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
         patch.tenantSlug ?? null,
         patch.displayName ?? null,
         patch.legalNameRef === undefined ? null : patch.legalNameRef,
-        patch.productCode === undefined ? null : patch.productCode,
+        patch.verticalCode === undefined ? null : patch.verticalCode,
         patch.accountId === undefined ? null : patch.accountId,
         patch.subscriptionId === undefined ? null : patch.subscriptionId,
         patch.classification ?? null,
@@ -886,7 +886,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     try {
       const rows = await this.q(
         `INSERT INTO edge_p8_lifecycle_requests (
-           id, tenant_registry_id, product_tenant_id, request_type, status,
+           id, tenant_registry_id, vertical_tenant_id, request_type, status,
            justification, risk_assessment, requested_by, approver_id, approved_at,
            rejected_reason, p7_workflow_id, p7_lifecycle_record_id, p5_subscription_id,
            correlation_id, idempotency_key, evidence, result, version
@@ -897,7 +897,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
         [
           input.id ?? null,
           input.tenantRegistryId,
-          input.productTenantId,
+          input.verticalTenantId,
           input.requestType,
           input.status,
           input.justification,
@@ -1023,7 +1023,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     try {
       const rows = await this.q(
         `INSERT INTO edge_p8_exceptions (
-           id, tenant_registry_id, product_tenant_id, exception_type, status,
+           id, tenant_registry_id, vertical_tenant_id, exception_type, status,
            description, business_justification, risk_assessment, scope, conditions,
            evidence, requester_id, approver_id, starts_at, expires_at, approved_at,
            revoked_at, revoke_reason, correlation_id, idempotency_key, version
@@ -1034,7 +1034,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
         [
           input.id ?? null,
           input.tenantRegistryId,
-          input.productTenantId,
+          input.verticalTenantId,
           input.exceptionType,
           input.status,
           input.description,
@@ -1092,8 +1092,8 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       where.push(
         `tenant_registry_id IN (
            SELECT t.id FROM edge_p8_tenants t
-           WHERE t.product_id IN (
-             SELECT id FROM edge_products WHERE vertical_id = $${params.length}
+           WHERE t.vertical_id IN (
+             SELECT id FROM edge_verticals WHERE id = $${params.length}
            )
          )`,
       );
@@ -1187,7 +1187,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     try {
       const rows = await this.q(
         `INSERT INTO edge_p8_migration_requests (
-           id, tenant_registry_id, product_tenant_id, migration_type, status,
+           id, tenant_registry_id, vertical_tenant_id, migration_type, status,
            justification, impact_assessment, compatibility_assessment,
            data_residency_review, downtime_assessment, target_ref, schedule_at,
            requested_by, approver_id, approved_at, p7_workflow_id, evidence, result,
@@ -1200,7 +1200,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
         [
           input.id ?? null,
           input.tenantRegistryId,
-          input.productTenantId,
+          input.verticalTenantId,
           input.migrationType,
           input.status,
           input.justification,
@@ -1333,7 +1333,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     try {
       const rows = await this.q(
         `INSERT INTO edge_p8_recovery_requests (
-           id, tenant_registry_id, product_tenant_id, recovery_type, status, priority,
+           id, tenant_registry_id, vertical_tenant_id, recovery_type, status, priority,
            scope, backup_ref, restore_point_ref, justification, rpo_assessment,
            rto_measurement, requested_by, approver_id, approved_at, p7_workflow_id,
            evidence, result, correlation_id, idempotency_key, version
@@ -1345,7 +1345,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
         [
           input.id ?? null,
           input.tenantRegistryId,
-          input.productTenantId,
+          input.verticalTenantId,
           input.recoveryType,
           input.status,
           input.priority,
@@ -1477,7 +1477,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     try {
       const rows = await this.q(
         `INSERT INTO edge_p8_termination_requests (
-           id, tenant_registry_id, product_tenant_id, status, justification,
+           id, tenant_registry_id, vertical_tenant_id, status, justification,
            contractual_check, financial_check, retention_evaluation, legal_hold,
            data_export_ref, grace_until, requested_by, approver_id, approved_at,
            p7_workflow_id, evidence, result, correlation_id, idempotency_key, version
@@ -1489,7 +1489,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
         [
           input.id ?? null,
           input.tenantRegistryId,
-          input.productTenantId,
+          input.verticalTenantId,
           input.status,
           input.justification,
           JSON.stringify(input.contractualCheck ?? {}),
@@ -1673,7 +1673,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
   ): Promise<ReconciliationFindingRecord> {
     const rows = await this.q(
       `INSERT INTO edge_p8_reconciliation_findings (
-         id, run_id, tenant_registry_id, product_tenant_id, finding_type, severity,
+         id, run_id, tenant_registry_id, vertical_tenant_id, finding_type, severity,
          status, description, recommended_action, evidence
        ) VALUES (
          COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb
@@ -1682,7 +1682,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
         input.id ?? null,
         input.runId,
         input.tenantRegistryId,
-        input.productTenantId,
+        input.verticalTenantId,
         input.findingType,
         input.severity,
         input.status,
@@ -1738,7 +1738,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
   ): Promise<ActivityEventRecord> {
     const rows = await this.q(
       `INSERT INTO edge_p8_activity_events (
-         id, tenant_registry_id, product_tenant_id, event_type, action, actor_id, actor_type,
+         id, tenant_registry_id, vertical_tenant_id, event_type, action, actor_id, actor_type,
          source, outcome, reason, correlation_id, causation_id, before_ref, after_ref,
          evidence_ref, details
        ) VALUES (
@@ -1748,7 +1748,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       [
         input.id ?? null,
         input.tenantRegistryId,
-        input.productTenantId,
+        input.verticalTenantId,
         input.eventType,
         input.action,
         input.actorId,
@@ -1770,7 +1770,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
 
   async listActivity(filter: {
     tenantRegistryId?: string;
-    productTenantId?: string;
+    verticalTenantId?: string;
     limit?: number;
     offset?: number;
   }): Promise<{ items: ActivityEventRecord[]; total: number }> {
@@ -1782,9 +1782,9 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       params.push(filter.tenantRegistryId);
       where.push(`tenant_registry_id = $${params.length}`);
     }
-    if (filter.productTenantId) {
-      params.push(filter.productTenantId);
-      where.push(`product_tenant_id = $${params.length}`);
+    if (filter.verticalTenantId) {
+      params.push(filter.verticalTenantId);
+      where.push(`vertical_tenant_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const countRows = await this.q(
@@ -1806,7 +1806,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     const openFindingList = OPEN_FINDING_STATUSES.map((s) => `'${s}'`).join(', ');
     // Workspace switch scope — sans filtre = plateforme.
     const tenantScope = verticalId
-      ? `WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = '${verticalId.replace(/'/g, "''")}')`
+      ? `WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = '${verticalId.replace(/'/g, "''")}')`
       : '';
     const tenantIdSub = `(SELECT id FROM edge_p8_tenants ${tenantScope})`;
 
@@ -1840,11 +1840,11 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
        WHERE status IN (${openFindingList})${exceptionScope}`,
     );
 
-    const byProduct = await this.q<{ product_id: string; product_code: string | null; count: number }>(
-      `SELECT product_id, MAX(product_code) AS product_code, COUNT(*)::int AS count
+    const byVertical = await this.q<{ vertical_id: string; vertical_code: string | null; count: number }>(
+      `SELECT vertical_id, MAX(vertical_code) AS vertical_code, COUNT(*)::int AS count
        FROM edge_p8_tenants
        ${tenantScope}
-       GROUP BY product_id
+       GROUP BY vertical_id
        ORDER BY count DESC`,
     );
     const byRegion = await this.q<{ region: string; count: number }>(
@@ -1879,9 +1879,9 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       pendingReview: num(summary?.pending_review),
       exceptionsActive: num(exceptionRows[0]?.c),
       reconciliationOpen: num(findingRows[0]?.c),
-      byProduct: byProduct.map((r) => ({
-        productId: str(r.product_id),
-        productCode: r.product_code == null ? null : str(r.product_code),
+      byVertical: byVertical.map((r) => ({
+        verticalId: str(r.vertical_id),
+        verticalCode: r.vertical_code == null ? null : str(r.vertical_code),
         count: num(r.count),
       })),
       byRegion: byRegion.map((r) => ({
@@ -1900,10 +1900,10 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     };
   }
 
-  async listDistinctProductTenantIdsFromP7(): Promise<
+  async listDistinctVerticalTenantIdsFromP7(): Promise<
     Array<{
-      productTenantId: string;
-      productId: string | null;
+      verticalTenantId: string;
+      verticalId: string | null;
       subscriptionId: string | null;
       accountId: string | null;
       lifecycleStatus: string | null;
@@ -1915,9 +1915,9 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     }>
   > {
     const rows = await this.q(
-      `SELECT DISTINCT ON (product_tenant_id, product_id)
-         product_tenant_id,
-         product_id,
+      `SELECT DISTINCT ON (vertical_tenant_id, vertical_id)
+         vertical_tenant_id,
+         vertical_id,
          subscription_id,
          account_id,
          lifecycle_status,
@@ -1927,11 +1927,11 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
          (SELECT COALESCE(NULLIF(a.trade_name, ''), a.legal_name)
             FROM edge_sales_commercial_accounts a WHERE a.id = projected.account_id) AS account_name,
          (SELECT r.context->>'tenantHostname'
-            FROM edge_p7_tenant_provisioning_runs r WHERE r.product_tenant_id = projected.product_tenant_id) AS hostname
+            FROM edge_p7_tenant_provisioning_runs r WHERE r.vertical_tenant_id = projected.vertical_tenant_id) AS hostname
        FROM (
          SELECT
-           lr.tenant_id AS product_tenant_id,
-           lr.product_id,
+           lr.tenant_id AS vertical_tenant_id,
+           lr.vertical_id,
            lr.subscription_id,
            lr.account_id,
            lr.lifecycle_status,
@@ -1942,8 +1942,8 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
          FROM edge_p7_tenant_lifecycle_records lr
          UNION ALL
          SELECT
-           ar.tenant_id AS product_tenant_id,
-           ar.product_id,
+           ar.tenant_id AS vertical_tenant_id,
+           ar.vertical_id,
            ar.subscription_id,
            ar.account_id,
            NULL::varchar AS lifecycle_status,
@@ -1955,14 +1955,14 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
          WHERE NOT EXISTS (
            SELECT 1
            FROM edge_p7_tenant_lifecycle_records lr2
-           WHERE lr2.tenant_id = ar.tenant_id AND lr2.product_id = ar.product_id
+           WHERE lr2.tenant_id = ar.tenant_id AND lr2.vertical_id = ar.vertical_id
          )
        ) projected
-       ORDER BY product_tenant_id, product_id, source_priority, lifecycle_record_id NULLS LAST`,
+       ORDER BY vertical_tenant_id, vertical_id, source_priority, lifecycle_record_id NULLS LAST`,
     );
     return rows.map((row) => ({
-      productTenantId: str(row.product_tenant_id),
-      productId: row.product_id == null ? null : str(row.product_id),
+      verticalTenantId: str(row.vertical_tenant_id),
+      verticalId: row.vertical_id == null ? null : str(row.vertical_id),
       subscriptionId: strOrNull(row.subscription_id),
       accountId: strOrNull(row.account_id),
       lifecycleStatus: strOrNull(row.lifecycle_status),
@@ -1974,11 +1974,11 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     }));
   }
 
-  async listRegistryProductTenantIds(): Promise<string[]> {
-    const rows = await this.q<{ product_tenant_id: string }>(
-      `SELECT product_tenant_id::text FROM edge_p8_tenants ORDER BY created_at`,
+  async listRegistryVerticalTenantIds(): Promise<string[]> {
+    const rows = await this.q<{ vertical_tenant_id: string }>(
+      `SELECT vertical_tenant_id::text FROM edge_p8_tenants ORDER BY created_at`,
     );
-    return rows.map((r) => str(r.product_tenant_id));
+    return rows.map((r) => str(r.vertical_tenant_id));
   }
 
   private buildSearchWhere(filter: TenantSearchFilter): { clause: string; params: unknown[] } {
@@ -1991,17 +1991,17 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
         `(display_name ILIKE $${params.length}
           OR tenant_code ILIKE $${params.length}
           OR tenant_slug ILIKE $${params.length}
-          OR product_tenant_id::text ILIKE $${params.length})`,
+          OR vertical_tenant_id::text ILIKE $${params.length})`,
       );
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
     if (filter.verticalId) {
       params.push(filter.verticalId);
       where.push(
-        `product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length})`,
+        `vertical_id IN (SELECT id FROM edge_verticals WHERE id = $${params.length})`,
       );
     }
     if (filter.accountId) {
@@ -2026,9 +2026,9 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
         params.push(filter.operatorAccountIds);
         scopeClauses.push(`account_id = ANY($${params.length}::uuid[])`);
       }
-      if (filter.operatorProductIds && filter.operatorProductIds.length > 0) {
-        params.push(filter.operatorProductIds);
-        scopeClauses.push(`product_id = ANY($${params.length}::uuid[])`);
+      if (filter.operatorVerticalIds && filter.operatorVerticalIds.length > 0) {
+        params.push(filter.operatorVerticalIds);
+        scopeClauses.push(`vertical_id = ANY($${params.length}::uuid[])`);
       }
       if (filter.operatorOwnerIds && filter.operatorOwnerIds.length > 0) {
         params.push(filter.operatorOwnerIds);
@@ -2039,7 +2039,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       } else if (
         filter.operatorRegions ||
         filter.operatorAccountIds ||
-        filter.operatorProductIds ||
+        filter.operatorVerticalIds ||
         filter.operatorOwnerIds
       ) {
         where.push('FALSE');
@@ -2101,7 +2101,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     return {
       id: str(row.id),
       tenantRegistryId: str(row.tenant_registry_id),
-      productTenantId: str(row.product_tenant_id),
+      verticalTenantId: str(row.vertical_tenant_id),
       overallStatus: str(row.overall_status),
       indicators: asJson(row.indicators, {}),
       sourceSystem: str(row.source_system),
@@ -2115,7 +2115,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     return {
       id: str(row.id),
       tenantRegistryId: str(row.tenant_registry_id),
-      productTenantId: str(row.product_tenant_id),
+      verticalTenantId: str(row.vertical_tenant_id),
       riskLevel: str(row.risk_level),
       score: row.score == null ? null : num(row.score),
       ruleVersion: str(row.rule_version),
@@ -2204,7 +2204,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
   ): Promise<HealthSnapshotRecord> {
     const rows = await this.q(
       `INSERT INTO edge_p8_health_snapshots (
-         id, tenant_registry_id, product_tenant_id, overall_status, indicators,
+         id, tenant_registry_id, vertical_tenant_id, overall_status, indicators,
          source_system, observed_at, stale_after
        ) VALUES (
          COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5::jsonb, $6, $7, $8
@@ -2212,7 +2212,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       [
         input.id ?? null,
         input.tenantRegistryId,
-        input.productTenantId,
+        input.verticalTenantId,
         input.overallStatus,
         JSON.stringify(input.indicators ?? {}),
         input.sourceSystem,
@@ -2287,7 +2287,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     const evaluatedAt = input.evaluatedAt ?? new Date();
     const rows = await this.q(
       `INSERT INTO edge_p8_risk_assessments (
-         id, tenant_registry_id, product_tenant_id, risk_level, score, rule_version,
+         id, tenant_registry_id, vertical_tenant_id, risk_level, score, rule_version,
          inputs, result, evidence_refs, reviewer_id, evaluated_at
        ) VALUES (
          COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6,
@@ -2296,7 +2296,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       [
         input.id ?? null,
         input.tenantRegistryId,
-        input.productTenantId,
+        input.verticalTenantId,
         input.riskLevel,
         input.score ?? null,
         input.ruleVersion,
@@ -2469,7 +2469,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     const sortDir = filter.sortDir === 'asc' ? 'ASC' : 'DESC';
     params.push(limit);
     const rows = await this.q(
-      `SELECT id, product_tenant_id, tenant_code, display_name, product_id, account_id,
+      `SELECT id, vertical_tenant_id, tenant_code, display_name, vertical_id, account_id,
               subscription_id, classification, region, administrative_status, technical_status,
               governance_status, health_status, risk_level, created_at
        FROM edge_p8_tenants ${clause}
@@ -2478,15 +2478,15 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       params,
     );
     const header =
-      'id,product_tenant_id,tenant_code,display_name,product_id,account_id,subscription_id,classification,region,administrative_status,technical_status,governance_status,health_status,risk_level,created_at';
+      'id,vertical_tenant_id,tenant_code,display_name,vertical_id,account_id,subscription_id,classification,region,administrative_status,technical_status,governance_status,health_status,risk_level,created_at';
     const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const lines = rows.map((r) =>
       [
         r.id,
-        r.product_tenant_id,
+        r.vertical_tenant_id,
         r.tenant_code,
         r.display_name,
-        r.product_id,
+        r.vertical_id,
         r.account_id,
         r.subscription_id,
         r.classification,
@@ -2571,7 +2571,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     };
   }
 
-  async getTechnicalResources(productTenantId: string): Promise<TechnicalResourceRef[]> {
+  async getTechnicalResources(verticalTenantId: string): Promise<TechnicalResourceRef[]> {
     if (!(await this.tableExists('edge_p7_infrastructure_resources'))) {
       return [];
     }
@@ -2582,7 +2582,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
        WHERE r.tenant_id = $1
        ORDER BY r.updated_at DESC
        LIMIT 100`,
-      [productTenantId],
+      [verticalTenantId],
     );
     return rows.map((r) => ({
       id: str(r.id),
@@ -2593,7 +2593,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     }));
   }
 
-  async getApplicationRefs(productTenantId: string): Promise<ApplicationRef[]> {
+  async getApplicationRefs(verticalTenantId: string): Promise<ApplicationRef[]> {
     if (!(await this.tableExists('edge_p7_tenant_experience_assignments'))) {
       return [];
     }
@@ -2606,7 +2606,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
        WHERE tea.tenant_id = $1
        ORDER BY tea.updated_at DESC
        LIMIT 100`,
-      [productTenantId],
+      [verticalTenantId],
     );
     return rows.map((r) => ({
       id: r.binding_id ? str(r.binding_id) : str(r.assignment_id),
@@ -2617,7 +2617,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     }));
   }
 
-  async getConfigurationRefs(productTenantId: string): Promise<ConfigurationRef[]> {
+  async getConfigurationRefs(verticalTenantId: string): Promise<ConfigurationRef[]> {
     if (!(await this.tableExists('edge_p7_tenant_configuration_assignments'))) {
       return [];
     }
@@ -2627,7 +2627,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
        WHERE tenant_id = $1
        ORDER BY updated_at DESC
        LIMIT 100`,
-      [productTenantId],
+      [verticalTenantId],
     );
     return rows.map((r) => ({
       id: str(r.id),
@@ -2701,11 +2701,11 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
   }
 
   async detectDuplicateRegistryRows(): Promise<
-    Array<{ tenantCode: string; count: number; productTenantIds: string[] }>
+    Array<{ tenantCode: string; count: number; verticalTenantIds: string[] }>
   > {
     const rows = await this.q<{ tenant_code: string; c: number; ids: string[] }>(
       `SELECT tenant_code, COUNT(*)::int AS c,
-              array_agg(product_tenant_id::text ORDER BY created_at) AS ids
+              array_agg(vertical_tenant_id::text ORDER BY created_at) AS ids
        FROM edge_p8_tenants
        GROUP BY tenant_code
        HAVING COUNT(*) > 1`,
@@ -2713,25 +2713,25 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     return rows.map((r) => ({
       tenantCode: str(r.tenant_code),
       count: num(r.c),
-      productTenantIds: (r.ids ?? []).map((id) => str(id)),
+      verticalTenantIds: (r.ids ?? []).map((id) => str(id)),
     }));
   }
 
-  async verifySubscriptionProduct(
+  async verifySubscriptionVertical(
     subscriptionId: string,
-    productId: string,
+    verticalId: string,
     client?: unknown,
-  ): Promise<'UNAVAILABLE_TABLE' | 'NOT_FOUND' | 'PRODUCT_MISMATCH' | 'INACTIVE' | 'VERIFIED'> {
+  ): Promise<'UNAVAILABLE_TABLE' | 'NOT_FOUND' | 'VERTICAL_MISMATCH' | 'INACTIVE' | 'VERIFIED'> {
     if (!(await this.tableExists('edge_subscriptions'))) {
       return 'UNAVAILABLE_TABLE';
     }
-    const rows = await this.q<{ product_id: unknown; status: unknown }>(
-      `SELECT product_id, status FROM edge_subscriptions WHERE id = $1`,
+    const rows = await this.q<{ vertical_id: unknown; status: unknown }>(
+      `SELECT vertical_id, status FROM edge_subscriptions WHERE id = $1`,
       [subscriptionId],
       client,
     );
     if (!rows[0]) return 'NOT_FOUND';
-    if (str(rows[0].product_id) !== productId) return 'PRODUCT_MISMATCH';
+    if (str(rows[0].vertical_id) !== verticalId) return 'VERTICAL_MISMATCH';
     const status = str(rows[0].status).toUpperCase();
     const activeStatuses = new Set(['ACTIVE', 'TRIALING', 'PAST_DUE']);
     if (status && !activeStatuses.has(status)) {
@@ -2756,7 +2756,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       administratorId: string;
       region?: string | null;
       accountId?: string | null;
-      productId?: string | null;
+      verticalId?: string | null;
       ownerSubjectId?: string | null;
     },
     client?: unknown,
@@ -2767,7 +2767,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
          AND COALESCE(region, '') = COALESCE($2, '')
          AND COALESCE(account_id, '00000000-0000-0000-0000-000000000000'::uuid)
              = COALESCE($3::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-         AND COALESCE(product_id, '00000000-0000-0000-0000-000000000000'::uuid)
+         AND COALESCE(vertical_id, '00000000-0000-0000-0000-000000000000'::uuid)
              = COALESCE($4::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
          AND COALESCE(owner_subject_id, '') = COALESCE($5, '')
        LIMIT 1`,
@@ -2775,7 +2775,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
         input.administratorId,
         input.region?.trim() || null,
         input.accountId ?? null,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.ownerSubjectId?.trim() || null,
       ],
       client,
@@ -2783,14 +2783,14 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     if (existing[0]) return this.mapOperatorScope(existing[0]);
     const rows = await this.q(
       `INSERT INTO edge_p8_operator_scopes (
-         administrator_id, region, account_id, product_id, owner_subject_id
+         administrator_id, region, account_id, vertical_id, owner_subject_id
        ) VALUES ($1, $2, $3, $4, $5)
        RETURNING *`,
       [
         input.administratorId,
         input.region?.trim() || null,
         input.accountId ?? null,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.ownerSubjectId?.trim() || null,
       ],
       client,
@@ -2816,7 +2816,7 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       administratorId: str(row.administrator_id),
       region: strOrNull(row.region),
       accountId: strOrNull(row.account_id),
-      productId: strOrNull(row.product_id),
+      verticalId: strOrNull(row.vertical_id),
       ownerSubjectId: strOrNull(row.owner_subject_id),
       createdAt: asDate(row.created_at) ?? new Date(),
       updatedAt: asDate(row.updated_at) ?? new Date(),
@@ -2941,21 +2941,21 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     return this.mapLegalHoldChangeRequest(rows[0]!);
   }
 
-  async detectDuplicateAccountProductRefs(): Promise<
-    Array<{ accountId: string; productId: string; productTenantIds: string[] }>
+  async detectDuplicateAccountVerticalRefs(): Promise<
+    Array<{ accountId: string; verticalId: string; verticalTenantIds: string[] }>
   > {
-    const rows = await this.q<{ account_id: string; product_id: string; ids: string[] }>(
-      `SELECT account_id::text, product_id::text,
-              array_agg(DISTINCT product_tenant_id::text) AS ids
+    const rows = await this.q<{ account_id: string; vertical_id: string; ids: string[] }>(
+      `SELECT account_id::text, vertical_id::text,
+              array_agg(DISTINCT vertical_tenant_id::text) AS ids
        FROM edge_p8_tenants
        WHERE account_id IS NOT NULL
-       GROUP BY account_id, product_id
-       HAVING COUNT(DISTINCT product_tenant_id) > 1`,
+       GROUP BY account_id, vertical_id
+       HAVING COUNT(DISTINCT vertical_tenant_id) > 1`,
     );
     return rows.map((r) => ({
       accountId: str(r.account_id),
-      productId: str(r.product_id),
-      productTenantIds: (r.ids ?? []).map((id) => str(id)),
+      verticalId: str(r.vertical_id),
+      verticalTenantIds: (r.ids ?? []).map((id) => str(id)),
     }));
   }
 }

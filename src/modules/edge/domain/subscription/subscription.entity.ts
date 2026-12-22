@@ -2,7 +2,7 @@ import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-er
 
 /**
  * P5 Subscription lifecycle — Control Plane only.
- * One subscription = one product. Account ≠ Tenant ≠ Subscription ≠ Invoice.
+ * One subscription = one vertical. Account ≠ Tenant ≠ Subscription ≠ Invoice.
  */
 
 export enum SubscriptionStatus {
@@ -83,7 +83,7 @@ export enum SuspensionReason {
   CUSTOMER_REQUEST = 'CUSTOMER_REQUEST',
   REGULATORY_REQUIREMENT = 'REGULATORY_REQUIREMENT',
   ADMINISTRATIVE_DECISION = 'ADMINISTRATIVE_DECISION',
-  PRODUCT_RESTRICTION = 'PRODUCT_RESTRICTION',
+  VERTICAL_RESTRICTION = 'VERTICAL_RESTRICTION',
   OTHER_APPROVED = 'OTHER_APPROVED',
 }
 
@@ -189,22 +189,22 @@ export function assertSubscriptionStatusTransition(
   }
 }
 
-/** One subscription = one product. Never multi-product tenants via subscription. */
-export function assertSingleProductSubscription(input: {
-  productId?: string | null;
-  itemProductIds?: readonly (string | null | undefined)[];
+/** One subscription = one vertical. Never multi-vertical tenants via subscription. */
+export function assertSingleVerticalSubscription(input: {
+  verticalId?: string | null;
+  itemVerticalIds?: readonly (string | null | undefined)[];
 }): void {
-  if (!input.productId) {
+  if (!input.verticalId) {
     throw new DomainError(
       ErrorCode.VALIDATION_ERROR,
-      'Subscription requires a single productId',
+      'Subscription requires a single verticalId',
     );
   }
-  for (const pid of input.itemProductIds ?? []) {
-    if (pid && pid !== input.productId) {
+  for (const pid of input.itemVerticalIds ?? []) {
+    if (pid && pid !== input.verticalId) {
       throw new DomainError(
         ErrorCode.VALIDATION_ERROR,
-        'Subscription items must belong to the same product as the subscription',
+        'Subscription items must belong to the same vertical as the subscription',
       );
     }
   }
@@ -278,7 +278,7 @@ export function assertNoSelfApproval(input: {
 
 export function assertHandoffCreateInput(input: {
   accountId?: string | null;
-  productId?: string | null;
+  verticalId?: string | null;
   salesOrderId?: string | null;
   correlationId?: string | null;
 }): void {
@@ -288,10 +288,10 @@ export function assertHandoffCreateInput(input: {
       'Subscription from handoff requires commercial account',
     );
   }
-  if (!input.productId) {
+  if (!input.verticalId) {
     throw new DomainError(
       ErrorCode.VALIDATION_ERROR,
-      'Subscription from handoff requires product',
+      'Subscription from handoff requires vertical',
     );
   }
   if (!input.salesOrderId) {
@@ -497,8 +497,8 @@ export function nextPeriodEnd(input: {
 }
 
 export function assertAddonCompatible(input: {
-  addonProductId?: string | null;
-  subscriptionProductId: string;
+  addonVerticalId?: string | null;
+  subscriptionVerticalId: string;
   available?: boolean;
   eligible?: boolean;
 }): void {
@@ -511,10 +511,10 @@ export function assertAddonCompatible(input: {
       'Add-on is not eligible for this subscription',
     );
   }
-  if (input.addonProductId && input.addonProductId !== input.subscriptionProductId) {
+  if (input.addonVerticalId && input.addonVerticalId !== input.subscriptionVerticalId) {
     throw new DomainError(
       ErrorCode.VALIDATION_ERROR,
-      'Add-on belongs to a different product',
+      'Add-on belongs to a different vertical',
     );
   }
 }

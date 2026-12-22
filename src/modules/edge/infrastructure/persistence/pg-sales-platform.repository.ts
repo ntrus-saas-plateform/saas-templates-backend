@@ -163,18 +163,16 @@ export class PgSalesPlatformRepository implements SalesPlatformRepositoryPort {
     code: string;
     name: string;
     verticalId?: string | null;
-    productId?: string | null;
     questions: unknown[];
     status?: string;
   }): Promise<DiscoveryQuestionnaire> {
     const rows = await this.q(
       `INSERT INTO edge_sales_discovery_questionnaires
-         (code, name, vertical_id, product_id, questions, status)
-       VALUES ($1,$2,$3,$4,$5::jsonb,$6)
+         (code, name, vertical_id, questions, status)
+       VALUES ($1,$2,COALESCE($3::uuid, $4::uuid),$5::jsonb,$6)
        ON CONFLICT (code) DO UPDATE SET
          name = EXCLUDED.name,
-         vertical_id = EXCLUDED.vertical_id,
-         product_id = EXCLUDED.product_id,
+         vertical_id = COALESCE(EXCLUDED.vertical_id::uuid, EXCLUDED.vertical_id::uuid),
          questions = EXCLUDED.questions,
          status = EXCLUDED.status,
          updated_at = NOW()
@@ -183,7 +181,7 @@ export class PgSalesPlatformRepository implements SalesPlatformRepositoryPort {
         input.code,
         input.name,
         input.verticalId ?? null,
-        input.productId ?? null,
+        input.verticalId ?? null,
         JSON.stringify(input.questions),
         input.status ?? 'ACTIVE',
       ],
@@ -194,7 +192,6 @@ export class PgSalesPlatformRepository implements SalesPlatformRepositoryPort {
       code: String(r.code),
       name: String(r.name),
       verticalId: (r.vertical_id as string | null) ?? null,
-      productId: (r.product_id as string | null) ?? null,
       status: String(r.status),
       questions: (r.questions as unknown[]) ?? [],
     };
@@ -202,22 +199,20 @@ export class PgSalesPlatformRepository implements SalesPlatformRepositoryPort {
 
   async listDiscoveryQuestionnaires(opts?: {
     verticalId?: string;
-    productId?: string;
   }): Promise<DiscoveryQuestionnaire[]> {
     const rows = await this.q(
       `SELECT * FROM edge_sales_discovery_questionnaires
        WHERE status = 'ACTIVE'
          AND ($1::uuid IS NULL OR vertical_id = $1)
-         AND ($2::uuid IS NULL OR product_id = $2)
+         AND ($2::uuid IS NULL OR vertical_id = $2)
        ORDER BY name`,
-      [opts?.verticalId ?? null, opts?.productId ?? null],
+      [opts?.verticalId ?? null, opts?.verticalId ?? null],
     );
     return rows.map((r) => ({
       id: String(r.id),
       code: String(r.code),
       name: String(r.name),
       verticalId: (r.vertical_id as string | null) ?? null,
-      productId: (r.product_id as string | null) ?? null,
       status: String(r.status),
       questions: (r.questions as unknown[]) ?? [],
     }));
@@ -235,7 +230,6 @@ export class PgSalesPlatformRepository implements SalesPlatformRepositoryPort {
       code: String(r.code),
       name: String(r.name),
       verticalId: (r.vertical_id as string | null) ?? null,
-      productId: (r.product_id as string | null) ?? null,
       status: String(r.status),
       questions: (r.questions as unknown[]) ?? [],
     };
@@ -321,7 +315,7 @@ export class PgSalesPlatformRepository implements SalesPlatformRepositoryPort {
       quantity: number;
       unitPrice: number;
       lineTotal: number;
-      productId?: string | null;
+      verticalId?: string | null;
       planId?: string | null;
       packageId?: string | null;
       addonId?: string | null;
@@ -336,7 +330,7 @@ export class PgSalesPlatformRepository implements SalesPlatformRepositoryPort {
         await client.query(
           `INSERT INTO edge_sales_order_lines
              (order_id, line_number, description, quantity, unit_price, line_total,
-              product_id, plan_id, package_id, addon_id, p2_refs)
+              vertical_id, plan_id, package_id, addon_id, p2_refs)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb)`,
           [
             orderId,
@@ -345,7 +339,7 @@ export class PgSalesPlatformRepository implements SalesPlatformRepositoryPort {
             line.quantity,
             line.unitPrice,
             line.lineTotal,
-            line.productId ?? null,
+            line.verticalId ?? null,
             line.planId ?? null,
             line.packageId ?? null,
             line.addonId ?? null,

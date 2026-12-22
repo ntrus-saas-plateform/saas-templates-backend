@@ -31,7 +31,7 @@ export type PublicPricingPlan = {
   code: string;
   name: string;
   tier: string;
-  productId: string;
+  verticalId: string;
   prices: PublicPlanPrice[];
 };
 
@@ -114,10 +114,10 @@ export class GetPublicPricingUseCase {
     private readonly billing: BillingRepositoryPort,
   ) {}
 
-  async execute(input?: { productId?: string }): Promise<PublicPricing> {
+  async execute(input?: { verticalId?: string }): Promise<PublicPricing> {
     const [plans, books, fx] = await Promise.all([
-      this.commercial.listPlans(input?.productId),
-      this.commercial.listPriceBooks(input?.productId),
+      this.commercial.listPlans(input?.verticalId),
+      this.commercial.listPriceBooks(input?.verticalId),
       this.billing.listFxRates(),
     ]);
 
@@ -152,7 +152,7 @@ export class GetPublicPricingUseCase {
         code: plan.code,
         name: plan.name,
         tier: String(plan.planTier),
-        productId: plan.productId,
+        verticalId: plan.verticalId,
         prices: pricesByPlan.get(plan.id) ?? [],
       })),
     };

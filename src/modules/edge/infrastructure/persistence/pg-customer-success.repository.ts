@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Pool } from 'pg';
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
 import type { AdoptionEventRecord } from '../../domain/customer-success/adoption-events.js';
-import type { AhaProductSegment } from '../../domain/customer-success/aha-moments.js';
+import type { AhaVerticalSegment } from '../../domain/customer-success/aha-moments.js';
 import type {
   CustomerSuccessRepositoryPort,
   PersistAdoptionEventInput,
@@ -20,9 +20,9 @@ export class PgCustomerSuccessRepository implements CustomerSuccessRepositoryPor
     return {
       id: String(r.id),
       subscriptionId: String(r.subscription_id),
-      productTenantRef: (r.product_tenant_ref as string | null) ?? null,
+      verticalTenantRef: (r.vertical_tenant_ref as string | null) ?? null,
       eventCode: String(r.event_code),
-      productSegment: String(r.product_segment) as AhaProductSegment,
+      verticalSegment: String(r.vertical_segment) as AhaVerticalSegment,
       occurredAt: new Date(String(r.occurred_at)),
       source: String(r.source) as AdoptionEventRecord['source'],
       correlationId: (r.correlation_id as string | null) ?? null,
@@ -45,15 +45,15 @@ export class PgCustomerSuccessRepository implements CustomerSuccessRepositoryPor
     }
     const result = await this.pool.query(
       `INSERT INTO edge_cs_adoption_events (
-         subscription_id, product_tenant_ref, event_code, product_segment,
+         subscription_id, vertical_tenant_ref, event_code, vertical_segment,
          occurred_at, source, correlation_id, payload
        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
        RETURNING *`,
       [
         input.subscriptionId,
-        input.productTenantRef,
+        input.verticalTenantRef,
         input.eventCode,
-        input.productSegment,
+        input.verticalSegment,
         input.occurredAt.toISOString(),
         input.source,
         input.correlationId,

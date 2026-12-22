@@ -93,7 +93,7 @@ export type InvoiceLine = {
   taxRate?: string | null;
   taxAmount: string;
   lineTotal: string;
-  productRef?: string | null;
+  verticalRef?: string | null;
   planRef?: string | null;
   metadata: Record<string, unknown>;
 };

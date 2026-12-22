@@ -11,7 +11,7 @@ import {
 
 export type ResourcePlanInput = {
   tenantId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId?: string | null;
   authorizationId?: string | null;
   authorizationVersion?: number | null;
@@ -40,7 +40,7 @@ export type ResourcePlanInput = {
 export function computePlanFingerprint(input: ResourcePlanInput): string {
   const canonical = {
     tenantId: input.tenantId,
-    productId: input.productId,
+    verticalId: input.verticalId,
     subscriptionId: input.subscriptionId ?? null,
     authorizationId: input.authorizationId ?? null,
     authorizationVersion: input.authorizationVersion ?? null,
@@ -91,7 +91,7 @@ export function validateResourcePlan(
   plan: Pick<
     ResourcePlanRecord,
     | 'tenantId'
-    | 'productId'
+    | 'verticalId'
     | 'providerId'
     | 'region'
     | 'databaseEngine'
@@ -107,10 +107,10 @@ export function validateResourcePlan(
 ): PlanValidationResult {
   const errors: PlanValidationResult['errors'] = [];
 
-  if (!plan.tenantId?.trim() || !plan.productId?.trim()) {
+  if (!plan.tenantId?.trim() || !plan.verticalId?.trim()) {
     errors.push({
       code: InfrastructureErrorCode.VALIDATION,
-      message: 'tenantId and productId are required',
+      message: 'tenantId and verticalId are required',
     });
   }
   if (!plan.authorizationId) {

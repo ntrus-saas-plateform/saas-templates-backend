@@ -49,16 +49,11 @@ export class WorkflowPaginationQueryDto {
 
   @ApiPropertyOptional({
     description:
-      'Scope instances to products of this vertical — omit for platform-wide (dual-mode)',
+      'Scope instances to verticals of this vertical — omit for platform-wide (dual-mode)',
   })
   @IsOptional()
   @IsUUID()
   verticalId?: string;
-
-  @ApiPropertyOptional({ description: 'Scope instances to a single product' })
-  @IsOptional()
-  @IsUUID()
-  productId?: string;
 
   @ApiPropertyOptional({ description: 'Filter human tasks by assignee id' })
   @IsOptional()
@@ -175,7 +170,7 @@ export class CreateWorkflowInstanceDto {
   @IsUUID('4')
   /**
    * Required for mutative definitions (infra/Keycloak/config/activation/…).
-   * Optional only for noop / Product Control foundation discovery workflows.
+   * Optional only for noop / Vertical Control foundation discovery workflows.
    * Server enforces bind fail-closed (AUD-P0-03).
    */
   provisioningRequestId?: string;

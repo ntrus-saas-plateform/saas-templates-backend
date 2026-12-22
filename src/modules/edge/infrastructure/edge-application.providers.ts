@@ -54,24 +54,24 @@ import {
   UpdateVerticalUseCase,
 } from '../application/vertical/vertical.use-cases.js';
 import {
-  CreateProductUseCase,
-  GetProductUseCase,
-  ListProductsUseCase,
-  TransitionProductLifecycleUseCase,
-  UpdateProductUseCase,
-} from '../application/product/product.use-cases.js';
+  CreateVerticalCatalogUseCase,
+  GetVerticalCatalogUseCase,
+  ListVerticalCatalogsUseCase,
+  TransitionVerticalLifecycleUseCase,
+  UpdateVerticalCatalogUseCase,
+} from '../application/vertical/vertical-catalog.use-cases.js';
 import {
-  CreateProductVersionUseCase,
-  GetProductVersionUseCase,
-  ListProductVersionsUseCase,
-  PublishProductVersionUseCase,
-  TransitionProductVersionUseCase,
-  UpdateProductVersionDraftUseCase,
-} from '../application/product/product-version.use-cases.js';
+  CreateVerticalVersionUseCase,
+  GetVerticalVersionUseCase,
+  ListVerticalVersionsUseCase,
+  PublishVerticalVersionUseCase,
+  TransitionVerticalVersionUseCase,
+  UpdateVerticalVersionDraftUseCase,
+} from '../application/vertical/vertical-version.use-cases.js';
 import {
-  ListCompatibilitiesByProductUseCase,
+  ListCompatibilitiesByVerticalUseCase,
   UpsertCompatibilityUseCase,
-} from '../application/product/compatibility.use-cases.js';
+} from '../application/vertical/compatibility.use-cases.js';
 import {
   CreateOperatingModelUseCase,
   CreateProfileUseCase,
@@ -103,15 +103,15 @@ import {
   CreateCapabilityUseCase,
   GetCapabilityUseCase,
   ListCapabilitiesUseCase,
-  ListProductCapabilityMappingsUseCase,
-  UpsertProductCapabilityMappingUseCase,
+  ListVerticalCapabilityMappingsUseCase,
+  UpsertVerticalCapabilityMappingUseCase,
 } from '../application/capability/capability.use-cases.js';
 import {
   CreateBackendUseCase,
-  CreateProductBackendBindingUseCase,
+  CreateVerticalBackendBindingUseCase,
   GetBackendUseCase,
   ListBackendsUseCase,
-  ListProductBackendBindingsUseCase,
+  ListVerticalBackendBindingsUseCase,
 } from '../application/backend/backend.use-cases.js';
 import {
   CreateContractUseCase,
@@ -119,10 +119,10 @@ import {
   ListContractsUseCase,
 } from '../application/contract/contract.use-cases.js';
 import {
-  EvaluateProductReadinessUseCase,
+  EvaluateVerticalReadinessUseCase,
   ListReadinessEvaluationsUseCase,
 } from '../application/readiness/readiness.use-cases.js';
-import { PublishProductUseCase } from '../application/publication/publication.use-cases.js';
+import { PublishVerticalUseCase } from '../application/publication/publication.use-cases.js';
 import {
   ApproveMarketingCampaignUseCase,
   CreateMarketingAudienceUseCase,
@@ -186,7 +186,7 @@ import {
   GetPublicSiteEntityUseCase,
   GetSitePageUseCase,
   GetSitePricingCopyUseCase,
-  GetSiteProductUseCase,
+  GetSiteVerticalUseCase,
   GetSiteResourceUseCase,
   GetSiteSettingsUseCase,
   ListSiteCapabilitiesUseCase,
@@ -196,7 +196,7 @@ import {
   ListSiteNavUseCase,
   ListSitePagesUseCase,
   ListSitePlanPresentationsUseCase,
-  ListSiteProductsUseCase,
+  ListSiteVerticalsUseCase,
   ListSiteResourceCategoriesUseCase,
   ListSiteResourcesUseCase,
   ListSiteSegmentsUseCase,
@@ -211,7 +211,7 @@ import {
   UpsertSitePageUseCase,
   UpsertSitePlanPresentationUseCase,
   UpsertSitePricingCopyUseCase,
-  UpsertSiteProductUseCase,
+  UpsertSiteVerticalUseCase,
   UpsertSiteResourceCategoryUseCase,
   UpsertSiteResourceUseCase,
   UpsertSiteSegmentUseCase,
@@ -264,18 +264,18 @@ import {
   ListRegistryResourcesUseCase,
   RegisterEnvironmentUseCase,
   RegisterPlatformUseCase,
-  RegisterProductUseCase,
+  RegisterVerticalUseCase,
   TransitionControlContractUseCase,
   TransitionDeploymentProfileUseCase,
   TransitionEnvironmentUseCase,
   TransitionPlatformUseCase,
-  TransitionProductRegistryUseCase,
+  TransitionVerticalRegistryUseCase,
   TransitionTechnicalVersionUseCase,
   UpdateControlContractDraftUseCase,
   UpdateDeploymentProfileUseCase,
   UpdateEnvironmentUseCase,
   UpdatePlatformUseCase,
-  UpdateProductRegistryUseCase,
+  UpdateVerticalRegistryUseCase,
   UpdateTechnicalVersionDraftUseCase,
 } from '../application/registry/registry.use-cases.js';
 import {
@@ -305,32 +305,32 @@ import {
   KEYCLOAK_LIVE_EXECUTOR,
   LIFECYCLE_LIVE_EXECUTOR,
   ONBOARDING_LIVE_EXECUTOR,
-  PRODUCT_CONTROL_LIVE_EXECUTOR,
+  VERTICAL_CONTROL_LIVE_EXECUTOR,
   RECONCILIATION_LIVE_EXECUTOR,
   AGENT_LIVE_EXECUTOR,
   CERTIFICATION_LIVE_EXECUTOR,
   WorkflowHandlerRegistry,
 } from './workflow/workflow-handler.registry.js';
-import { PRODUCT_CONTROL_REPOSITORY_PORT } from '../domain/product-control/product-control-repository.port.js';
-import { PRODUCT_CONTROL_CLIENT_PORT } from '../domain/product-control/product-control-client.port.js';
-import { CREDENTIAL_PROVIDER_PORT } from '../domain/product-control/credential-provider.port.js';
-import { SIGNATURE_VERIFIER_PORT } from '../domain/product-control/signature-verifier.port.js';
+import { VERTICAL_CONTROL_REPOSITORY_PORT } from '../domain/vertical-control/vertical-control-repository.port.js';
+import { VERTICAL_CONTROL_CLIENT_PORT } from '../domain/vertical-control/vertical-control-client.port.js';
+import { CREDENTIAL_PROVIDER_PORT } from '../domain/vertical-control/credential-provider.port.js';
+import { SIGNATURE_VERIFIER_PORT } from '../domain/vertical-control/signature-verifier.port.js';
 import {
-  DiscoverProductControlCapabilitiesUseCase,
-  DiscoverProductControlContractUseCase,
-  HandshakeProductControlEndpointUseCase,
-  HealthCheckProductControlEndpointUseCase,
-  ListProductControlResourcesUseCase,
-  PatchProductControlEndpointUseCase,
-  QuarantineProductControlEndpointUseCase,
-  ReceiveProductControlCallbackUseCase,
-  ReconcileProductControlExchangeUseCase,
-  RegisterProductControlEndpointUseCase,
-  ValidateProductControlEndpointUseCase,
-} from '../application/product-control/product-control.use-cases.js';
-import { EnvCredentialProvider } from './product-control/credential-provider.adapter.js';
-import { SignatureService } from './product-control/signature.service.js';
-import { HttpProductControlClient } from './product-control/http-product-control.client.js';
+  DiscoverVerticalControlCapabilitiesUseCase,
+  DiscoverVerticalControlContractUseCase,
+  HandshakeVerticalControlEndpointUseCase,
+  HealthCheckVerticalControlEndpointUseCase,
+  ListVerticalControlResourcesUseCase,
+  PatchVerticalControlEndpointUseCase,
+  QuarantineVerticalControlEndpointUseCase,
+  ReceiveVerticalControlCallbackUseCase,
+  ReconcileVerticalControlExchangeUseCase,
+  RegisterVerticalControlEndpointUseCase,
+  ValidateVerticalControlEndpointUseCase,
+} from '../application/vertical-control/vertical-control.use-cases.js';
+import { EnvCredentialProvider } from './vertical-control/credential-provider.adapter.js';
+import { SignatureService } from './vertical-control/signature.service.js';
+import { HttpVerticalControlClient } from './vertical-control/http-vertical-control.client.js';
 import { VaultKvClient } from './vault/vault-kv.client.js';
 import { TENANT_PROVISIONING_RUN_REPOSITORY_PORT } from '../domain/tenant-provisioning/tenant-provisioning-run.js';
 import { PgTenantProvisioningRunRepository } from './tenant-provisioning/pg-tenant-provisioning-run.repository.js';
@@ -339,7 +339,7 @@ import { PgTenantProvisioningLookups } from './tenant-provisioning/tenant-provis
 import { TenantDomainService } from '../application/tenant-domain/tenant-domain.service.js';
 import { TenantProvisioningWorkerBootstrap } from './tenant-provisioning/tenant-provisioning-worker.bootstrap.js';
 import { buildStageExecutors } from '../application/tenant-provisioning/tenant-provisioning.stages.js';
-import { createProductControlProvisionLauncher } from '../application/tenant-provisioning/product-control-provision.launcher.js';
+import { createVerticalControlProvisionLauncher } from '../application/tenant-provisioning/vertical-control-provision.launcher.js';
 import {
   AdvanceTenantProvisioningRunsUseCase,
   CancelTenantProvisioningRunUseCase,
@@ -399,12 +399,12 @@ import { GetProvisioningOverviewUseCase } from '../application/provisioning/prov
 import {
   CONTROL_V1_BB_CLIENT_PORT,
   ControlV1BusinessBackendClient,
-} from './product-control/control-v1-business-backend.client.js';
+} from './vertical-control/control-v1-business-backend.client.js';
 import {
   RUNTIME_STATUS_USE_CASE,
   RuntimeStatusUseCase,
 } from '../application/platform/runtime-status.use-case.js';
-import { createLiveProductControlExecutor } from './product-control/live-product-control.executor.js';
+import { createLiveVerticalControlExecutor } from './vertical-control/live-vertical-control.executor.js';
 import { INFRASTRUCTURE_REPOSITORY_PORT } from '../domain/infrastructure-provisioning/infrastructure-repository.port.js';
 import { SECRETS_PROVIDER_PORT } from '../domain/infrastructure-provisioning/secrets-provider.port.js';
 import { DATABASE_ENGINE_ADAPTER_REGISTRY_PORT } from '../domain/infrastructure-provisioning/database-engine.port.js';
@@ -460,8 +460,8 @@ import {
   RequestConfigurationRollbackUseCase,
 } from '../application/configuration-entitlement/configuration.use-cases.js';
 import { createLiveConfigurationExecutor } from './configuration-entitlement/live-configuration.executor.js';
-// --- P7.9 Product experience provisioning -----------------------------------
-import { EXPERIENCE_REPOSITORY_PORT } from '../domain/product-experience/experience-repository.port.js';
+// --- P7.9 Vertical experience provisioning -----------------------------------
+import { EXPERIENCE_REPOSITORY_PORT } from '../domain/vertical-experience/experience-repository.port.js';
 import {
   AssignTenantExperienceUseCase,
   BindExperienceDomainUseCase,
@@ -473,8 +473,8 @@ import {
   RequestExperienceDeactivateUseCase,
   RequestExperienceProvisionUseCase,
   UpdateExperienceApplicationUseCase,
-} from '../application/product-experience/experience.use-cases.js';
-import { createLiveExperienceExecutor } from './product-experience/live-experience.executor.js';
+} from '../application/vertical-experience/experience.use-cases.js';
+import { createLiveExperienceExecutor } from './vertical-experience/live-experience.executor.js';
 // --- P7.10 Technical readiness & activation ---------------------------------
 import { ACTIVATION_REPOSITORY_PORT } from '../domain/readiness-activation/activation-repository.port.js';
 import {
@@ -576,11 +576,11 @@ import {
   CreateDocumentRequirementUseCase,
   CreateFormSchemaUseCase,
   CreateFormVersionUseCase,
-  InstantiateProductAcquisitionFormUseCase,
+  InstantiateVerticalAcquisitionFormUseCase,
   CreatePlanPresentationUseCase,
   PublishPlanPresentationUseCase,
-  CreateProductContentVersionUseCase,
-  CreateProductPresentationUseCase,
+  CreateVerticalContentVersionUseCase,
+  CreateVerticalPresentationUseCase,
   CreateProspectUseCase,
   CreateQuoteRequestUseCase,
   CreateSegmentPresentationUseCase,
@@ -591,8 +591,8 @@ import {
   GetJourneyByApplicationUseCase,
   GetOrCreateJourneyInstanceUseCase,
   GetPublicFormBySlugUseCase,
-  GetPublicProductPageUseCase,
-  GetPublishedFormForProductUseCase,
+  GetPublicVerticalPageUseCase,
+  GetPublishedFormForVerticalUseCase,
   ListApplicationsUseCase,
   ListDocumentReferencesUseCase,
   ListFormPublicationsUseCase,
@@ -600,9 +600,9 @@ import {
   ListLeadsUseCase,
   UpdateFormPublicationUseCase,
   ListPlanPresentationsUseCase,
-  ListProductPresentationsUseCase,
+  ListVerticalPresentationsUseCase,
   ListProspectsUseCase,
-  ListPublicProductDiscoveryUseCase,
+  ListPublicVerticalDiscoveryUseCase,
   ListQuoteRequestsUseCase,
   ListSegmentPresentationsUseCase,
   MarkCommunicationStatusUseCase,
@@ -613,7 +613,7 @@ import {
   ListCheckoutSessionsUseCase,
   ListSubscriptionHandoffsUseCase,
   PublishFormVersionUseCase,
-  PublishProductContentUseCase,
+  PublishVerticalContentUseCase,
   QueueAcquisitionCommunicationUseCase,
   RecordAnalyticsEventUseCase,
   RecordPaymentResultUseCase,
@@ -674,7 +674,7 @@ import {
   ListRevenueTargetsUseCase,
   PublishMetricDefinitionUseCase,
   RecordMetricSnapshotUseCase,
-  RecordProductProfitabilitySnapshotUseCase,
+  RecordVerticalProfitabilitySnapshotUseCase,
   RecordRetentionSnapshotUseCase,
   RecordUnitEconomicsSnapshotUseCase,
   RegisterMetricDefinitionUseCase,
@@ -1223,18 +1223,18 @@ import {
   ScoreSegmentPriorityUseCase,
   UpsertSegmentIntelligenceUseCase,
 } from '../application/commercial/commercial-governance.use-cases.js';
-import { PRODUCT_REPOSITORY_PORT } from '../domain/ports/product-repository.port.js';
+import { VERTICAL_CATALOG_REPOSITORY_PORT } from '../domain/ports/vertical-catalog-repository.port.js';
 import { COMMERCIAL_REPOSITORY_PORT } from '../domain/ports/commercial-repository.port.js';
-import { PRODUCT_MARKET_REPOSITORY_PORT } from '../domain/ports/product-market-repository.port.js';
+import { VERTICAL_MARKET_REPOSITORY_PORT } from '../domain/ports/vertical-market-repository.port.js';
 import {
-  EvaluateProductMarketReadinessUseCase,
-  ListProductMarketReadinessUseCase,
-  ListProductMarketTargetsUseCase,
-  TransitionProductMarketReadinessUseCase,
-  UpsertProductMarketTargetUseCase,
-} from '../application/product-market/product-market.use-cases.js';
+  EvaluateVerticalMarketReadinessUseCase,
+  ListVerticalMarketReadinessUseCase,
+  ListVerticalMarketTargetsUseCase,
+  TransitionVerticalMarketReadinessUseCase,
+  UpsertVerticalMarketTargetUseCase,
+} from '../application/vertical-market/vertical-market.use-cases.js';
 import { ControlPlaneOutboxTransactionService } from '../../../shared/messaging/control-plane-outbox-transaction.service.js';
-import { PRODUCT_VERSION_REPOSITORY_PORT } from '../domain/ports/product-version-repository.port.js';
+import { VERTICAL_VERSION_REPOSITORY_PORT } from '../domain/ports/vertical-version-repository.port.js';
 import { SEGMENT_REPOSITORY_PORT } from '../domain/ports/segment-repository.port.js';
 import { PROFILE_REPOSITORY_PORT } from '../domain/ports/profile-repository.port.js';
 import { INDUSTRY_CLASSIFICATION_REPOSITORY_PORT } from '../domain/classification/industry-classification.port.js';
@@ -1967,76 +1967,76 @@ const firstProviders: Provider[] = [
     inject: [CONFIGURATION_REPOSITORY_PORT],
   },
   {
-    provide: CreateProductUseCase,
-    useFactory: (products, verticals) =>
-      new CreateProductUseCase(products, verticals),
-    inject: [PRODUCT_REPOSITORY_PORT, VERTICAL_REPOSITORY_PORT],
+    provide: CreateVerticalCatalogUseCase,
+    useFactory: (catalogs, verticals) =>
+      new CreateVerticalCatalogUseCase(catalogs, verticals),
+    inject: [VERTICAL_CATALOG_REPOSITORY_PORT, VERTICAL_REPOSITORY_PORT],
   },
   {
-    provide: UpdateProductUseCase,
-    useFactory: (products) => new UpdateProductUseCase(products),
-    inject: [PRODUCT_REPOSITORY_PORT],
+    provide: UpdateVerticalCatalogUseCase,
+    useFactory: (catalogs) => new UpdateVerticalCatalogUseCase(catalogs),
+    inject: [VERTICAL_CATALOG_REPOSITORY_PORT],
   },
   {
-    provide: GetProductUseCase,
-    useFactory: (products) => new GetProductUseCase(products),
-    inject: [PRODUCT_REPOSITORY_PORT],
+    provide: GetVerticalCatalogUseCase,
+    useFactory: (catalogs) => new GetVerticalCatalogUseCase(catalogs),
+    inject: [VERTICAL_CATALOG_REPOSITORY_PORT],
   },
   {
-    provide: ListProductsUseCase,
-    useFactory: (products) => new ListProductsUseCase(products),
-    inject: [PRODUCT_REPOSITORY_PORT],
+    provide: ListVerticalCatalogsUseCase,
+    useFactory: (catalogs) => new ListVerticalCatalogsUseCase(catalogs),
+    inject: [VERTICAL_CATALOG_REPOSITORY_PORT],
   },
   {
-    provide: TransitionProductLifecycleUseCase,
-    useFactory: (products) => new TransitionProductLifecycleUseCase(products),
-    inject: [PRODUCT_REPOSITORY_PORT],
+    provide: TransitionVerticalLifecycleUseCase,
+    useFactory: (catalogs) => new TransitionVerticalLifecycleUseCase(catalogs),
+    inject: [VERTICAL_CATALOG_REPOSITORY_PORT],
   },
   {
-    provide: CreateProductVersionUseCase,
-    useFactory: (products, versions) =>
-      new CreateProductVersionUseCase(products, versions),
-    inject: [PRODUCT_REPOSITORY_PORT, PRODUCT_VERSION_REPOSITORY_PORT],
+    provide: CreateVerticalVersionUseCase,
+    useFactory: (catalogs, versions) =>
+      new CreateVerticalVersionUseCase(catalogs, versions),
+    inject: [VERTICAL_CATALOG_REPOSITORY_PORT, VERTICAL_VERSION_REPOSITORY_PORT],
   },
   {
-    provide: UpdateProductVersionDraftUseCase,
-    useFactory: (products, versions) =>
-      new UpdateProductVersionDraftUseCase(products, versions),
-    inject: [PRODUCT_REPOSITORY_PORT, PRODUCT_VERSION_REPOSITORY_PORT],
+    provide: UpdateVerticalVersionDraftUseCase,
+    useFactory: (catalogs, versions) =>
+      new UpdateVerticalVersionDraftUseCase(catalogs, versions),
+    inject: [VERTICAL_CATALOG_REPOSITORY_PORT, VERTICAL_VERSION_REPOSITORY_PORT],
   },
   {
-    provide: GetProductVersionUseCase,
-    useFactory: (products, versions) =>
-      new GetProductVersionUseCase(products, versions),
-    inject: [PRODUCT_REPOSITORY_PORT, PRODUCT_VERSION_REPOSITORY_PORT],
+    provide: GetVerticalVersionUseCase,
+    useFactory: (catalogs, versions) =>
+      new GetVerticalVersionUseCase(catalogs, versions),
+    inject: [VERTICAL_CATALOG_REPOSITORY_PORT, VERTICAL_VERSION_REPOSITORY_PORT],
   },
   {
-    provide: ListProductVersionsUseCase,
-    useFactory: (products, versions) =>
-      new ListProductVersionsUseCase(products, versions),
-    inject: [PRODUCT_REPOSITORY_PORT, PRODUCT_VERSION_REPOSITORY_PORT],
+    provide: ListVerticalVersionsUseCase,
+    useFactory: (catalogs, versions) =>
+      new ListVerticalVersionsUseCase(catalogs, versions),
+    inject: [VERTICAL_CATALOG_REPOSITORY_PORT, VERTICAL_VERSION_REPOSITORY_PORT],
   },
   {
-    provide: PublishProductVersionUseCase,
-    useFactory: (products, versions) =>
-      new PublishProductVersionUseCase(products, versions),
-    inject: [PRODUCT_REPOSITORY_PORT, PRODUCT_VERSION_REPOSITORY_PORT],
+    provide: PublishVerticalVersionUseCase,
+    useFactory: (catalogs, versions) =>
+      new PublishVerticalVersionUseCase(catalogs, versions),
+    inject: [VERTICAL_CATALOG_REPOSITORY_PORT, VERTICAL_VERSION_REPOSITORY_PORT],
   },
   {
-    provide: TransitionProductVersionUseCase,
-    useFactory: (products, versions) =>
-      new TransitionProductVersionUseCase(products, versions),
-    inject: [PRODUCT_REPOSITORY_PORT, PRODUCT_VERSION_REPOSITORY_PORT],
+    provide: TransitionVerticalVersionUseCase,
+    useFactory: (catalogs, versions) =>
+      new TransitionVerticalVersionUseCase(catalogs, versions),
+    inject: [VERTICAL_CATALOG_REPOSITORY_PORT, VERTICAL_VERSION_REPOSITORY_PORT],
   },
   {
     provide: UpsertCompatibilityUseCase,
-    useFactory: (products, compat) =>
-      new UpsertCompatibilityUseCase(products, compat),
-    inject: [PRODUCT_REPOSITORY_PORT, COMPATIBILITY_REPOSITORY_PORT],
+    useFactory: (catalogs, compat) =>
+      new UpsertCompatibilityUseCase(catalogs, compat),
+    inject: [VERTICAL_CATALOG_REPOSITORY_PORT, COMPATIBILITY_REPOSITORY_PORT],
   },
   {
-    provide: ListCompatibilitiesByProductUseCase,
-    useFactory: (compat) => new ListCompatibilitiesByProductUseCase(compat),
+    provide: ListCompatibilitiesByVerticalUseCase,
+    useFactory: (compat) => new ListCompatibilitiesByVerticalUseCase(compat),
     inject: [COMPATIBILITY_REPOSITORY_PORT],
   },
   {
@@ -2171,15 +2171,15 @@ const firstProviders: Provider[] = [
     inject: [CAPABILITY_REPOSITORY_PORT],
   },
   {
-    provide: UpsertProductCapabilityMappingUseCase,
-    useFactory: (products, capabilities) =>
-      new UpsertProductCapabilityMappingUseCase(products, capabilities),
-    inject: [PRODUCT_REPOSITORY_PORT, CAPABILITY_REPOSITORY_PORT],
+    provide: UpsertVerticalCapabilityMappingUseCase,
+    useFactory: (catalogs, capabilities) =>
+      new UpsertVerticalCapabilityMappingUseCase(catalogs, capabilities),
+    inject: [VERTICAL_CATALOG_REPOSITORY_PORT, CAPABILITY_REPOSITORY_PORT],
   },
   {
-    provide: ListProductCapabilityMappingsUseCase,
+    provide: ListVerticalCapabilityMappingsUseCase,
     useFactory: (capabilities) =>
-      new ListProductCapabilityMappingsUseCase(capabilities),
+      new ListVerticalCapabilityMappingsUseCase(capabilities),
     inject: [CAPABILITY_REPOSITORY_PORT],
   },
   {
@@ -2198,14 +2198,14 @@ const firstProviders: Provider[] = [
     inject: [BACKEND_REPOSITORY_PORT],
   },
   {
-    provide: CreateProductBackendBindingUseCase,
-    useFactory: (products, backends) =>
-      new CreateProductBackendBindingUseCase(products, backends),
-    inject: [PRODUCT_REPOSITORY_PORT, BACKEND_REPOSITORY_PORT],
+    provide: CreateVerticalBackendBindingUseCase,
+    useFactory: (catalogs, backends) =>
+      new CreateVerticalBackendBindingUseCase(catalogs, backends),
+    inject: [VERTICAL_CATALOG_REPOSITORY_PORT, BACKEND_REPOSITORY_PORT],
   },
   {
-    provide: ListProductBackendBindingsUseCase,
-    useFactory: (backends) => new ListProductBackendBindingsUseCase(backends),
+    provide: ListVerticalBackendBindingsUseCase,
+    useFactory: (backends) => new ListVerticalBackendBindingsUseCase(backends),
     inject: [BACKEND_REPOSITORY_PORT],
   },
   {
@@ -2224,18 +2224,18 @@ const firstProviders: Provider[] = [
     inject: [CONTRACT_REPOSITORY_PORT],
   },
   {
-    provide: EvaluateProductReadinessUseCase,
-    useFactory: (products, versions, capabilities, backends, readiness) =>
-      new EvaluateProductReadinessUseCase(
-        products,
+    provide: EvaluateVerticalReadinessUseCase,
+    useFactory: (catalogs, versions, capabilities, backends, readiness) =>
+      new EvaluateVerticalReadinessUseCase(
+        catalogs,
         versions,
         capabilities,
         backends,
         readiness,
       ),
     inject: [
-      PRODUCT_REPOSITORY_PORT,
-      PRODUCT_VERSION_REPOSITORY_PORT,
+      VERTICAL_CATALOG_REPOSITORY_PORT,
+      VERTICAL_VERSION_REPOSITORY_PORT,
       CAPABILITY_REPOSITORY_PORT,
       BACKEND_REPOSITORY_PORT,
       READINESS_REPOSITORY_PORT,
@@ -2247,17 +2247,17 @@ const firstProviders: Provider[] = [
     inject: [READINESS_REPOSITORY_PORT],
   },
   {
-    provide: PublishProductUseCase,
+    provide: PublishVerticalUseCase,
     useFactory: (
-      products,
+      catalogs,
       versions,
       capabilities,
       backends,
       publications,
       evaluate,
     ) =>
-      new PublishProductUseCase(
-        products,
+      new PublishVerticalUseCase(
+        catalogs,
         versions,
         capabilities,
         backends,
@@ -2265,12 +2265,12 @@ const firstProviders: Provider[] = [
         evaluate,
       ),
     inject: [
-      PRODUCT_REPOSITORY_PORT,
-      PRODUCT_VERSION_REPOSITORY_PORT,
+      VERTICAL_CATALOG_REPOSITORY_PORT,
+      VERTICAL_VERSION_REPOSITORY_PORT,
       CAPABILITY_REPOSITORY_PORT,
       BACKEND_REPOSITORY_PORT,
       PUBLICATION_REPOSITORY_PORT,
-      EvaluateProductReadinessUseCase,
+      EvaluateVerticalReadinessUseCase,
     ],
   },
   {
@@ -2301,11 +2301,11 @@ const firstProviders: Provider[] = [
   },
   {
     provide: CreateIcpUseCase,
-    useFactory: (commercial, products, verticals, outbox) =>
-      new CreateIcpUseCase(commercial, products, verticals, outbox),
+    useFactory: (commercial, catalogs, verticals, outbox) =>
+      new CreateIcpUseCase(commercial, catalogs, verticals, outbox),
     inject: [
       COMMERCIAL_REPOSITORY_PORT,
-      PRODUCT_REPOSITORY_PORT,
+      VERTICAL_CATALOG_REPOSITORY_PORT,
       VERTICAL_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
     ],
@@ -2317,9 +2317,9 @@ const firstProviders: Provider[] = [
   },
   {
     provide: CreateSolutionPackageUseCase,
-    useFactory: (commercial, products) =>
-      new CreateSolutionPackageUseCase(commercial, products),
-    inject: [COMMERCIAL_REPOSITORY_PORT, PRODUCT_REPOSITORY_PORT],
+    useFactory: (commercial, catalogs) =>
+      new CreateSolutionPackageUseCase(commercial, catalogs),
+    inject: [COMMERCIAL_REPOSITORY_PORT, VERTICAL_CATALOG_REPOSITORY_PORT],
   },
   {
     provide: UpdateSolutionPackageUseCase,
@@ -2339,9 +2339,9 @@ const firstProviders: Provider[] = [
   },
   {
     provide: CreateCommercialPlanUseCase,
-    useFactory: (commercial, products) =>
-      new CreateCommercialPlanUseCase(commercial, products),
-    inject: [COMMERCIAL_REPOSITORY_PORT, PRODUCT_REPOSITORY_PORT],
+    useFactory: (commercial, catalogs) =>
+      new CreateCommercialPlanUseCase(commercial, catalogs),
+    inject: [COMMERCIAL_REPOSITORY_PORT, VERTICAL_CATALOG_REPOSITORY_PORT],
   },
   {
     provide: ListCommercialPlansUseCase,
@@ -2356,9 +2356,9 @@ const firstProviders: Provider[] = [
   },
   {
     provide: CreateCommercialAddonUseCase,
-    useFactory: (commercial, products) =>
-      new CreateCommercialAddonUseCase(commercial, products),
-    inject: [COMMERCIAL_REPOSITORY_PORT, PRODUCT_REPOSITORY_PORT],
+    useFactory: (commercial, catalogs) =>
+      new CreateCommercialAddonUseCase(commercial, catalogs),
+    inject: [COMMERCIAL_REPOSITORY_PORT, VERTICAL_CATALOG_REPOSITORY_PORT],
   },
   {
     provide: UpdateCommercialAddonUseCase,
@@ -2403,9 +2403,9 @@ const firstProviders: Provider[] = [
   },
   {
     provide: CreatePriceBookUseCase,
-    useFactory: (commercial, products) =>
-      new CreatePriceBookUseCase(commercial, products),
-    inject: [COMMERCIAL_REPOSITORY_PORT, PRODUCT_REPOSITORY_PORT],
+    useFactory: (commercial, catalogs) =>
+      new CreatePriceBookUseCase(commercial, catalogs),
+    inject: [COMMERCIAL_REPOSITORY_PORT, VERTICAL_CATALOG_REPOSITORY_PORT],
   },
   {
     provide: ListPriceBooksUseCase,
@@ -2434,16 +2434,16 @@ const firstProviders: Provider[] = [
   },
   {
     provide: EvaluateCommercialPlanReadinessUseCase,
-    useFactory: (commercial, products, capabilities, outbox) =>
+    useFactory: (commercial, catalogs, capabilities, outbox) =>
       new EvaluateCommercialPlanReadinessUseCase(
         commercial,
-        products,
+        catalogs,
         capabilities,
         outbox,
       ),
     inject: [
       COMMERCIAL_REPOSITORY_PORT,
-      PRODUCT_REPOSITORY_PORT,
+      VERTICAL_CATALOG_REPOSITORY_PORT,
       CAPABILITY_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
     ],
@@ -2460,11 +2460,11 @@ const firstProviders: Provider[] = [
   },
   {
     provide: ConfigureCommercialOfferUseCase,
-    useFactory: (commercial, products, capabilities) =>
-      new ConfigureCommercialOfferUseCase(commercial, products, capabilities),
+    useFactory: (commercial, catalogs, capabilities) =>
+      new ConfigureCommercialOfferUseCase(commercial, catalogs, capabilities),
     inject: [
       COMMERCIAL_REPOSITORY_PORT,
-      PRODUCT_REPOSITORY_PORT,
+      VERTICAL_CATALOG_REPOSITORY_PORT,
       CAPABILITY_REPOSITORY_PORT,
     ],
   },
@@ -2492,9 +2492,9 @@ const firstProviders: Provider[] = [
   },
   {
     provide: CreateValuePropositionUseCase,
-    useFactory: (commercial, products) =>
-      new CreateValuePropositionUseCase(commercial, products),
-    inject: [COMMERCIAL_REPOSITORY_PORT, PRODUCT_REPOSITORY_PORT],
+    useFactory: (commercial, catalogs) =>
+      new CreateValuePropositionUseCase(commercial, catalogs),
+    inject: [COMMERCIAL_REPOSITORY_PORT, VERTICAL_CATALOG_REPOSITORY_PORT],
   },
   {
     provide: ListValuePropositionsUseCase,
@@ -2550,16 +2550,16 @@ const firstProviders: Provider[] = [
   },
   {
     provide: EvaluateCommercialOfferReadinessUseCase,
-    useFactory: (commercial, products, capabilities, outbox) =>
+    useFactory: (commercial, catalogs, capabilities, outbox) =>
       new EvaluateCommercialOfferReadinessUseCase(
         commercial,
-        products,
+        catalogs,
         capabilities,
         outbox,
       ),
     inject: [
       COMMERCIAL_REPOSITORY_PORT,
-      PRODUCT_REPOSITORY_PORT,
+      VERTICAL_CATALOG_REPOSITORY_PORT,
       CAPABILITY_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
     ],
@@ -2610,9 +2610,9 @@ const firstProviders: Provider[] = [
   },
   {
     provide: CreatePricingModelUseCase,
-    useFactory: (commercial, products) =>
-      new CreatePricingModelUseCase(commercial, products),
-    inject: [COMMERCIAL_REPOSITORY_PORT, PRODUCT_REPOSITORY_PORT],
+    useFactory: (commercial, catalogs) =>
+      new CreatePricingModelUseCase(commercial, catalogs),
+    inject: [COMMERCIAL_REPOSITORY_PORT, VERTICAL_CATALOG_REPOSITORY_PORT],
   },
   {
     provide: ListPricingModelsUseCase,
@@ -2651,9 +2651,9 @@ const firstProviders: Provider[] = [
   },
   {
     provide: CreateEnterpriseTemplateUseCase,
-    useFactory: (commercial, products) =>
-      new CreateEnterpriseTemplateUseCase(commercial, products),
-    inject: [COMMERCIAL_REPOSITORY_PORT, PRODUCT_REPOSITORY_PORT],
+    useFactory: (commercial, catalogs) =>
+      new CreateEnterpriseTemplateUseCase(commercial, catalogs),
+    inject: [COMMERCIAL_REPOSITORY_PORT, VERTICAL_CATALOG_REPOSITORY_PORT],
   },
   {
     provide: ListEnterpriseTemplatesUseCase,
@@ -2681,39 +2681,39 @@ const firstProviders: Provider[] = [
     inject: [COMMERCIAL_REPOSITORY_PORT],
   },
   {
-    provide: UpsertProductMarketTargetUseCase,
-    useFactory: (pm, products, commercial) =>
-      new UpsertProductMarketTargetUseCase(pm, products, commercial),
+    provide: UpsertVerticalMarketTargetUseCase,
+    useFactory: (pm, catalogs, commercial) =>
+      new UpsertVerticalMarketTargetUseCase(pm, catalogs, commercial),
     inject: [
-      PRODUCT_MARKET_REPOSITORY_PORT,
-      PRODUCT_REPOSITORY_PORT,
+      VERTICAL_MARKET_REPOSITORY_PORT,
+      VERTICAL_CATALOG_REPOSITORY_PORT,
       COMMERCIAL_REPOSITORY_PORT,
     ],
   },
   {
-    provide: ListProductMarketTargetsUseCase,
-    useFactory: (pm) => new ListProductMarketTargetsUseCase(pm),
-    inject: [PRODUCT_MARKET_REPOSITORY_PORT],
+    provide: ListVerticalMarketTargetsUseCase,
+    useFactory: (pm) => new ListVerticalMarketTargetsUseCase(pm),
+    inject: [VERTICAL_MARKET_REPOSITORY_PORT],
   },
   {
-    provide: EvaluateProductMarketReadinessUseCase,
-    useFactory: (pm, products, commercial) =>
-      new EvaluateProductMarketReadinessUseCase(pm, products, commercial),
+    provide: EvaluateVerticalMarketReadinessUseCase,
+    useFactory: (pm, catalogs, commercial) =>
+      new EvaluateVerticalMarketReadinessUseCase(pm, catalogs, commercial),
     inject: [
-      PRODUCT_MARKET_REPOSITORY_PORT,
-      PRODUCT_REPOSITORY_PORT,
+      VERTICAL_MARKET_REPOSITORY_PORT,
+      VERTICAL_CATALOG_REPOSITORY_PORT,
       COMMERCIAL_REPOSITORY_PORT,
     ],
   },
   {
-    provide: ListProductMarketReadinessUseCase,
-    useFactory: (pm) => new ListProductMarketReadinessUseCase(pm),
-    inject: [PRODUCT_MARKET_REPOSITORY_PORT],
+    provide: ListVerticalMarketReadinessUseCase,
+    useFactory: (pm) => new ListVerticalMarketReadinessUseCase(pm),
+    inject: [VERTICAL_MARKET_REPOSITORY_PORT],
   },
   {
-    provide: TransitionProductMarketReadinessUseCase,
-    useFactory: (pm) => new TransitionProductMarketReadinessUseCase(pm),
-    inject: [PRODUCT_MARKET_REPOSITORY_PORT],
+    provide: TransitionVerticalMarketReadinessUseCase,
+    useFactory: (pm) => new TransitionVerticalMarketReadinessUseCase(pm),
+    inject: [VERTICAL_MARKET_REPOSITORY_PORT],
   },
   {
     provide: CreateMarketingStrategyUseCase,
@@ -2738,16 +2738,16 @@ const firstProviders: Provider[] = [
   },
   {
     provide: CreateMarketingCampaignUseCase,
-    useFactory: (marketing, products, commercial, outbox) =>
+    useFactory: (marketing, catalogs, commercial, outbox) =>
       new CreateMarketingCampaignUseCase(
         marketing,
-        products,
+        catalogs,
         commercial,
         outbox,
       ),
     inject: [
       MARKETING_REPOSITORY_PORT,
-      PRODUCT_REPOSITORY_PORT,
+      VERTICAL_CATALOG_REPOSITORY_PORT,
       COMMERCIAL_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
     ],
@@ -2775,16 +2775,16 @@ const firstProviders: Provider[] = [
   },
   {
     provide: PublishMarketingCampaignUseCase,
-    useFactory: (marketing, products, commercial, outbox) =>
+    useFactory: (marketing, catalogs, commercial, outbox) =>
       new PublishMarketingCampaignUseCase(
         marketing,
-        products,
+        catalogs,
         commercial,
         outbox,
       ),
     inject: [
       MARKETING_REPOSITORY_PORT,
-      PRODUCT_REPOSITORY_PORT,
+      VERTICAL_CATALOG_REPOSITORY_PORT,
       COMMERCIAL_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
     ],
@@ -2859,9 +2859,9 @@ const firstProviders: Provider[] = [
   },
   {
     provide: PublishMarketingContentUseCase,
-    useFactory: (marketing, products) =>
-      new PublishMarketingContentUseCase(marketing, products),
-    inject: [MARKETING_REPOSITORY_PORT, PRODUCT_REPOSITORY_PORT],
+    useFactory: (marketing, catalogs) =>
+      new PublishMarketingContentUseCase(marketing, catalogs),
+    inject: [MARKETING_REPOSITORY_PORT, VERTICAL_CATALOG_REPOSITORY_PORT],
   },
   {
     provide: CreateMarketingLandingPageUseCase,
@@ -3843,20 +3843,20 @@ const firstProviders: Provider[] = [
     inject: [REGISTRY_REPOSITORY_PORT],
   },
   {
-    provide: RegisterProductUseCase,
-    useFactory: (repo, products, outbox, audit) =>
-      new RegisterProductUseCase(repo, products, outbox, audit),
+    provide: RegisterVerticalUseCase,
+    useFactory: (repo, catalogs, outbox, audit) =>
+      new RegisterVerticalUseCase(repo, catalogs, outbox, audit),
     inject: [
       REGISTRY_REPOSITORY_PORT,
-      PRODUCT_REPOSITORY_PORT,
+      VERTICAL_CATALOG_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
       AUDIT_EVENT_REPOSITORY_PORT,
     ],
   },
   {
-    provide: UpdateProductRegistryUseCase,
+    provide: UpdateVerticalRegistryUseCase,
     useFactory: (repo, outbox, audit) =>
-      new UpdateProductRegistryUseCase(repo, outbox, audit),
+      new UpdateVerticalRegistryUseCase(repo, outbox, audit),
     inject: [
       REGISTRY_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -3864,9 +3864,9 @@ const firstProviders: Provider[] = [
     ],
   },
   {
-    provide: TransitionProductRegistryUseCase,
+    provide: TransitionVerticalRegistryUseCase,
     useFactory: (repo, outbox, audit) =>
-      new TransitionProductRegistryUseCase(repo, outbox, audit),
+      new TransitionVerticalRegistryUseCase(repo, outbox, audit),
     inject: [
       REGISTRY_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -5065,7 +5065,7 @@ const firstProviders: Provider[] = [
     useFactory: (config: EnvironmentConfig) => {
       const vault = p7VaultClient(config);
       if (vault) return new VaultCredentialProvider(vault);
-      assertNonProductionInMemorySecrets(config, 'Product Control credentials');
+      assertNonProductionInMemorySecrets(config, 'Vertical Control credentials');
       return new EnvCredentialProvider(
         (config as { EDGE_PCI_CREDENTIALS_JSON?: string })
           .EDGE_PCI_CREDENTIALS_JSON,
@@ -5079,9 +5079,9 @@ const firstProviders: Provider[] = [
     inject: [CREDENTIAL_PROVIDER_PORT],
   },
   {
-    provide: PRODUCT_CONTROL_CLIENT_PORT,
+    provide: VERTICAL_CONTROL_CLIENT_PORT,
     useFactory: (creds, sigs, config: EnvironmentConfig) =>
-      new HttpProductControlClient(creds, sigs, {
+      new HttpVerticalControlClient(creds, sigs, {
         allowInsecureHttp: Boolean(
           (config as { EDGE_PCI_ALLOW_INSECURE_HTTP?: boolean })
             .EDGE_PCI_ALLOW_INSECURE_HTTP,
@@ -5093,84 +5093,84 @@ const firstProviders: Provider[] = [
     inject: [CREDENTIAL_PROVIDER_PORT, SIGNATURE_VERIFIER_PORT, APP_CONFIG],
   },
   {
-    provide: ListProductControlResourcesUseCase,
-    useFactory: (repo) => new ListProductControlResourcesUseCase(repo),
-    inject: [PRODUCT_CONTROL_REPOSITORY_PORT],
+    provide: ListVerticalControlResourcesUseCase,
+    useFactory: (repo) => new ListVerticalControlResourcesUseCase(repo),
+    inject: [VERTICAL_CONTROL_REPOSITORY_PORT],
   },
   {
-    provide: RegisterProductControlEndpointUseCase,
+    provide: RegisterVerticalControlEndpointUseCase,
     useFactory: (repo, outbox, audit) =>
-      new RegisterProductControlEndpointUseCase(repo, outbox, audit),
+      new RegisterVerticalControlEndpointUseCase(repo, outbox, audit),
     inject: [
-      PRODUCT_CONTROL_REPOSITORY_PORT,
+      VERTICAL_CONTROL_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
       AUDIT_EVENT_REPOSITORY_PORT,
     ],
   },
   {
-    provide: PatchProductControlEndpointUseCase,
+    provide: PatchVerticalControlEndpointUseCase,
     useFactory: (repo, outbox, audit) =>
-      new PatchProductControlEndpointUseCase(repo, outbox, audit),
+      new PatchVerticalControlEndpointUseCase(repo, outbox, audit),
     inject: [
-      PRODUCT_CONTROL_REPOSITORY_PORT,
+      VERTICAL_CONTROL_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
       AUDIT_EVENT_REPOSITORY_PORT,
     ],
   },
   {
-    provide: ValidateProductControlEndpointUseCase,
+    provide: ValidateVerticalControlEndpointUseCase,
     useFactory: (repo, outbox, audit) =>
-      new ValidateProductControlEndpointUseCase(repo, outbox, audit),
+      new ValidateVerticalControlEndpointUseCase(repo, outbox, audit),
     inject: [
-      PRODUCT_CONTROL_REPOSITORY_PORT,
+      VERTICAL_CONTROL_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
       AUDIT_EVENT_REPOSITORY_PORT,
     ],
   },
   {
-    provide: QuarantineProductControlEndpointUseCase,
+    provide: QuarantineVerticalControlEndpointUseCase,
     useFactory: (repo, outbox, audit) =>
-      new QuarantineProductControlEndpointUseCase(repo, outbox, audit),
+      new QuarantineVerticalControlEndpointUseCase(repo, outbox, audit),
     inject: [
-      PRODUCT_CONTROL_REPOSITORY_PORT,
+      VERTICAL_CONTROL_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
       AUDIT_EVENT_REPOSITORY_PORT,
     ],
   },
   {
-    provide: HandshakeProductControlEndpointUseCase,
+    provide: HandshakeVerticalControlEndpointUseCase,
     useFactory: (repo, client, outbox, audit) =>
-      new HandshakeProductControlEndpointUseCase(repo, client, outbox, audit),
+      new HandshakeVerticalControlEndpointUseCase(repo, client, outbox, audit),
     inject: [
-      PRODUCT_CONTROL_REPOSITORY_PORT,
-      PRODUCT_CONTROL_CLIENT_PORT,
+      VERTICAL_CONTROL_REPOSITORY_PORT,
+      VERTICAL_CONTROL_CLIENT_PORT,
       ControlPlaneOutboxTransactionService,
       AUDIT_EVENT_REPOSITORY_PORT,
     ],
   },
   {
-    provide: DiscoverProductControlContractUseCase,
+    provide: DiscoverVerticalControlContractUseCase,
     useFactory: (repo, client, outbox, audit) =>
-      new DiscoverProductControlContractUseCase(repo, client, outbox, audit),
+      new DiscoverVerticalControlContractUseCase(repo, client, outbox, audit),
     inject: [
-      PRODUCT_CONTROL_REPOSITORY_PORT,
-      PRODUCT_CONTROL_CLIENT_PORT,
+      VERTICAL_CONTROL_REPOSITORY_PORT,
+      VERTICAL_CONTROL_CLIENT_PORT,
       ControlPlaneOutboxTransactionService,
       AUDIT_EVENT_REPOSITORY_PORT,
     ],
   },
   {
-    provide: DiscoverProductControlCapabilitiesUseCase,
+    provide: DiscoverVerticalControlCapabilitiesUseCase,
     useFactory: (repo, client, outbox, audit) =>
-      new DiscoverProductControlCapabilitiesUseCase(
+      new DiscoverVerticalControlCapabilitiesUseCase(
         repo,
         client,
         outbox,
         audit,
       ),
     inject: [
-      PRODUCT_CONTROL_REPOSITORY_PORT,
-      PRODUCT_CONTROL_CLIENT_PORT,
+      VERTICAL_CONTROL_REPOSITORY_PORT,
+      VERTICAL_CONTROL_CLIENT_PORT,
       ControlPlaneOutboxTransactionService,
       AUDIT_EVENT_REPOSITORY_PORT,
     ],
@@ -5179,32 +5179,32 @@ const firstProviders: Provider[] = [
 
 const otherProviders: Provider[] = [
   {
-    provide: HealthCheckProductControlEndpointUseCase,
+    provide: HealthCheckVerticalControlEndpointUseCase,
     useFactory: (repo, client, outbox, audit) =>
-      new HealthCheckProductControlEndpointUseCase(repo, client, outbox, audit),
+      new HealthCheckVerticalControlEndpointUseCase(repo, client, outbox, audit),
     inject: [
-      PRODUCT_CONTROL_REPOSITORY_PORT,
-      PRODUCT_CONTROL_CLIENT_PORT,
+      VERTICAL_CONTROL_REPOSITORY_PORT,
+      VERTICAL_CONTROL_CLIENT_PORT,
       ControlPlaneOutboxTransactionService,
       AUDIT_EVENT_REPOSITORY_PORT,
     ],
   },
   {
-    provide: ReconcileProductControlExchangeUseCase,
+    provide: ReconcileVerticalControlExchangeUseCase,
     useFactory: (repo, outbox, audit) =>
-      new ReconcileProductControlExchangeUseCase(repo, outbox, audit),
+      new ReconcileVerticalControlExchangeUseCase(repo, outbox, audit),
     inject: [
-      PRODUCT_CONTROL_REPOSITORY_PORT,
+      VERTICAL_CONTROL_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
       AUDIT_EVENT_REPOSITORY_PORT,
     ],
   },
   {
-    provide: ReceiveProductControlCallbackUseCase,
+    provide: ReceiveVerticalControlCallbackUseCase,
     useFactory: (repo, sigs, outbox, audit) =>
-      new ReceiveProductControlCallbackUseCase(repo, sigs, outbox, audit),
+      new ReceiveVerticalControlCallbackUseCase(repo, sigs, outbox, audit),
     inject: [
-      PRODUCT_CONTROL_REPOSITORY_PORT,
+      VERTICAL_CONTROL_REPOSITORY_PORT,
       SIGNATURE_VERIFIER_PORT,
       ControlPlaneOutboxTransactionService,
       AUDIT_EVENT_REPOSITORY_PORT,
@@ -5231,7 +5231,7 @@ const otherProviders: Provider[] = [
     inject: [APP_CONFIG, VERTICAL_REPOSITORY_PORT, ControlPlaneDatabaseService],
   },
   {
-    provide: PRODUCT_CONTROL_LIVE_EXECUTOR,
+    provide: VERTICAL_CONTROL_LIVE_EXECUTOR,
     useFactory: (
       handshake,
       discoverContract,
@@ -5241,7 +5241,7 @@ const otherProviders: Provider[] = [
       wfRepo,
       bbControl,
     ) =>
-      createLiveProductControlExecutor({
+      createLiveVerticalControlExecutor({
         handshake,
         discoverContract,
         discoverCapabilities,
@@ -5253,10 +5253,10 @@ const otherProviders: Provider[] = [
         bbControl,
       }),
     inject: [
-      HandshakeProductControlEndpointUseCase,
-      DiscoverProductControlContractUseCase,
-      DiscoverProductControlCapabilitiesUseCase,
-      HealthCheckProductControlEndpointUseCase,
+      HandshakeVerticalControlEndpointUseCase,
+      DiscoverVerticalControlContractUseCase,
+      DiscoverVerticalControlCapabilitiesUseCase,
+      HealthCheckVerticalControlEndpointUseCase,
       WORKFLOW_AUTHORIZATION_PORT,
       WORKFLOW_REPOSITORY_PORT,
       CONTROL_V1_BB_CLIENT_PORT,
@@ -6091,7 +6091,7 @@ const otherProviders: Provider[] = [
     ],
   },
   // =========================================================================
-  // P7.9 — Product Experience Provisioning
+  // P7.9 — Vertical Experience Provisioning
   // =========================================================================
   {
     provide: ListExperienceUseCase,
@@ -6349,7 +6349,7 @@ const otherProviders: Provider[] = [
       keycloak,
       configuration,
       experience,
-      productControl,
+      verticalControl,
       subscriptions,
       outbox,
       tenantRuntimeStatus,
@@ -6365,7 +6365,7 @@ const otherProviders: Provider[] = [
         keycloak,
         configuration,
         experience,
-        productControl,
+        verticalControl,
         subscriptions,
         outbox,
         tenantRuntimeStatus,
@@ -6379,7 +6379,7 @@ const otherProviders: Provider[] = [
       KEYCLOAK_REPOSITORY_PORT,
       P78_CONFIGURATION_REPOSITORY_PORT,
       EXPERIENCE_REPOSITORY_PORT,
-      PRODUCT_CONTROL_REPOSITORY_PORT,
+      VERTICAL_CONTROL_REPOSITORY_PORT,
       SUBSCRIPTION_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
       TENANT_RUNTIME_STATUS_PORT,
@@ -7148,7 +7148,7 @@ const otherProviders: Provider[] = [
         certification,
       ),
     inject: [
-      PRODUCT_CONTROL_LIVE_EXECUTOR,
+      VERTICAL_CONTROL_LIVE_EXECUTOR,
       INFRASTRUCTURE_LIVE_EXECUTOR,
       KEYCLOAK_LIVE_EXECUTOR,
       CONFIGURATION_LIVE_EXECUTOR,
@@ -8127,34 +8127,34 @@ const otherProviders: Provider[] = [
   // P10 — Acquisition CX
   AcquisitionPublicRateLimiter,
   {
-    provide: CreateProductPresentationUseCase,
+    provide: CreateVerticalPresentationUseCase,
     useFactory: (repo, outbox) =>
-      new CreateProductPresentationUseCase(repo, outbox),
+      new CreateVerticalPresentationUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
-    provide: CreateProductContentVersionUseCase,
+    provide: CreateVerticalContentVersionUseCase,
     useFactory: (repo, outbox) =>
-      new CreateProductContentVersionUseCase(repo, outbox),
+      new CreateVerticalContentVersionUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
-    provide: PublishProductContentUseCase,
+    provide: PublishVerticalContentUseCase,
     useFactory: (repo, outbox) =>
-      new PublishProductContentUseCase(repo, outbox),
+      new PublishVerticalContentUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
   },
   {
-    provide: ListPublicProductDiscoveryUseCase,
-    useFactory: (repo, products) =>
-      new ListPublicProductDiscoveryUseCase(repo, products),
-    inject: [ACQUISITION_REPOSITORY_PORT, PRODUCT_REPOSITORY_PORT],
+    provide: ListPublicVerticalDiscoveryUseCase,
+    useFactory: (repo, catalogs) =>
+      new ListPublicVerticalDiscoveryUseCase(repo, catalogs),
+    inject: [ACQUISITION_REPOSITORY_PORT, VERTICAL_CATALOG_REPOSITORY_PORT],
   },
   {
-    provide: GetPublicProductPageUseCase,
-    useFactory: (repo, products) =>
-      new GetPublicProductPageUseCase(repo, products),
-    inject: [ACQUISITION_REPOSITORY_PORT, PRODUCT_REPOSITORY_PORT],
+    provide: GetPublicVerticalPageUseCase,
+    useFactory: (repo, catalogs) =>
+      new GetPublicVerticalPageUseCase(repo, catalogs),
+    inject: [ACQUISITION_REPOSITORY_PORT, VERTICAL_CATALOG_REPOSITORY_PORT],
   },
   {
     provide: CreateSegmentPresentationUseCase,
@@ -8184,8 +8184,8 @@ const otherProviders: Provider[] = [
     inject: [ACQUISITION_REPOSITORY_PORT],
   },
   {
-    provide: ListProductPresentationsUseCase,
-    useFactory: (repo) => new ListProductPresentationsUseCase(repo),
+    provide: ListVerticalPresentationsUseCase,
+    useFactory: (repo) => new ListVerticalPresentationsUseCase(repo),
     inject: [ACQUISITION_REPOSITORY_PORT],
   },
   {
@@ -8298,16 +8298,16 @@ const otherProviders: Provider[] = [
   },
   {
     provide: GetPublicEcosystemBundleUseCase,
-    useFactory: (profiles, products, compatibilities, experience) =>
+    useFactory: (profiles, catalogs, compatibilities, experience) =>
       new GetPublicEcosystemBundleUseCase(
         profiles,
-        products,
+        catalogs,
         compatibilities,
         experience,
       ),
     inject: [
       PROFILE_REPOSITORY_PORT,
-      PRODUCT_REPOSITORY_PORT,
+      VERTICAL_CATALOG_REPOSITORY_PORT,
       COMPATIBILITY_REPOSITORY_PORT,
       EXPERIENCE_REPOSITORY_PORT,
     ],
@@ -8324,22 +8324,22 @@ const otherProviders: Provider[] = [
   },
   {
     provide: CreateFormSchemaUseCase,
-    useFactory: (repo, outbox, products) =>
-      new CreateFormSchemaUseCase(repo, outbox, products),
+    useFactory: (repo, outbox, catalogs) =>
+      new CreateFormSchemaUseCase(repo, outbox, catalogs),
     inject: [
       ACQUISITION_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
-      PRODUCT_REPOSITORY_PORT,
+      VERTICAL_CATALOG_REPOSITORY_PORT,
     ],
   },
   {
-    provide: InstantiateProductAcquisitionFormUseCase,
-    useFactory: (repo, outbox, products) =>
-      new InstantiateProductAcquisitionFormUseCase(repo, outbox, products),
+    provide: InstantiateVerticalAcquisitionFormUseCase,
+    useFactory: (repo, outbox, catalogs) =>
+      new InstantiateVerticalAcquisitionFormUseCase(repo, outbox, catalogs),
     inject: [
       ACQUISITION_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
-      PRODUCT_REPOSITORY_PORT,
+      VERTICAL_CATALOG_REPOSITORY_PORT,
     ],
   },
   {
@@ -8349,17 +8349,17 @@ const otherProviders: Provider[] = [
   },
   {
     provide: PublishFormVersionUseCase,
-    useFactory: (repo, outbox, products) =>
-      new PublishFormVersionUseCase(repo, outbox, products),
+    useFactory: (repo, outbox, catalogs) =>
+      new PublishFormVersionUseCase(repo, outbox, catalogs),
     inject: [
       ACQUISITION_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
-      PRODUCT_REPOSITORY_PORT,
+      VERTICAL_CATALOG_REPOSITORY_PORT,
     ],
   },
   {
-    provide: GetPublishedFormForProductUseCase,
-    useFactory: (repo) => new GetPublishedFormForProductUseCase(repo),
+    provide: GetPublishedFormForVerticalUseCase,
+    useFactory: (repo) => new GetPublishedFormForVerticalUseCase(repo),
     inject: [ACQUISITION_REPOSITORY_PORT],
   },
   {
@@ -8747,9 +8747,9 @@ const otherProviders: Provider[] = [
     ],
   },
   {
-    provide: RecordProductProfitabilitySnapshotUseCase,
+    provide: RecordVerticalProfitabilitySnapshotUseCase,
     useFactory: (repo, outbox) =>
-      new RecordProductProfitabilitySnapshotUseCase(repo, outbox),
+      new RecordVerticalProfitabilitySnapshotUseCase(repo, outbox),
     inject: [
       REVENUE_OPERATIONS_REPOSITORY_PORT,
       ControlPlaneOutboxTransactionService,
@@ -8904,18 +8904,18 @@ const otherProviders: Provider[] = [
     inject: [SITE_REPOSITORY_PORT],
   },
   {
-    provide: ListSiteProductsUseCase,
-    useFactory: (site) => new ListSiteProductsUseCase(site),
+    provide: ListSiteVerticalsUseCase,
+    useFactory: (site) => new ListSiteVerticalsUseCase(site),
     inject: [SITE_REPOSITORY_PORT],
   },
   {
-    provide: GetSiteProductUseCase,
-    useFactory: (site) => new GetSiteProductUseCase(site),
+    provide: GetSiteVerticalUseCase,
+    useFactory: (site) => new GetSiteVerticalUseCase(site),
     inject: [SITE_REPOSITORY_PORT],
   },
   {
-    provide: UpsertSiteProductUseCase,
-    useFactory: (site) => new UpsertSiteProductUseCase(site),
+    provide: UpsertSiteVerticalUseCase,
+    useFactory: (site) => new UpsertSiteVerticalUseCase(site),
     inject: [SITE_REPOSITORY_PORT],
   },
   {
@@ -9152,7 +9152,7 @@ const otherProviders: Provider[] = [
         domains,
         provisioning, workflowAuth, workflows, registry, activationRepo, subscriptions,
         createPlacement, evaluatePlacement, confirmPlacement, healthCheckEndpoint, requestKeycloak,
-        productControlProvision: createProductControlProvisionLauncher({ workflows, outbox, createInstance, startInstance }),
+        verticalControlProvision: createVerticalControlProvisionLauncher({ workflows, outbox, createInstance, startInstance }),
         configurationRepo, assignConfiguration, requestConfiguration, experienceRepo, assignExperience, requestExperience,
         createReadiness, requestReadiness, createActivation, requestActivation, createLifecycle,
         lookups: new PgTenantProvisioningLookups(() => db.getPool(), subscriptions),
@@ -9169,7 +9169,7 @@ const otherProviders: Provider[] = [
       CreatePlacementRequestUseCase,
       EvaluatePlacementUseCase,
       ConfirmPlacementUseCase,
-      HealthCheckProductControlEndpointUseCase,
+      HealthCheckVerticalControlEndpointUseCase,
       RequestKeycloakProvisioningUseCase,
       CreateWorkflowInstanceUseCase,
       StartWorkflowUseCase,
@@ -9196,7 +9196,7 @@ const otherProviders: Provider[] = [
         onSucceeded: (run) =>
           registry.execute({
             actorId: SERVICE_ACTORS.TENANT_PROVISIONING_WORKER,
-            productTenantId: run.productTenantId,
+            verticalTenantId: run.verticalTenantId,
             hostname: typeof run.context.tenantHostname === 'string' ? run.context.tenantHostname : undefined,
           }),
       }),

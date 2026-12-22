@@ -40,7 +40,7 @@ export type KeycloakTopologyTarget = {
     redirectUris: string[];
     webOrigins: string[];
     scopes: string[];
-    /** Resource server accepted as token audience (the product's Business Backend). */
+    /** Resource server accepted as token audience (the vertical's Business Backend). */
     audience?: string | null;
   }>;
   expectedFingerprint: string;

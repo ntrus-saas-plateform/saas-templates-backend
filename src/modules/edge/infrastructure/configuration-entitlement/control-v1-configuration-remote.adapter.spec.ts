@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ControlV1BusinessBackendClient } from '../product-control/control-v1-business-backend.client.js';
+import { ControlV1BusinessBackendClient } from '../vertical-control/control-v1-business-backend.client.js';
 import { ControlV1ConfigurationRemoteAdapter } from './control-v1-configuration-remote.adapter.js';
 
 function adapter(status: number, body: unknown) {

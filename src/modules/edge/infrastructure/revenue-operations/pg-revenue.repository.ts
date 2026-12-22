@@ -19,7 +19,7 @@ import type {
   MetricDefinition,
   MetricDefinitionVersion,
   MetricSnapshot,
-  ProductProfitabilitySnapshot,
+  VerticalProfitabilitySnapshot,
   RetentionOverview,
   RetentionSnapshot,
   RevenueCohort,
@@ -350,10 +350,10 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
     };
   }
 
-  private mapProductProfit(row: Row): ProductProfitabilitySnapshot {
+  private mapVerticalProfit(row: Row): VerticalProfitabilitySnapshot {
     return {
       id: str(row.id),
-      productRefId: strOrNull(row.product_ref_id),
+      verticalRefId: strOrNull(row.vertical_ref_id),
       commercialPlanRefId: strOrNull(row.commercial_plan_ref_id),
       businessUnitId: strOrNull(row.business_unit_id),
       periodStart: asDate(row.period_start),
@@ -1271,9 +1271,9 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
     };
   }
 
-  async createProductProfitabilitySnapshot(
+  async createVerticalProfitabilitySnapshot(
     input: {
-      productRefId?: string | null;
+      verticalRefId?: string | null;
       commercialPlanRefId?: string | null;
       businessUnitId?: string | null;
       periodStart: Date;
@@ -1290,16 +1290,16 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
       createdBy: string;
     },
     client?: unknown,
-  ): Promise<ProductProfitabilitySnapshot> {
+  ): Promise<VerticalProfitabilitySnapshot> {
     const rows = await this.q(
-      `INSERT INTO edge_p11_product_profitability_snapshots
-        (product_ref_id, commercial_plan_ref_id, business_unit_id, period_start, period_end, as_of,
+      `INSERT INTO edge_p11_vertical_profitability_snapshots
+        (vertical_ref_id, commercial_plan_ref_id, business_unit_id, period_start, period_end, as_of,
          revenue_amount, cost_amount, margin_amount, currency, data_quality, definition_version,
          source_provenance, metadata, created_by)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14::jsonb,$15)
        RETURNING *`,
       [
-        input.productRefId ?? null,
+        input.verticalRefId ?? null,
         input.commercialPlanRefId ?? null,
         input.businessUnitId ?? null,
         input.periodStart,
@@ -1317,7 +1317,7 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
       ],
       client,
     );
-    return this.mapProductProfit(rows[0]!);
+    return this.mapVerticalProfit(rows[0]!);
   }
 
   async appendBusinessAudit(
@@ -1649,7 +1649,7 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
       params.push(filter.verticalId);
       clauses.push(
         `revenue_stream_id IN (SELECT id FROM edge_p11_revenue_streams
-           WHERE product_ref_id IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length}))`,
+           WHERE vertical_ref_id IN (SELECT id FROM edge_verticals WHERE id = $${params.length}))`,
       );
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';

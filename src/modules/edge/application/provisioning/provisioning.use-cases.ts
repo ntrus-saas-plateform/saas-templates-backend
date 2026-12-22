@@ -4,7 +4,7 @@ import type { IntegrationEvent } from '../../../../core/domain/events/integratio
 import type { ControlPlaneOutboxTransactionService } from '../../../../shared/messaging/control-plane-outbox-transaction.service.js';
 import type { AuditEventRepositoryPort } from '../../domain/ports/audit-event-repository.port.js';
 import {
-  assertAccountProductIntegrity,
+  assertAccountVerticalIntegrity,
   assertEnvironmentSlotRules,
   assertNotTechnicalActiveLabel,
   evaluateConditionalTenantReuse,
@@ -84,7 +84,7 @@ export class AcceptProvisioningAuthorizationUseCase {
     authorization: CanonicalProvisioningAuthorization;
     source?: string;
     expectedAccountId?: string;
-    expectedProductId?: string;
+    expectedVerticalId?: string;
     expectedSubscriptionId?: string;
     reuse?: {
       lifecycleCompatible?: boolean;
@@ -127,14 +127,14 @@ export class AcceptProvisioningAuthorizationUseCase {
       throw err;
     }
 
-    if (input.expectedAccountId || input.expectedProductId || input.expectedSubscriptionId) {
+    if (input.expectedAccountId || input.expectedVerticalId || input.expectedSubscriptionId) {
       try {
-        assertAccountProductIntegrity({
+        assertAccountVerticalIntegrity({
           authAccountId: auth.account_id,
-          authProductId: auth.product_id,
+          authVerticalId: auth.vertical_id,
           authSubscriptionId: auth.subscription_id,
           requestAccountId: input.expectedAccountId ?? auth.account_id,
-          requestProductId: input.expectedProductId ?? auth.product_id,
+          requestVerticalId: input.expectedVerticalId ?? auth.vertical_id,
           requestSubscriptionId: input.expectedSubscriptionId ?? auth.subscription_id,
         });
       } catch (err) {
@@ -236,16 +236,16 @@ export class AcceptProvisioningAuthorizationUseCase {
     }
 
     const reuse = evaluateConditionalTenantReuse({
-      proposedProductTenantId: auth.product_tenant_id,
+      proposedVerticalTenantId: auth.vertical_tenant_id,
       sameAccount: true,
-      sameProduct: true,
+      sameVertical: true,
       lifecycleCompatible: input.reuse?.lifecycleCompatible ?? false,
       legalHold: input.reuse?.legalHold ?? false,
       securityHold: input.reuse?.securityHold ?? false,
       explicitReuseApproved: input.reuse?.explicitReuseApproved ?? false,
     });
-    const productTenantId =
-      reuse.reuse && auth.product_tenant_id ? auth.product_tenant_id : null;
+    const verticalTenantId =
+      reuse.reuse && auth.vertical_tenant_id ? auth.vertical_tenant_id : null;
 
     const requestNumber = `PR-${Date.now().toString(36).toUpperCase()}-${randomUUID().slice(0, 8)}`;
     try {
@@ -256,9 +256,9 @@ export class AcceptProvisioningAuthorizationUseCase {
         authorizationRowId: stored.id,
         operation: auth.operation,
         accountId: auth.account_id,
-        productId: auth.product_id,
+        verticalId: auth.vertical_id,
         subscriptionId: auth.subscription_id,
-        productTenantId,
+        verticalTenantId,
         correlationId: auth.correlation_id,
         causationId: auth.causation_id ?? null,
         requestStatus: ProvisioningRequestStatus.ACCEPTED,
@@ -372,9 +372,9 @@ export class AcceptProvisioningAuthorizationUseCase {
         authorizationRowId,
         operation: auth.operation,
         accountId: auth.account_id,
-        productId: auth.product_id,
+        verticalId: auth.vertical_id,
         subscriptionId: auth.subscription_id,
-        productTenantId: null,
+        verticalTenantId: null,
         correlationId: auth.correlation_id,
         causationId: auth.causation_id ?? null,
         requestStatus: ProvisioningRequestStatus.REJECTED,
@@ -633,7 +633,7 @@ export class GetProvisioningAuthorizationSummaryUseCase {
       authorizationVersion: auth.authorizationVersion,
       operation: auth.operation,
       accountId: auth.accountId,
-      productId: auth.productId,
+      verticalId: auth.verticalId,
       subscriptionId: auth.subscriptionId,
       decision: auth.decision,
       authorizationStatus: auth.authorizationStatus,

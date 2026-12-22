@@ -25,9 +25,9 @@ export class PgSubscriptionTenantAssociationRepository
     return {
       id: String(r.id),
       accountId: String(r.account_id),
-      productId: String(r.product_id),
-      productTenantId: String(r.product_tenant_id),
-      productTenantRef: String(r.product_tenant_ref),
+      verticalId: String(r.vertical_id),
+      verticalTenantId: String(r.vertical_tenant_id),
+      verticalTenantRef: String(r.vertical_tenant_ref),
       subscriptionId: String(r.subscription_id),
       associationType: String(r.association_type),
       associationStatus: String(r.association_status),
@@ -49,7 +49,7 @@ export class PgSubscriptionTenantAssociationRepository
     const slot = input.environmentSlot ?? DEFAULT_ENVIRONMENT_SLOT;
     const result = await this.pool.query(
       `INSERT INTO edge_subscription_tenant_associations (
-         account_id, product_id, product_tenant_id, product_tenant_ref,
+         account_id, vertical_id, vertical_tenant_id, vertical_tenant_ref,
          subscription_id, association_type, association_status, environment_slot,
          effective_from, supersedes_association_id, source_event_id, correlation_id,
          metadata, created_by
@@ -59,9 +59,9 @@ export class PgSubscriptionTenantAssociationRepository
        RETURNING *`,
       [
         input.accountId,
-        input.productId,
-        input.productTenantId,
-        input.productTenantRef,
+        input.verticalId,
+        input.verticalTenantId,
+        input.verticalTenantRef,
         input.subscriptionId,
         input.associationType,
         status,
@@ -112,17 +112,17 @@ export class PgSubscriptionTenantAssociationRepository
     return result.rows[0] ? this.map(result.rows[0] as Record<string, unknown>) : null;
   }
 
-  async getActiveByProductTenant(
-    productTenantId: string,
+  async getActiveByVerticalTenant(
+    verticalTenantId: string,
     environmentSlot = DEFAULT_ENVIRONMENT_SLOT,
   ): Promise<SubscriptionTenantAssociation | null> {
     const result = await this.pool.query(
       `SELECT * FROM edge_subscription_tenant_associations
-       WHERE product_tenant_id = $1
+       WHERE vertical_tenant_id = $1
          AND environment_slot = $2
          AND association_status = 'ACTIVE'
        LIMIT 1`,
-      [productTenantId, environmentSlot],
+      [verticalTenantId, environmentSlot],
     );
     return result.rows[0] ? this.map(result.rows[0] as Record<string, unknown>) : null;
   }

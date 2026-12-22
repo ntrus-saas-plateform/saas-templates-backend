@@ -1,8 +1,8 @@
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
-import { validateHostname } from '../product-experience/experience-access.policy.js';
+import { validateHostname } from '../vertical-experience/experience-access.policy.js';
 
 /**
- * Domains of a Product Tenant: ONE platform subdomain shared by all its organizations,
+ * Domains of a Vertical Tenant: ONE platform subdomain shared by all its organizations,
  * plus custom domains attached through the custom hostname provider.
  */
 export type TenantDomainKind = 'SUBDOMAIN' | 'CUSTOM';
@@ -22,8 +22,8 @@ export type DnsRecord = {
 
 export type TenantDomain = {
   id: string;
-  productTenantId: string;
-  productId: string;
+  verticalTenantId: string;
+  verticalId: string;
   hostname: string;
   kind: TenantDomainKind;
   status: TenantDomainStatus;
@@ -64,14 +64,14 @@ export interface CustomHostnameProviderPort {
 
 /** The OIDC clients of the tenant accept sign-ins from this host. */
 export interface TenantDomainIdentityPort {
-  allowHost(productTenantId: string, hostname: string): Promise<void>;
-  revokeHost(productTenantId: string, hostname: string): Promise<void>;
+  allowHost(verticalTenantId: string, hostname: string): Promise<void>;
+  revokeHost(verticalTenantId: string, hostname: string): Promise<void>;
 }
 
 /** The Business Backend is told which hosts serve the tenant, and hands over its requests. */
 export interface TenantDomainRemotePort {
   apply(
-    productTenantId: string,
+    verticalTenantId: string,
     domain: {
       hostname: string;
       type: TenantDomainKind;
@@ -82,7 +82,7 @@ export interface TenantDomainRemotePort {
     },
   ): Promise<void>;
   openRequests(): Promise<
-    Array<{ productTenantId: string; hostname: string; request: 'ADD' | 'REMOVE' }>
+    Array<{ verticalTenantId: string; hostname: string; request: 'ADD' | 'REMOVE' }>
   >;
 }
 
@@ -102,14 +102,14 @@ export type TenantDomainPatch = Partial<
 >;
 
 type NewDomain = {
-  productTenantId: string;
-  productId: string;
+  verticalTenantId: string;
+  verticalId: string;
   hostname: string;
   actorId: string;
 };
 
 export type TenantDomainContext = {
-  productId: string;
+  verticalId: string;
   provisioned: boolean;
   /** Commercial name of the customer: the tenant is named after it, not after an organization. */
   displayName: string;
@@ -132,7 +132,7 @@ export interface TenantDomainRepositoryPort {
   /** Null when the hostname is already attached somewhere. */
   createCustom(input: NewDomain): Promise<TenantDomain | null>;
   get(id: string): Promise<TenantDomain | null>;
-  listByTenant(productTenantId: string): Promise<TenantDomain[]>;
+  listByTenant(verticalTenantId: string): Promise<TenantDomain[]>;
   list(filter: {
     q?: string;
     limit: number;
@@ -145,7 +145,7 @@ export interface TenantDomainRepositoryPort {
   claimDue(limit: number): Promise<TenantDomain[]>;
   /** Deprovisioned tenants lose their custom domains. */
   markDeprovisionedForRemoval(): Promise<number>;
-  tenantContext(productTenantId: string): Promise<TenantDomainContext | null>;
+  tenantContext(verticalTenantId: string): Promise<TenantDomainContext | null>;
 }
 
 export const TENANT_DOMAIN_REPOSITORY_PORT = Symbol('TENANT_DOMAIN_REPOSITORY_PORT');

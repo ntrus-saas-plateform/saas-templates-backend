@@ -66,8 +66,8 @@ export type CanonicalProvisioningAuthorization = {
   readonly operation: string;
   readonly account_id: string;
   readonly subscription_id: string;
-  readonly product_id: string;
-  readonly product_tenant_id?: string | null;
+  readonly vertical_id: string;
+  readonly vertical_tenant_id?: string | null;
   readonly correlation_id: string;
   readonly causation_id?: string | null;
   readonly idempotency_key: string;

@@ -19,7 +19,6 @@ export type SalesTerritory = {
   readonly territoryType: string;
   readonly country: string | null;
   readonly region: string | null;
-  readonly productId: string | null;
   readonly verticalId: string | null;
   readonly marketId: string | null;
   readonly status: string;
@@ -49,7 +48,7 @@ export type CommercialAccount = {
   readonly parentAccountId: string | null;
   readonly ownerAdministratorId: string | null;
   readonly teamId: string | null;
-  readonly primaryProductId: string | null;
+  readonly primaryVerticalId: string | null;
   readonly verticalId: string | null;
   readonly mergedIntoAccountId: string | null;
   readonly nameNormalized: string;
@@ -87,7 +86,6 @@ export type SalesLead = {
   readonly contactId: string | null;
   readonly ownerAdministratorId: string | null;
   readonly teamId: string | null;
-  readonly productId: string | null;
   readonly verticalId: string | null;
   readonly marketingScore: string | null;
   readonly salesPriority: string;
@@ -176,7 +174,6 @@ export interface SalesRepositoryPort {
     territoryType?: string;
     country?: string | null;
     region?: string | null;
-    productId?: string | null;
     verticalId?: string | null;
     marketId?: string | null;
   }): Promise<SalesTerritory>;
@@ -202,7 +199,7 @@ export interface SalesRepositoryPort {
     parentAccountId?: string | null;
     ownerAdministratorId?: string | null;
     teamId?: string | null;
-    primaryProductId?: string | null;
+    primaryVerticalId?: string | null;
     verticalId?: string | null;
     nameNormalized: string;
     billingInfo?: Record<string, unknown>;
@@ -230,7 +227,7 @@ export interface SalesRepositoryPort {
       parentAccountId: string | null;
       ownerAdministratorId: string | null;
       teamId: string | null;
-      primaryProductId: string | null;
+      primaryVerticalId: string | null;
       verticalId: string | null;
       nameNormalized: string;
       billingInfo: Record<string, unknown>;
@@ -255,7 +252,7 @@ export interface SalesRepositoryPort {
     phoneNormalized?: string | null;
     country?: string | null;
     excludeAccountId?: string | null;
-    /** When set, only match accounts in the same vertical/product workspace. */
+    /** When set, only match accounts in the same vertical/vertical workspace. */
     verticalId?: string | null;
   }): Promise<DuplicateAccountCandidate[]>;
   mergeAccounts(input: {
@@ -317,7 +314,6 @@ export interface SalesRepositoryPort {
 
   receiveSalesLead(input: {
     marketingLeadId: string;
-    productId?: string | null;
     verticalId?: string | null;
     marketingScore?: number | null;
     provenance?: Record<string, unknown>;
@@ -407,7 +403,7 @@ export interface SalesRepositoryPort {
     id: string;
     status: string;
     emailNormalized: string | null;
-    primaryProductId: string | null;
+    primaryVerticalId: string | null;
     verticalId: string | null;
     sourceCampaignId: string | null;
     organizationId: string | null;
@@ -433,7 +429,6 @@ export interface SalesRepositoryPort {
     stageId: string;
     ownerAdministratorId?: string | null;
     teamId?: string | null;
-    productId?: string | null;
     verticalId?: string | null;
     marketId?: string | null;
     needSummary?: string | null;
@@ -464,7 +459,6 @@ export interface SalesRepositoryPort {
       name: string;
       ownerAdministratorId: string | null;
       teamId: string | null;
-      productId: string | null;
       verticalId: string | null;
       needSummary: string | null;
       scopeSummary: string | null;
@@ -531,7 +525,6 @@ export type SalesPipeline = {
   readonly code: string;
   readonly name: string;
   readonly scopeType: string;
-  readonly productId: string | null;
   readonly verticalId: string | null;
   readonly teamId: string | null;
   readonly marketId: string | null;
@@ -564,7 +557,6 @@ export type SalesOpportunity = {
   readonly status: string;
   readonly ownerAdministratorId: string | null;
   readonly teamId: string | null;
-  readonly productId: string | null;
   readonly verticalId: string | null;
   readonly marketId: string | null;
   readonly needSummary: string | null;

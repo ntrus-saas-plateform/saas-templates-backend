@@ -4,13 +4,13 @@ import {
   type SegmentPriorityWeights,
 } from '../../domain/commercial/segment-priority.js';
 import { assertCurrency } from '../../domain/commercial/pricing-math.js';
-import { assertSameProductOwnership } from '../../domain/commercial/commercial.entity.js';
+import { assertSameVerticalOwnership } from '../../domain/commercial/commercial.entity.js';
 import {
   createSegmentPrioritizedEvent,
   EDGE_COMMERCIAL_OUTBOX_TENANT,
 } from '../../domain/commercial/commercial.events.js';
 import type { CommercialRepositoryPort } from '../../domain/ports/commercial-repository.port.js';
-import type { ProductRepositoryPort } from '../../domain/ports/product-repository.port.js';
+import type { VerticalCatalogRepositoryPort } from '../../domain/ports/vertical-catalog-repository.port.js';
 import type { ControlPlaneOutboxTransactionService } from '../../../../shared/messaging/control-plane-outbox-transaction.service.js';
 
 export class CreateResearchProjectUseCase {
@@ -75,7 +75,7 @@ export class UpsertSegmentIntelligenceUseCase {
     lifecycleStatus?: string;
     attractivenessScore?: string | null;
     strategicFitScore?: string | null;
-    productReadinessScore?: string | null;
+    verticalReadinessScore?: string | null;
     notes?: string | null;
     scores?: Partial<SegmentPriorityWeights>;
   }) {
@@ -85,7 +85,7 @@ export class UpsertSegmentIntelligenceUseCase {
       lifecycleStatus: input.lifecycleStatus,
       attractivenessScore: input.attractivenessScore,
       strategicFitScore: input.strategicFitScore,
-      productReadinessScore: input.productReadinessScore,
+      verticalReadinessScore: input.verticalReadinessScore,
       notes: input.notes,
       researchConfidence: 'NEEDS_RESEARCH',
     });
@@ -154,20 +154,20 @@ export class ListSegmentIntelligenceUseCase {
 export class CreatePricingModelUseCase {
   constructor(
     private readonly commercial: CommercialRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly verticals: VerticalCatalogRepositoryPort,
   ) {}
 
   async execute(input: {
     code: string;
     name: string;
     modelType: string;
-    productId: string;
+    verticalId: string;
     pricingUnitId?: string | null;
     components?: Record<string, unknown>;
     currency?: string | null;
   }) {
-    if (!(await this.products.findById(input.productId))) {
-      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
+    if (!(await this.verticals.findById(input.verticalId))) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
     }
     return this.commercial.createPricingModel({
       ...input,
@@ -178,8 +178,8 @@ export class CreatePricingModelUseCase {
 
 export class ListPricingModelsUseCase {
   constructor(private readonly commercial: CommercialRepositoryPort) {}
-  execute(productId?: string) {
-    return this.commercial.listPricingModels(productId);
+  execute(verticalId?: string) {
+    return this.commercial.listPricingModels(verticalId);
   }
 }
 
@@ -211,7 +211,6 @@ export class CreateBuyingCommitteeUseCase {
   execute(input: {
     code: string;
     name: string;
-    productId?: string | null;
     verticalId?: string | null;
     segmentId?: string | null;
     roles?: readonly unknown[];
@@ -222,8 +221,8 @@ export class CreateBuyingCommitteeUseCase {
 
 export class ListBuyingCommitteesUseCase {
   constructor(private readonly commercial: CommercialRepositoryPort) {}
-  execute(productId?: string) {
-    return this.commercial.listBuyingCommittees(productId);
+  execute(verticalId?: string) {
+    return this.commercial.listBuyingCommittees(verticalId);
   }
 }
 
@@ -232,7 +231,6 @@ export class CreateDecisionJourneyUseCase {
   execute(input: {
     code: string;
     name: string;
-    productId?: string | null;
     verticalId?: string | null;
     stages?: readonly unknown[];
   }) {
@@ -242,15 +240,15 @@ export class CreateDecisionJourneyUseCase {
 
 export class ListDecisionJourneysUseCase {
   constructor(private readonly commercial: CommercialRepositoryPort) {}
-  execute(productId?: string) {
-    return this.commercial.listDecisionJourneys(productId);
+  execute(verticalId?: string) {
+    return this.commercial.listDecisionJourneys(verticalId);
   }
 }
 
 export class CreateEnterpriseTemplateUseCase {
   constructor(
     private readonly commercial: CommercialRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly verticals: VerticalCatalogRepositoryPort,
   ) {}
 
   async execute(input: {
@@ -258,7 +256,7 @@ export class CreateEnterpriseTemplateUseCase {
     code: string;
     name: string;
     description?: string | null;
-    productId: string;
+    verticalId: string;
     solutionPackageId?: string | null;
     basePlanId?: string | null;
     deploymentProfile?: Record<string, unknown>;
@@ -268,24 +266,24 @@ export class CreateEnterpriseTemplateUseCase {
     nonNegotiableTerms?: readonly unknown[];
     approvalLevelRequired?: string | null;
   }) {
-    const product = await this.products.findById(input.productId);
-    if (!product) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
+    const vertical = await this.verticals.findById(input.verticalId);
+    if (!vertical) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
 
     if (input.solutionPackageId) {
       const pkg = await this.commercial.getPackage(input.solutionPackageId);
       if (!pkg) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Package not found');
-      assertSameProductOwnership({
-        productId: product.id,
-        otherProductId: pkg.productId,
+      assertSameVerticalOwnership({
+        verticalId: vertical.id,
+        otherVerticalId: pkg.verticalId,
         context: 'enterprise-package',
       });
     }
     if (input.basePlanId) {
       const plan = await this.commercial.getPlan(input.basePlanId);
       if (!plan) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Plan not found');
-      assertSameProductOwnership({
-        productId: product.id,
-        otherProductId: plan.productId,
+      assertSameVerticalOwnership({
+        verticalId: vertical.id,
+        otherVerticalId: plan.verticalId,
         context: 'enterprise-plan',
       });
       if (plan.planTier !== 'ENTERPRISE' && plan.planTier !== 'CUSTOM') {
@@ -298,7 +296,7 @@ export class CreateEnterpriseTemplateUseCase {
 
     return this.commercial.createEnterpriseTemplate({
       ...input,
-      verticalId: product.verticalId,
+      verticalId: vertical.verticalId,
       createdBy: input.actorId,
     });
   }
@@ -306,8 +304,8 @@ export class CreateEnterpriseTemplateUseCase {
 
 export class ListEnterpriseTemplatesUseCase {
   constructor(private readonly commercial: CommercialRepositoryPort) {}
-  execute(productId?: string) {
-    return this.commercial.listEnterpriseTemplates(productId);
+  execute(verticalId?: string) {
+    return this.commercial.listEnterpriseTemplates(verticalId);
   }
 }
 
@@ -316,7 +314,7 @@ export class CreateEligibilityPolicyUseCase {
   execute(input: {
     code: string;
     name: string;
-    productId?: string | null;
+    verticalId?: string | null;
     offerType?: string;
     offerId?: string | null;
     rules?: Record<string, unknown>;
@@ -327,8 +325,8 @@ export class CreateEligibilityPolicyUseCase {
 
 export class ListEligibilityPoliciesUseCase {
   constructor(private readonly commercial: CommercialRepositoryPort) {}
-  execute(productId?: string) {
-    return this.commercial.listEligibilityPolicies(productId);
+  execute(verticalId?: string) {
+    return this.commercial.listEligibilityPolicies(verticalId);
   }
 }
 

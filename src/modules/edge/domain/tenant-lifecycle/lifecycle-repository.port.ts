@@ -17,11 +17,11 @@ export interface LifecycleRepositoryPort {
   getRecord(id: string): Promise<TenantLifecycleRecord | null>;
   getActiveRecord(
     tenantId: string,
-    productId: string,
+    verticalId: string,
   ): Promise<TenantLifecycleRecord | null>;
   listRecords(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     status?: string;
     activationRecordId?: string;
     provisioningRequestId?: string;

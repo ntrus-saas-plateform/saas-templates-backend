@@ -56,7 +56,7 @@ describe('ResolvingSubscriptionProvisioningAdapter (C-02)', () => {
       subscriptionId: 's',
       subscriptionNumber: 'SN',
       accountId: 'a',
-      productId: 'p',
+      verticalId: 'p',
       correlationId: 'c',
     });
     expect(result.outcome).toBe('UNAVAILABLE');
@@ -77,7 +77,7 @@ describe('ResolvingSubscriptionProvisioningAdapter (C-02)', () => {
       subscriptionId: 's',
       subscriptionNumber: 'SN',
       accountId: 'a',
-      productId: 'p',
+      verticalId: 'p',
       correlationId: 'c',
       payload: { authorization: { authorization_id: 'x' } },
     });
@@ -97,7 +97,7 @@ describe('ResolvingSubscriptionProvisioningAdapter (C-02)', () => {
       subscriptionId: 's',
       subscriptionNumber: 'SN',
       accountId: 'a',
-      productId: 'p',
+      verticalId: 'p',
       correlationId: 'c',
       payload: {
         entitlements: { modules: { pos: true } },
@@ -121,9 +121,9 @@ describe('ResolvingSubscriptionProvisioningAdapter (C-02)', () => {
       subscriptionId: 's',
       subscriptionNumber: 'SN',
       accountId: 'a',
-      productId: 'p',
+      verticalId: 'p',
       correlationId: 'c',
-      payload: { tenantId: 't1', productId: 'p', subscriptionId: 's' },
+      payload: { tenantId: 't1', verticalId: 'p', subscriptionId: 's' },
     });
     expect(result.outcome).toBe('ACCEPTED');
     expect(labBb.requestProvisioning).toHaveBeenCalled();

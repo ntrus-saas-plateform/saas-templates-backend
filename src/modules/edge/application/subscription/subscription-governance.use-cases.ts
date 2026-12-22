@@ -15,7 +15,7 @@ import {
   resolvedFromSnapshotEntitlements,
 } from '../../domain/subscription/bb-entitlement-projection.js';
 import { assessEntitlementPayload } from '../../domain/provisioning/entitlement-payload.guard.js';
-import type { ControlV1BusinessBackendClient } from '../../infrastructure/product-control/control-v1-business-backend.client.js';
+import type { ControlV1BusinessBackendClient } from '../../infrastructure/vertical-control/control-v1-business-backend.client.js';
 import { ExecuteChangeRequestUseCase } from './subscription.use-cases.js';
 
 async function enqueueGovernance(
@@ -242,7 +242,7 @@ export class ReconcileEntitlementsUseCase {
       ? await this.associations.getActiveBySubscription(sub.id)
       : null;
     const tenantRef =
-      activeAssociation?.productTenantRef ??
+      activeAssociation?.verticalTenantRef ??
       (
         await this.subscriptions.listProvisioningRequests(sub.id)
       )

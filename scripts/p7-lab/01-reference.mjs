@@ -1,10 +1,10 @@
 /**
  * P7 lab — step 1: technical reference data for OKAPI_RETAIL through the real
- * registry + Product Control use cases (P7.2 / P7.5). Idempotent (state file).
+ * registry + Vertical Control use cases (P7.2 / P7.5). Idempotent (state file).
  */
 import { bootContext, LAB_ACTOR, loadState, saveState, cid } from './context.mjs';
 
-const PRODUCT = { id: 'c59f3b63-9551-46db-a9d6-1bd1cbddce0d', code: 'OKAPI_RETAIL', name: 'Okapi Retail' };
+const VERTICAL = { id: 'c59f3b63-9551-46db-a9d6-1bd1cbddce0d', code: 'OKAPI_RETAIL', name: 'Okapi Retail' };
 const BB_BASE_URL = process.env.P7_LAB_BB_BASE_URL ?? 'http://127.0.0.1:3100';
 
 const app = await bootContext();
@@ -13,7 +13,7 @@ const uc = async (name) => {
   return app.get(mod[name]);
 };
 const pc = async (name) => {
-  const mod = await import('../../dist/modules/edge/application/product-control/product-control.use-cases.js');
+  const mod = await import('../../dist/modules/edge/application/vertical-control/vertical-control.use-cases.js');
   return app.get(mod[name]);
 };
 const { REGISTRY_REPOSITORY_PORT } = await import('../../dist/modules/edge/domain/registry/registry-repository.port.js');
@@ -22,24 +22,24 @@ const s = loadState();
 const step = (m) => console.log(`• ${m}`);
 
 try {
-  // 1. Product registry entry (DRAFT → VALIDATING → CERTIFIED)
-  let reg = await repo.getProductRegistryByProductId(PRODUCT.id);
+  // 1. Vertical registry entry (DRAFT → VALIDATING → CERTIFIED)
+  let reg = await repo.getVerticalRegistryByVerticalId(VERTICAL.id);
   if (!reg) {
-    reg = await (await uc('RegisterProductUseCase')).execute({
-      actorId: LAB_ACTOR, productId: PRODUCT.id, code: PRODUCT.code, name: PRODUCT.name,
+    reg = await (await uc('RegisterVerticalUseCase')).execute({
+      actorId: LAB_ACTOR, verticalId: VERTICAL.id, code: VERTICAL.code, name: VERTICAL.name,
       description: 'Okapi Retail — supermarché (Business Backend SUPERMARKET)', verticalCategory: 'RETAIL',
     });
   }
   for (const to of ['VALIDATING', 'CERTIFIED']) {
-    reg = await repo.getProductRegistry(reg.id);
+    reg = await repo.getVerticalRegistry(reg.id);
     if (reg.registryStatus === 'CERTIFIED' || reg.status === 'CERTIFIED') break;
-    try { await (await uc('TransitionProductRegistryUseCase')).execute({ actorId: LAB_ACTOR, id: reg.id, toStatus: to }); } catch (e) { step(`registry → ${to}: ${e.message}`); }
+    try { await (await uc('TransitionVerticalRegistryUseCase')).execute({ actorId: LAB_ACTOR, id: reg.id, toStatus: to }); } catch (e) { step(`registry → ${to}: ${e.message}`); }
   }
-  s.productRegistryId = reg.id; step(`product registry ${reg.id}`);
+  s.verticalRegistryId = reg.id; step(`vertical registry ${reg.id}`);
 
   // 2. Technical version 1.0.0 (→ PUBLISHED)
   let tv = (await repo.listTechnicalVersions(reg.id, { limit: 50 })).items?.find((v) => v.technicalVersion === '1.0.0');
-  if (!tv) tv = await (await uc('CreateTechnicalVersionUseCase')).execute({ actorId: LAB_ACTOR, productRegistryId: reg.id, technicalVersion: '1.0.0', releaseChannel: 'STABLE', changeSummary: 'Initial P7 lab version' });
+  if (!tv) tv = await (await uc('CreateTechnicalVersionUseCase')).execute({ actorId: LAB_ACTOR, verticalRegistryId: reg.id, technicalVersion: '1.0.0', releaseChannel: 'STABLE', changeSummary: 'Initial P7 lab version' });
   for (const to of ['VALIDATING', 'PUBLISHED']) {
     tv = await repo.getTechnicalVersion(tv.id);
     if (tv.status === 'PUBLISHED' || tv.versionStatus === 'PUBLISHED') break;
@@ -51,7 +51,7 @@ try {
   let pf = (await repo.listPlatforms({ limit: 100, q: 'OKAPI_RETAIL_SHARED' })).items.find((p) => p.code === 'OKAPI_RETAIL_SHARED');
   if (!pf) pf = await (await uc('RegisterPlatformUseCase')).execute({
     actorId: LAB_ACTOR, code: 'OKAPI_RETAIL_SHARED', name: 'Okapi Retail — Shared SaaS', platformType: 'SHARED_SAAS_PLATFORM',
-    allowedProductIds: [PRODUCT.id], supportedEnvironmentTypes: ['PRODUCTION', 'STAGING'], supportedProfileCodes: [],
+    allowedVerticalIds: [VERTICAL.id], supportedEnvironmentTypes: ['PRODUCTION', 'STAGING'], supportedProfileCodes: [],
     connectivityReference: BB_BASE_URL,
   });
   for (const to of ['VALIDATING', 'ACTIVE']) {
@@ -85,9 +85,9 @@ try {
   s.deploymentProfileId = prof.id; s.deploymentProfileCode = prof.code; step(`deployment profile ${prof.code}`);
 
   // 6. Control contract 1.0.0 (→ PUBLISHED)
-  let ct = (await repo.listContracts({ productId: PRODUCT.id, limit: 50 })).items?.find((c) => c.contractVersion === '1.0.0');
+  let ct = (await repo.listContracts({ verticalId: VERTICAL.id, limit: 50 })).items?.find((c) => c.contractVersion === '1.0.0');
   if (!ct) ct = await (await uc('CreateControlContractUseCase')).execute({
-    actorId: LAB_ACTOR, productId: PRODUCT.id, platformId: pf.id, contractCode: 'OKAPI_RETAIL_CONTROL', contractVersion: '1.0.0', schemaVersion: '1.0.0',
+    actorId: LAB_ACTOR, verticalId: VERTICAL.id, platformId: pf.id, contractCode: 'OKAPI_RETAIL_CONTROL', contractVersion: '1.0.0', schemaVersion: '1.0.0',
     connectivityModel: 'DIRECT_HTTPS', supportedControlOperations: ['handshake', 'discover-contract', 'discover-capabilities', 'verify-health', 'provision', 'suspend', 'resume'],
     s2sAuthPolicy: { profile: 'HMAC_SIGNED', digest: 'sha256' },
   });
@@ -99,17 +99,17 @@ try {
   s.contractId = ct.id; step(`control contract ${ct.id}`);
   saveState(s);
 
-  // 7. Product Control endpoint (credential lives in Vault: okapi-edge/p7/product-control/pci-okapi-retail-bb)
+  // 7. Vertical Control endpoint (credential lives in Vault: okapi-edge/p7/vertical-control/pci-okapi-retail-bb)
   if (!s.endpointId) {
-    const ep = await (await pc('RegisterProductControlEndpointUseCase')).execute({
-      actorId: LAB_ACTOR, correlationId: cid('pci-register'), productRegistryId: reg.id, productId: PRODUCT.id, platformId: pf.id,
+    const ep = await (await pc('RegisterVerticalControlEndpointUseCase')).execute({
+      actorId: LAB_ACTOR, correlationId: cid('pci-register'), verticalRegistryId: reg.id, verticalId: VERTICAL.id, platformId: pf.id,
       environmentId: env.id, code: 'OKAPI_RETAIL_BB_PROD', baseUrl: BB_BASE_URL, contractVersion: '1.0.0', authProfile: 'HMAC_SIGNED',
       credentialRef: 'pci-okapi-retail-bb', allowedScopes: ['control:discover', 'control:provision'],
     });
     s.endpointId = ep.id ?? ep.endpoint?.id; saveState(s);
   }
-  step(`product control endpoint ${s.endpointId}`);
-  for (const [name, label] of [['ValidateProductControlEndpointUseCase', 'validate'], ['HandshakeProductControlEndpointUseCase', 'handshake'], ['DiscoverProductControlContractUseCase', 'discover-contract'], ['DiscoverProductControlCapabilitiesUseCase', 'discover-capabilities'], ['HealthCheckProductControlEndpointUseCase', 'verify-health']]) {
+  step(`vertical control endpoint ${s.endpointId}`);
+  for (const [name, label] of [['ValidateVerticalControlEndpointUseCase', 'validate'], ['HandshakeVerticalControlEndpointUseCase', 'handshake'], ['DiscoverVerticalControlContractUseCase', 'discover-contract'], ['DiscoverVerticalControlCapabilitiesUseCase', 'discover-capabilities'], ['HealthCheckVerticalControlEndpointUseCase', 'verify-health']]) {
     try {
       const r = await (await pc(name)).execute({ actorId: LAB_ACTOR, correlationId: cid(label), endpointId: s.endpointId });
       const summary = r?.status ?? r?.outcome ?? r?.endpoint?.status ?? r?.exchange?.exchangeStatus ?? 'ok';

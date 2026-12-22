@@ -116,7 +116,7 @@ export type ConfigurationSchemaRecord = {
   code: string;
   name: string;
   description: string | null;
-  productId: string | null;
+  verticalId: string | null;
   schemaVersion: number;
   jsonSchema: Record<string, unknown>;
   checksum: string;
@@ -132,7 +132,7 @@ export type ConfigurationTemplateRecord = {
   code: string;
   name: string;
   description: string | null;
-  productId: string | null;
+  verticalId: string | null;
   schemaId: string;
   runtimeProfileCode: string | null;
   deploymentProfileCode: string | null;
@@ -163,7 +163,7 @@ export type ConfigurationBundleRecord = {
   code: string;
   name: string;
   description: string | null;
-  productId: string | null;
+  verticalId: string | null;
   bundleStatus: ConfigurationBundleStatus | string;
   latestVersion: number;
   metadata: Record<string, unknown>;
@@ -192,7 +192,7 @@ export type ConfigurationBundleVersionRecord = {
 export type TenantConfigurationAssignmentRecord = {
   id: string;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId: string | null;
   accountId: string | null;
   bundleId: string;
@@ -224,7 +224,7 @@ export type EntitlementDeploymentRecord = {
   id: string;
   assignmentId: string;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId: string | null;
   entitlementSnapshotRef: string;
   entitlementVersion: string;
@@ -248,7 +248,7 @@ export type ConfigurationDeploymentRunRecord = {
   id: string;
   assignmentId: string;
   tenantId: string;
-  productId: string;
+  verticalId: string;
   operation: DeploymentOperation | string;
   strategy: string;
   workflowId: string | null;

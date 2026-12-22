@@ -9,7 +9,7 @@ export interface ReadinessProfile {
   readonly id: string;
   readonly code: string;
   readonly name: string;
-  readonly productType: string | null;
+  readonly verticalType: string | null;
   readonly deploymentMode: string | null;
   readonly releaseType: string | null;
   readonly rules: Record<string, unknown>;
@@ -20,8 +20,8 @@ export interface ReadinessProfile {
 
 export interface ReadinessEvaluation {
   readonly id: string;
-  readonly productId: string;
-  readonly productVersionId: string;
+  readonly verticalId: string;
+  readonly verticalVersionId: string;
   readonly profileId: string | null;
   readonly result: ReadinessResult;
   readonly checks: readonly ReadinessCheck[];
@@ -38,8 +38,7 @@ export interface ReadinessCheck {
 }
 
 export interface ReadinessEvaluationInput {
-  readonly productId: string;
-  readonly verticalId: string | null;
+  readonly verticalId: string;
   readonly hasVersion: boolean;
   readonly requiredCapabilityIds: readonly string[];
   readonly validatedCapabilityIds: readonly string[];
@@ -48,7 +47,7 @@ export interface ReadinessEvaluationInput {
   readonly rules?: Record<string, unknown>;
 }
 
-export function evaluateProductReadiness(
+export function evaluateVerticalReadiness(
   input: ReadinessEvaluationInput,
 ): {
   result: ReadinessResult;
@@ -62,16 +61,16 @@ export function evaluateProductReadiness(
 
   const hasVertical = Boolean(input.verticalId?.trim());
   checks.push({
-    code: 'product.has_vertical',
+    code: 'vertical.has_vertical',
     passed: hasVertical,
-    message: hasVertical ? 'Product is linked to a vertical' : 'Product has no vertical',
+    message: hasVertical ? 'Vertical is linked to a vertical' : 'Vertical has no vertical',
   });
   if (!hasVertical) blockers.push('missing_vertical');
 
   checks.push({
-    code: 'product.has_version',
+    code: 'vertical.has_version',
     passed: input.hasVersion,
-    message: input.hasVersion ? 'Product has a version' : 'Product has no version',
+    message: input.hasVersion ? 'Vertical has a version' : 'Vertical has no version',
   });
   if (!input.hasVersion) blockers.push('missing_version');
 
@@ -80,7 +79,7 @@ export function evaluateProductReadiness(
   );
   const capsOk = missingRequired.length === 0;
   checks.push({
-    code: 'product.required_capabilities_validated',
+    code: 'vertical.required_capabilities_validated',
     passed: capsOk,
     message: capsOk
       ? 'Required capabilities are validated'
@@ -90,7 +89,7 @@ export function evaluateProductReadiness(
 
   if (input.requirePrimaryBinding) {
     checks.push({
-      code: 'product.has_primary_binding',
+      code: 'vertical.has_primary_binding',
       passed: input.hasPrimaryBinding,
       message: input.hasPrimaryBinding
         ? 'PRIMARY backend binding present'
@@ -99,7 +98,7 @@ export function evaluateProductReadiness(
     if (!input.hasPrimaryBinding) blockers.push('missing_primary_binding');
   } else {
     checks.push({
-      code: 'product.has_primary_binding',
+      code: 'vertical.has_primary_binding',
       passed: true,
       message: 'PRIMARY backend binding not required by profile',
     });

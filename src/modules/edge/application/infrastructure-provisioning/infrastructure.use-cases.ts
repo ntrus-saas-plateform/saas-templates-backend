@@ -125,7 +125,7 @@ export class CreateResourcePlanUseCase {
       const plan = await this.repo.createPlan(
         {
           tenantId: input.tenantId,
-          productId: input.productId,
+          verticalId: input.verticalId,
           subscriptionId: input.subscriptionId ?? null,
           authorizationId: input.authorizationId ?? null,
           authorizationVersion: input.authorizationVersion ?? null,
@@ -185,7 +185,7 @@ export class CreateResourcePlanUseCase {
           actorId: input.actorId,
           subjectType: 'resource_plan',
           subjectId: plan.id,
-          details: { tenantId: plan.tenantId, productId: plan.productId },
+          details: { tenantId: plan.tenantId, verticalId: plan.verticalId },
         },
         client,
       );
@@ -194,7 +194,7 @@ export class CreateResourcePlanUseCase {
         createResourcePlanCreatedEvent(
           plan.id,
           plan.tenantId,
-          plan.productId,
+          plan.verticalId,
           input.correlationId,
         ),
       );
@@ -352,7 +352,7 @@ export class ProvisionNetworkUseCase {
     }
     const provisioned = await adapter.provisionNetwork({
       tenantId: plan.tenantId,
-      productId: plan.productId,
+      verticalId: plan.verticalId,
       region: plan.region,
       denyByDefault: true,
       publicEndpointAllowed: false,
@@ -362,7 +362,7 @@ export class ProvisionNetworkUseCase {
         {
           planId: plan.id,
           tenantId: plan.tenantId,
-          productId: plan.productId,
+          verticalId: plan.verticalId,
           subscriptionId: plan.subscriptionId,
           providerId: plan.providerId,
           resourceType: ResourceType.NETWORK,
@@ -441,7 +441,7 @@ export class ProvisionStorageUseCase {
       Number((plan.storageRequirements as { sizeGb?: number }).sizeGb ?? 10);
     const provisioned = await adapter.provisionStorage({
       tenantId: plan.tenantId,
-      productId: plan.productId,
+      verticalId: plan.verticalId,
       region: plan.region,
       sizeGb,
       encrypted: true,
@@ -451,7 +451,7 @@ export class ProvisionStorageUseCase {
         {
           planId: plan.id,
           tenantId: plan.tenantId,
-          productId: plan.productId,
+          verticalId: plan.verticalId,
           subscriptionId: plan.subscriptionId,
           providerId: plan.providerId,
           resourceType: ResourceType.STORAGE,
@@ -521,7 +521,7 @@ export class ProvisionComputeUseCase {
     }
     const provisioned = await adapter.provisionCompute({
       tenantId: plan.tenantId,
-      productId: plan.productId,
+      verticalId: plan.verticalId,
       region: plan.region,
       requirements: plan.computeRequirements,
     });
@@ -533,7 +533,7 @@ export class ProvisionComputeUseCase {
         {
           planId: plan.id,
           tenantId: plan.tenantId,
-          productId: plan.productId,
+          verticalId: plan.verticalId,
           subscriptionId: plan.subscriptionId,
           providerId: plan.providerId,
           resourceType: ResourceType.COMPUTE,
@@ -588,7 +588,7 @@ export class ProvisionDatabaseUseCase {
     const databaseName = `t_${plan.tenantId.replace(/-/g, '').slice(0, 12)}_${plan.databaseEngine.slice(0, 2).toLowerCase()}`;
     const created = await engine.createDatabase({
       tenantId: plan.tenantId,
-      productId: plan.productId,
+      verticalId: plan.verticalId,
       databaseName,
       adminConnectionRef: adminRef,
       tlsRequired: true,
@@ -598,7 +598,7 @@ export class ProvisionDatabaseUseCase {
         {
           planId: plan.id,
           tenantId: plan.tenantId,
-          productId: plan.productId,
+          verticalId: plan.verticalId,
           subscriptionId: plan.subscriptionId,
           providerId: plan.providerId,
           resourceType: ResourceType.DATABASE,
@@ -616,7 +616,7 @@ export class ProvisionDatabaseUseCase {
           resourceId: resource.id,
           planId: plan.id,
           tenantId: plan.tenantId,
-          productId: plan.productId,
+          verticalId: plan.verticalId,
           subscriptionId: plan.subscriptionId,
           databaseEngine: plan.databaseEngine,
           engineVersion: created.engineVersion,

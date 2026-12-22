@@ -1,7 +1,7 @@
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
 import type { SubscriptionRepositoryPort } from '../../domain/ports/subscription-repository.port.js';
 import type { SubscriptionTenantAssociationPort } from '../../domain/ports/subscription-tenant-association.port.js';
-import type { ControlV1BusinessBackendClient } from '../../infrastructure/product-control/control-v1-business-backend.client.js';
+import type { ControlV1BusinessBackendClient } from '../../infrastructure/vertical-control/control-v1-business-backend.client.js';
 
 export async function resolveSubscriptionTenantRef(input: {
   subscriptions: SubscriptionRepositoryPort;
@@ -11,7 +11,7 @@ export async function resolveSubscriptionTenantRef(input: {
 }): Promise<string | null> {
   if (input.associations) {
     const active = await input.associations.getActiveBySubscription(input.subscriptionId);
-    if (active?.productTenantRef?.trim()) return active.productTenantRef.trim();
+    if (active?.verticalTenantRef?.trim()) return active.verticalTenantRef.trim();
   }
   const reqs = await input.subscriptions.listProvisioningRequests(input.subscriptionId);
   const fromReq = reqs.map((r) => r.tenantRef).find((t): t is string => !!t?.trim());

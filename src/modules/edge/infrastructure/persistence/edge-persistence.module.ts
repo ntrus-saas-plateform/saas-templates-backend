@@ -12,7 +12,7 @@ import { DELEGATION_REPOSITORY_PORT } from '../../domain/ports/delegation-reposi
 import { EMERGENCY_ACCESS_REPOSITORY_PORT } from '../../domain/ports/emergency-access-repository.port.js';
 import { CONFIGURATION_REPOSITORY_PORT } from '../../domain/ports/configuration-repository.port.js';
 import { CONFIGURATION_REPOSITORY_PORT as P78_CONFIGURATION_REPOSITORY_PORT } from '../../domain/configuration-entitlement/configuration-repository.port.js';
-import { EXPERIENCE_REPOSITORY_PORT } from '../../domain/product-experience/experience-repository.port.js';
+import { EXPERIENCE_REPOSITORY_PORT } from '../../domain/vertical-experience/experience-repository.port.js';
 import { ACTIVATION_REPOSITORY_PORT } from '../../domain/readiness-activation/activation-repository.port.js';
 import { LIFECYCLE_REPOSITORY_PORT } from '../../domain/tenant-lifecycle/lifecycle-repository.port.js';
 import { ONBOARDING_REPOSITORY_PORT } from '../../domain/onboarding/onboarding-repository.port.js';
@@ -20,8 +20,8 @@ import { RECONCILIATION_REPOSITORY_PORT } from '../../domain/reconciliation/reco
 import { CERTIFICATION_REPOSITORY_PORT } from '../../domain/production-certification/certification-repository.port.js';
 import { CONNECTIVITY_AGENT_REPOSITORY_PORT } from '../../domain/connectivity-agent/connectivity-agent-repository.port.js';
 import { AUDIT_EVENT_REPOSITORY_PORT } from '../../domain/ports/audit-event-repository.port.js';
-import { PRODUCT_REPOSITORY_PORT } from '../../domain/ports/product-repository.port.js';
-import { PRODUCT_VERSION_REPOSITORY_PORT } from '../../domain/ports/product-version-repository.port.js';
+import { VERTICAL_CATALOG_REPOSITORY_PORT } from '../../domain/ports/vertical-catalog-repository.port.js';
+import { VERTICAL_VERSION_REPOSITORY_PORT } from '../../domain/ports/vertical-version-repository.port.js';
 import { SEGMENT_REPOSITORY_PORT } from '../../domain/ports/segment-repository.port.js';
 import { PROFILE_REPOSITORY_PORT } from '../../domain/ports/profile-repository.port.js';
 import { INDUSTRY_CLASSIFICATION_REPOSITORY_PORT } from '../../domain/classification/industry-classification.port.js';
@@ -48,14 +48,14 @@ import { PLACEMENT_AUTHORIZATION_VIEW_PORT } from '../../domain/placement/placem
 import { WORKFLOW_REPOSITORY_PORT } from '../../domain/workflow/workflow-repository.port.js';
 import { WORKFLOW_AUTHORIZATION_PORT } from '../../domain/workflow/workflow-authorization.port.js';
 import { WORKFLOW_PLACEMENT_PORT } from '../../domain/workflow/workflow-placement.port.js';
-import { PRODUCT_CONTROL_REPOSITORY_PORT } from '../../domain/product-control/product-control-repository.port.js';
+import { VERTICAL_CONTROL_REPOSITORY_PORT } from '../../domain/vertical-control/vertical-control-repository.port.js';
 import { INFRASTRUCTURE_REPOSITORY_PORT } from '../../domain/infrastructure-provisioning/infrastructure-repository.port.js';
 import { KEYCLOAK_REPOSITORY_PORT } from '../../domain/keycloak-topology/keycloak-repository.port.js';
 import { PgAdministratorRepository } from './pg-administrator.repository.js';
 import { PgEdgeTransactionRunner } from './pg-edge-transaction.runner.js';
 import { PgKeycloakRepository } from '../keycloak/pg-keycloak.repository.js';
 import { PgConfigurationEntitlementRepository } from '../configuration-entitlement/pg-configuration.repository.js';
-import { PgExperienceRepository } from '../product-experience/pg-experience.repository.js';
+import { PgExperienceRepository } from '../vertical-experience/pg-experience.repository.js';
 import { PgActivationRepository } from '../readiness-activation/pg-activation.repository.js';
 import { PgLifecycleRepository } from '../tenant-lifecycle/pg-lifecycle.repository.js';
 import { PgOnboardingRepository } from '../onboarding/pg-onboarding.repository.js';
@@ -82,7 +82,7 @@ import { PgPlacementAuthorizationViewAdapter } from '../placement/pg-placement-a
 import { PgWorkflowRepository } from '../workflow/pg-workflow.repository.js';
 import { PgWorkflowAuthorizationAdapter } from '../workflow/pg-workflow-authorization.adapter.js';
 import { PgWorkflowPlacementAdapter } from '../workflow/pg-workflow-placement.adapter.js';
-import { PgProductControlRepository } from '../product-control/pg-product-control.repository.js';
+import { PgVerticalControlRepository } from '../vertical-control/pg-vertical-control.repository.js';
 import { PgVerticalRepository } from './pg-vertical.repository.js';
 import { PgMembershipRepository } from './pg-membership.repository.js';
 import { PgInvitationRepository } from './pg-invitation.repository.js';
@@ -93,8 +93,8 @@ import { PgDelegationRepository } from './pg-delegation.repository.js';
 import { PgEmergencyAccessRepository } from './pg-emergency-access.repository.js';
 import { PgConfigurationRepository } from './pg-configuration.repository.js';
 import { PgAuditEventRepository } from './pg-audit-event.repository.js';
-import { PgProductRepository } from './pg-product.repository.js';
-import { PgProductVersionRepository } from './pg-product-version.repository.js';
+import { PgVerticalCatalogRepository } from './pg-vertical-catalog.repository.js';
+import { PgVerticalVersionRepository } from './pg-vertical-version.repository.js';
 import { PgSegmentRepository } from './pg-segment.repository.js';
 import { PgProfileRepository } from './pg-profile.repository.js';
 import { PgIndustryClassificationRepository } from './pg-industry-classification.repository.js';
@@ -107,8 +107,8 @@ import { PgReadinessRepository } from './pg-readiness.repository.js';
 import { PgPublicationRepository } from './pg-publication.repository.js';
 import { PgVerticalLifecycleRepository } from './pg-vertical-lifecycle.repository.js';
 import { PgCommercialRepository } from './pg-commercial.repository.js';
-import { PgProductMarketRepository } from './pg-product-market.repository.js';
-import { PRODUCT_MARKET_REPOSITORY_PORT } from '../../domain/ports/product-market-repository.port.js';
+import { PgVerticalMarketRepository } from './pg-vertical-market.repository.js';
+import { VERTICAL_MARKET_REPOSITORY_PORT } from '../../domain/ports/vertical-market-repository.port.js';
 import { PgMarketingRepository } from './pg-marketing.repository.js';
 import { PgSiteRepository } from './pg-site.repository.js';
 import {
@@ -158,10 +158,10 @@ const providers = [
     useClass: PgConfigurationRepository,
   },
   { provide: AUDIT_EVENT_REPOSITORY_PORT, useClass: PgAuditEventRepository },
-  { provide: PRODUCT_REPOSITORY_PORT, useClass: PgProductRepository },
+  { provide: VERTICAL_CATALOG_REPOSITORY_PORT, useClass: PgVerticalCatalogRepository },
   {
-    provide: PRODUCT_VERSION_REPOSITORY_PORT,
-    useClass: PgProductVersionRepository,
+    provide: VERTICAL_VERSION_REPOSITORY_PORT,
+    useClass: PgVerticalVersionRepository,
   },
   { provide: SEGMENT_REPOSITORY_PORT, useClass: PgSegmentRepository },
   { provide: PROFILE_REPOSITORY_PORT, useClass: PgProfileRepository },
@@ -188,8 +188,8 @@ const providers = [
   },
   { provide: COMMERCIAL_REPOSITORY_PORT, useClass: PgCommercialRepository },
   {
-    provide: PRODUCT_MARKET_REPOSITORY_PORT,
-    useClass: PgProductMarketRepository,
+    provide: VERTICAL_MARKET_REPOSITORY_PORT,
+    useClass: PgVerticalMarketRepository,
   },
   { provide: MARKETING_REPOSITORY_PORT, useClass: PgMarketingRepository },
   { provide: SITE_REPOSITORY_PORT, useClass: PgSiteRepository },
@@ -231,8 +231,8 @@ const providers = [
   },
   { provide: WORKFLOW_PLACEMENT_PORT, useClass: PgWorkflowPlacementAdapter },
   {
-    provide: PRODUCT_CONTROL_REPOSITORY_PORT,
-    useClass: PgProductControlRepository,
+    provide: VERTICAL_CONTROL_REPOSITORY_PORT,
+    useClass: PgVerticalControlRepository,
   },
   {
     provide: INFRASTRUCTURE_REPOSITORY_PORT,
@@ -245,7 +245,7 @@ const providers = [
     provide: P78_CONFIGURATION_REPOSITORY_PORT,
     useClass: PgConfigurationEntitlementRepository,
   },
-  // P7.9 — Product experience provisioning registry (migration 104).
+  // P7.9 — Vertical experience provisioning registry (migration 104).
   { provide: EXPERIENCE_REPOSITORY_PORT, useClass: PgExperienceRepository },
   // P7.10 — Technical readiness & activation gate (migration 105).
   { provide: ACTIVATION_REPOSITORY_PORT, useClass: PgActivationRepository },

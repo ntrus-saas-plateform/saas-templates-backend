@@ -161,9 +161,8 @@ export class EdgeSalesPlatformController {
   @RequireEdgePermissions('platform:sales:assessments:manage')
   getQuestionnaires(
     @Query('verticalId') verticalId?: string,
-    @Query('productId') productId?: string,
   ) {
-    return this.listQuestionnaires.execute({ verticalId, productId });
+    return this.listQuestionnaires.execute({ verticalId });
   }
 
   @Post('questionnaires')
@@ -174,7 +173,6 @@ export class EdgeSalesPlatformController {
       code: string;
       name: string;
       verticalId?: string | null;
-      productId?: string | null;
       questions: unknown[];
       status?: string;
     },
@@ -245,7 +243,7 @@ export class EdgeSalesPlatformController {
         description: string;
         quantity: number;
         unitPrice: number;
-        productId?: string | null;
+        verticalId?: string | null;
         planId?: string | null;
         packageId?: string | null;
         addonId?: string | null;

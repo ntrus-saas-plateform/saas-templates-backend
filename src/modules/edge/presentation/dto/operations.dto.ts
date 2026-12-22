@@ -869,7 +869,7 @@ export class CreateExceptionDto {
   compensatingControls?: string;
 
   @ApiPropertyOptional({
-    description: 'Vertical/Product Workspace scope (omit for platform-wide)',
+    description: 'Vertical/Vertical Workspace scope (omit for platform-wide)',
   })
   @IsOptional()
   @IsUUID()

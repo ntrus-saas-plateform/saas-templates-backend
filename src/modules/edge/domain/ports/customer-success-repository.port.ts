@@ -1,4 +1,4 @@
-import type { AhaProductSegment } from '../customer-success/aha-moments.js';
+import type { AhaVerticalSegment } from '../customer-success/aha-moments.js';
 import type {
   AdoptionEventRecord,
   AdoptionEventSource,
@@ -8,9 +8,9 @@ export const CUSTOMER_SUCCESS_REPOSITORY_PORT = Symbol('CUSTOMER_SUCCESS_REPOSIT
 
 export type PersistAdoptionEventInput = {
   readonly subscriptionId: string;
-  readonly productTenantRef: string | null;
+  readonly verticalTenantRef: string | null;
   readonly eventCode: string;
-  readonly productSegment: AhaProductSegment;
+  readonly verticalSegment: AhaVerticalSegment;
   readonly occurredAt: Date;
   readonly source: AdoptionEventSource;
   readonly correlationId: string | null;

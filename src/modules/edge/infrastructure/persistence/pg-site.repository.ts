@@ -16,7 +16,7 @@ import type {
   SitePartner,
   SitePlanPresentation,
   SitePricingCopy,
-  SiteProduct,
+  SiteVertical,
   SitePublicBundle,
   SiteRepositoryPort,
   SiteResource,
@@ -128,12 +128,12 @@ export class PgSiteRepository implements SiteRepositoryPort {
     };
   }
 
-  private mapProduct(r: Record<string, unknown>): SiteProduct {
+  private mapVertical(r: Record<string, unknown>): SiteVertical {
     return {
       id: String(r.id),
       slug: String(r.slug),
       name: String(r.name),
-      edgeProductId: (r.edge_product_id as string | null) ?? null,
+      edgeVerticalId: (r.edge_vertical_id as string | null) ?? null,
       maturity: String(r.maturity),
       maturityEvidence: String(r.maturity_evidence),
       maturityEvidenceSource: (r.maturity_evidence_source as string | null) ?? null,
@@ -191,7 +191,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
       slug: String(r.slug),
       name: String(r.name),
       industries: asArr(r.industries),
-      products: asArr(r.products),
+      verticals: asArr(r.verticals),
       sortOrder: Number(r.sort_order),
       copy: asObj(r.copy),
       publicationStatus: String(r.publication_status),
@@ -211,7 +211,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
       description: asObj(r.description),
       evidence: String(r.evidence),
       evidenceSource: (r.evidence_source as string | null) ?? null,
-      products: asArr(r.products),
+      verticals: asArr(r.verticals),
       maturity: (r.maturity as string | null) ?? null,
       platformLevel: Boolean(r.platform_level),
       publicationStatus: String(r.publication_status),
@@ -246,7 +246,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
       summary: asObj(r.summary),
       body: asObj(r.body),
       seo: asObj(r.seo),
-      products: asArr(r.products),
+      verticals: asArr(r.verticals),
       industries: asArr(r.industries),
       publishedAt: r.published_at ? new Date(String(r.published_at)) : null,
       sortOrder: Number(r.sort_order),
@@ -262,7 +262,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
   private mapPlanPresentation(r: Record<string, unknown>): SitePlanPresentation {
     return {
       id: String(r.id),
-      productSlug: String(r.product_slug),
+      verticalSlug: String(r.vertical_slug),
       code: String(r.code),
       planCode: String(r.plan_code),
       commercialPlanId: (r.commercial_plan_id as string | null) ?? null,
@@ -288,7 +288,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
   private mapPricingCopy(r: Record<string, unknown>): SitePricingCopy {
     return {
       id: String(r.id),
-      productSlug: String(r.product_slug),
+      verticalSlug: String(r.vertical_slug),
       copy: asObj(r.copy),
       pricePublication: String(r.price_publication),
       publicationStatus: String(r.publication_status),
@@ -308,7 +308,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
       storageKey: (r.storage_key as string | null) ?? null,
       mimeType: (r.mime_type as string | null) ?? null,
       alt: asObj(r.alt),
-      productSlug: (r.product_slug as string | null) ?? null,
+      verticalSlug: (r.vertical_slug as string | null) ?? null,
       slot: (r.slot as string | null) ?? null,
       verified: Boolean(r.verified),
       rights: asObj(r.rights),
@@ -329,7 +329,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
       company: (r.company as string | null) ?? null,
       phone: (r.phone as string | null) ?? null,
       message: (r.message as string | null) ?? null,
-      productSlug: (r.product_slug as string | null) ?? null,
+      verticalSlug: (r.vertical_slug as string | null) ?? null,
       industrySlug: (r.industry_slug as string | null) ?? null,
       locale: String(r.locale),
       sourcePath: (r.source_path as string | null) ?? null,
@@ -505,38 +505,38 @@ export class PgSiteRepository implements SiteRepositoryPort {
     return this.mapPage(rows[0]);
   }
 
-  async listProducts(opts?: SiteFilterOptions): Promise<SiteProduct[]> {
+  async listVerticals(opts?: SiteFilterOptions): Promise<SiteVertical[]> {
     const clauses: string[] = [];
     const params: unknown[] = [];
     this.pushStatusFilter(clauses, params, opts);
-    if (opts?.productSlug) {
-      params.push(opts.productSlug);
+    if (opts?.verticalSlug) {
+      params.push(opts.verticalSlug);
       clauses.push(`slug = $${params.length}`);
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const rows = await this.q(
-      `SELECT * FROM edge_site_products ${where} ORDER BY sort_order, slug`,
+      `SELECT * FROM edge_site_verticals ${where} ORDER BY sort_order, slug`,
       params,
     );
-    return rows.map((r) => this.mapProduct(r));
+    return rows.map((r) => this.mapVertical(r));
   }
 
-  async getProductBySlug(slug: string): Promise<SiteProduct | null> {
-    const rows = await this.q(`SELECT * FROM edge_site_products WHERE slug = $1`, [slug]);
-    return rows[0] ? this.mapProduct(rows[0]) : null;
+  async getVerticalBySlug(slug: string): Promise<SiteVertical | null> {
+    const rows = await this.q(`SELECT * FROM edge_site_verticals WHERE slug = $1`, [slug]);
+    return rows[0] ? this.mapVertical(rows[0]) : null;
   }
 
-  async upsertProduct(
-    input: Partial<SiteProduct> & { slug: string; name: string; updatedBy?: string | null },
-  ): Promise<SiteProduct> {
+  async upsertVertical(
+    input: Partial<SiteVertical> & { slug: string; name: string; updatedBy?: string | null },
+  ): Promise<SiteVertical> {
     const rows = await this.q(
-      `INSERT INTO edge_site_products (
-         slug, name, edge_product_id, maturity, maturity_evidence, maturity_evidence_source,
+      `INSERT INTO edge_site_verticals (
+         slug, name, edge_vertical_id, maturity, maturity_evidence, maturity_evidence_source,
          industries, segments, sort_order, has_pricing, copy, publication_status, metadata, updated_by
        ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9,$10,$11::jsonb,$12,$13::jsonb,$14)
        ON CONFLICT (slug) DO UPDATE SET
          name = EXCLUDED.name,
-         edge_product_id = EXCLUDED.edge_product_id,
+         edge_vertical_id = EXCLUDED.edge_vertical_id,
          maturity = EXCLUDED.maturity,
          maturity_evidence = EXCLUDED.maturity_evidence,
          maturity_evidence_source = EXCLUDED.maturity_evidence_source,
@@ -547,14 +547,14 @@ export class PgSiteRepository implements SiteRepositoryPort {
          copy = EXCLUDED.copy,
          publication_status = EXCLUDED.publication_status,
          metadata = EXCLUDED.metadata,
-         version = edge_site_products.version + 1,
+         version = edge_site_verticals.version + 1,
          updated_by = EXCLUDED.updated_by,
          updated_at = NOW()
        RETURNING *`,
       [
         input.slug,
         input.name,
-        input.edgeProductId ?? null,
+        input.edgeVerticalId ?? null,
         input.maturity ?? 'in_development',
         input.maturityEvidence ?? 'UNVERIFIED',
         input.maturityEvidenceSource ?? null,
@@ -568,7 +568,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
         input.updatedBy ?? null,
       ],
     );
-    return this.mapProduct(rows[0]);
+    return this.mapVertical(rows[0]);
   }
 
   async listIndustries(opts?: SiteFilterOptions): Promise<SiteIndustry[]> {
@@ -696,12 +696,12 @@ export class PgSiteRepository implements SiteRepositoryPort {
   ): Promise<SiteSolution> {
     const rows = await this.q(
       `INSERT INTO edge_site_solutions (
-         slug, name, industries, products, sort_order, copy, publication_status, metadata, updated_by
+         slug, name, industries, verticals, sort_order, copy, publication_status, metadata, updated_by
        ) VALUES ($1,$2,$3::jsonb,$4::jsonb,$5,$6::jsonb,$7,$8::jsonb,$9)
        ON CONFLICT (slug) DO UPDATE SET
          name = EXCLUDED.name,
          industries = EXCLUDED.industries,
-         products = EXCLUDED.products,
+         verticals = EXCLUDED.verticals,
          sort_order = EXCLUDED.sort_order,
          copy = EXCLUDED.copy,
          publication_status = EXCLUDED.publication_status,
@@ -714,7 +714,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
         input.slug,
         input.name,
         json(input.industries ?? []),
-        json(input.products ?? []),
+        json(input.verticals ?? []),
         input.sortOrder ?? 0,
         json(input.copy ?? {}),
         input.publicationStatus ?? 'draft',
@@ -729,9 +729,9 @@ export class PgSiteRepository implements SiteRepositoryPort {
     const clauses: string[] = [];
     const params: unknown[] = [];
     this.pushStatusFilter(clauses, params, opts);
-    if (opts?.productSlug) {
-      params.push(json([opts.productSlug]));
-      clauses.push(`products @> $${params.length}::jsonb`);
+    if (opts?.verticalSlug) {
+      params.push(json([opts.verticalSlug]));
+      clauses.push(`verticals @> $${params.length}::jsonb`);
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const rows = await this.q(
@@ -751,7 +751,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
   ): Promise<SiteCapability> {
     const rows = await this.q(
       `INSERT INTO edge_site_capabilities (
-         slug, name, description, evidence, evidence_source, products, maturity,
+         slug, name, description, evidence, evidence_source, verticals, maturity,
          platform_level, publication_status, metadata, updated_by
        ) VALUES ($1,$2::jsonb,$3::jsonb,$4,$5,$6::jsonb,$7,$8,$9,$10::jsonb,$11)
        ON CONFLICT (slug) DO UPDATE SET
@@ -759,7 +759,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
          description = EXCLUDED.description,
          evidence = EXCLUDED.evidence,
          evidence_source = EXCLUDED.evidence_source,
-         products = EXCLUDED.products,
+         verticals = EXCLUDED.verticals,
          maturity = EXCLUDED.maturity,
          platform_level = EXCLUDED.platform_level,
          publication_status = EXCLUDED.publication_status,
@@ -774,7 +774,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
         json(input.description ?? {}),
         input.evidence ?? 'UNVERIFIED',
         input.evidenceSource ?? null,
-        json(input.products ?? []),
+        json(input.verticals ?? []),
         input.maturity ?? null,
         input.platformLevel ?? false,
         input.publicationStatus ?? 'draft',
@@ -828,9 +828,9 @@ export class PgSiteRepository implements SiteRepositoryPort {
     const clauses: string[] = [];
     const params: unknown[] = [];
     this.pushStatusFilter(clauses, params, opts);
-    if (opts?.productSlug) {
-      params.push(json([opts.productSlug]));
-      clauses.push(`products @> $${params.length}::jsonb`);
+    if (opts?.verticalSlug) {
+      params.push(json([opts.verticalSlug]));
+      clauses.push(`verticals @> $${params.length}::jsonb`);
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const rows = await this.q(
@@ -854,7 +854,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
   ): Promise<SiteResource> {
     const rows = await this.q(
       `INSERT INTO edge_site_resources (
-         slug, category_slug, title, summary, body, seo, products, industries,
+         slug, category_slug, title, summary, body, seo, verticals, industries,
          published_at, sort_order, publication_status, metadata, updated_by
        ) VALUES ($1,$2,$3::jsonb,$4::jsonb,$5::jsonb,$6::jsonb,$7::jsonb,$8::jsonb,$9,$10,$11,$12::jsonb,$13)
        ON CONFLICT (slug) DO UPDATE SET
@@ -863,7 +863,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
          summary = EXCLUDED.summary,
          body = EXCLUDED.body,
          seo = EXCLUDED.seo,
-         products = EXCLUDED.products,
+         verticals = EXCLUDED.verticals,
          industries = EXCLUDED.industries,
          published_at = EXCLUDED.published_at,
          sort_order = EXCLUDED.sort_order,
@@ -880,7 +880,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
         json(input.summary ?? {}),
         json(input.body ?? {}),
         json(input.seo ?? {}),
-        json(input.products ?? []),
+        json(input.verticals ?? []),
         json(input.industries ?? []),
         input.publishedAt ?? null,
         input.sortOrder ?? 0,
@@ -896,9 +896,9 @@ export class PgSiteRepository implements SiteRepositoryPort {
     const clauses: string[] = [];
     const params: unknown[] = [];
     this.pushStatusFilter(clauses, params, opts);
-    if (opts?.productSlug) {
-      params.push(opts.productSlug);
-      clauses.push(`product_slug = $${params.length}`);
+    if (opts?.verticalSlug) {
+      params.push(opts.verticalSlug);
+      clauses.push(`vertical_slug = $${params.length}`);
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const rows = await this.q(
@@ -911,21 +911,21 @@ export class PgSiteRepository implements SiteRepositoryPort {
   async upsertPlanPresentation(
     input: Partial<SitePlanPresentation> & {
       code: string;
-      productSlug: string;
+      verticalSlug: string;
       planCode: string;
       updatedBy?: string | null;
     },
   ): Promise<SitePlanPresentation> {
     const rows = await this.q(
       `INSERT INTO edge_site_plan_presentations (
-         product_slug, code, plan_code, commercial_plan_id, p10_presentation_id,
+         vertical_slug, code, plan_code, commercial_plan_id, p10_presentation_id,
          title, summary, price_display_mode, price_display_ref, currency_hint,
          features_display, cta_label, plan_tier, sort_order, publication_status, metadata, updated_by
        ) VALUES (
          $1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10,$11::jsonb,$12::jsonb,$13,$14,$15,$16::jsonb,$17
        )
        ON CONFLICT (code) DO UPDATE SET
-         product_slug = EXCLUDED.product_slug,
+         vertical_slug = EXCLUDED.vertical_slug,
          plan_code = EXCLUDED.plan_code,
          commercial_plan_id = EXCLUDED.commercial_plan_id,
          p10_presentation_id = EXCLUDED.p10_presentation_id,
@@ -945,7 +945,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
          updated_at = NOW()
        RETURNING *`,
       [
-        input.productSlug,
+        input.verticalSlug,
         input.code,
         input.planCode,
         input.commercialPlanId ?? null,
@@ -967,21 +967,21 @@ export class PgSiteRepository implements SiteRepositoryPort {
     return this.mapPlanPresentation(rows[0]);
   }
 
-  async getPricingCopy(productSlug: string): Promise<SitePricingCopy | null> {
-    const rows = await this.q(`SELECT * FROM edge_site_pricing_copy WHERE product_slug = $1`, [
-      productSlug,
+  async getPricingCopy(verticalSlug: string): Promise<SitePricingCopy | null> {
+    const rows = await this.q(`SELECT * FROM edge_site_pricing_copy WHERE vertical_slug = $1`, [
+      verticalSlug,
     ]);
     return rows[0] ? this.mapPricingCopy(rows[0]) : null;
   }
 
   async upsertPricingCopy(
-    input: Partial<SitePricingCopy> & { productSlug: string; updatedBy?: string | null },
+    input: Partial<SitePricingCopy> & { verticalSlug: string; updatedBy?: string | null },
   ): Promise<SitePricingCopy> {
     const rows = await this.q(
       `INSERT INTO edge_site_pricing_copy (
-         product_slug, copy, price_publication, publication_status, metadata, updated_by
+         vertical_slug, copy, price_publication, publication_status, metadata, updated_by
        ) VALUES ($1,$2::jsonb,$3,$4,$5::jsonb,$6)
-       ON CONFLICT (product_slug) DO UPDATE SET
+       ON CONFLICT (vertical_slug) DO UPDATE SET
          copy = EXCLUDED.copy,
          price_publication = EXCLUDED.price_publication,
          publication_status = EXCLUDED.publication_status,
@@ -991,7 +991,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
          updated_at = NOW()
        RETURNING *`,
       [
-        input.productSlug,
+        input.verticalSlug,
         json(input.copy ?? {}),
         input.pricePublication ?? 'unpublished',
         input.publicationStatus ?? 'draft',
@@ -1006,9 +1006,9 @@ export class PgSiteRepository implements SiteRepositoryPort {
     const clauses: string[] = [];
     const params: unknown[] = [];
     this.pushStatusFilter(clauses, params, opts);
-    if (opts?.productSlug) {
-      params.push(opts.productSlug);
-      clauses.push(`product_slug = $${params.length}`);
+    if (opts?.verticalSlug) {
+      params.push(opts.verticalSlug);
+      clauses.push(`vertical_slug = $${params.length}`);
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const rows = await this.q(
@@ -1023,7 +1023,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
   ): Promise<SiteMedia> {
     const rows = await this.q(
       `INSERT INTO edge_site_media (
-         code, url, storage_key, mime_type, alt, product_slug, slot, verified, rights,
+         code, url, storage_key, mime_type, alt, vertical_slug, slot, verified, rights,
          publication_status, metadata, updated_by
        ) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9::jsonb,$10,$11::jsonb,$12)
        ON CONFLICT (code) DO UPDATE SET
@@ -1031,7 +1031,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
          storage_key = COALESCE(EXCLUDED.storage_key, edge_site_media.storage_key),
          mime_type = EXCLUDED.mime_type,
          alt = EXCLUDED.alt,
-         product_slug = EXCLUDED.product_slug,
+         vertical_slug = EXCLUDED.vertical_slug,
          slot = EXCLUDED.slot,
          verified = EXCLUDED.verified,
          rights = EXCLUDED.rights,
@@ -1046,7 +1046,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
         input.storageKey ?? null,
         input.mimeType ?? null,
         json(input.alt ?? {}),
-        input.productSlug ?? null,
+        input.verticalSlug ?? null,
         input.slot ?? null,
         input.verified ?? false,
         json(input.rights ?? {}),
@@ -1072,7 +1072,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
     company?: string | null;
     phone?: string | null;
     message?: string | null;
-    productSlug?: string | null;
+    verticalSlug?: string | null;
     industrySlug?: string | null;
     locale?: string;
     sourcePath?: string | null;
@@ -1081,7 +1081,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
   }): Promise<SiteLead> {
     const rows = await this.q(
       `INSERT INTO edge_site_leads (
-         intent, email, name, company, phone, message, product_slug, industry_slug,
+         intent, email, name, company, phone, message, vertical_slug, industry_slug,
          locale, source_path, consent, payload
        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12::jsonb)
        RETURNING *`,
@@ -1092,7 +1092,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
         input.company ?? null,
         input.phone ?? null,
         input.message ?? null,
-        input.productSlug ?? null,
+        input.verticalSlug ?? null,
         input.industrySlug ?? null,
         input.locale ?? 'en',
         input.sourcePath ?? null,
@@ -1514,12 +1514,12 @@ export class PgSiteRepository implements SiteRepositoryPort {
     const opts: SiteFilterOptions | undefined = publishedOnly
       ? { publicationStatus: 'published' }
       : undefined;
-    const [settings, nav, pages, products, industries, segments, solutions, capabilities, resourceCategories, resources, planPresentations, pricingCopy, media, partners] =
+    const [settings, nav, pages, verticals, industries, segments, solutions, capabilities, resourceCategories, resources, planPresentations, pricingCopy, media, partners] =
       await Promise.all([
         this.getSettings('default'),
         this.listNavItems(opts),
         this.listPages(opts),
-        this.listProducts(opts),
+        this.listVerticals(opts),
         this.listIndustries(opts),
         this.listSegments(opts),
         this.listSolutions(opts),
@@ -1529,8 +1529,8 @@ export class PgSiteRepository implements SiteRepositoryPort {
         this.listPlanPresentations(opts),
         this.q(
           publishedOnly
-            ? `SELECT * FROM edge_site_pricing_copy WHERE publication_status = 'published' ORDER BY product_slug`
-            : `SELECT * FROM edge_site_pricing_copy ORDER BY product_slug`,
+            ? `SELECT * FROM edge_site_pricing_copy WHERE publication_status = 'published' ORDER BY vertical_slug`
+            : `SELECT * FROM edge_site_pricing_copy ORDER BY vertical_slug`,
         ).then((rows) => rows.map((r) => this.mapPricingCopy(r))),
         this.listMedia(opts),
         this.listPartners(opts),
@@ -1543,7 +1543,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
       settings: resolvedSettings,
       nav,
       pages,
-      products,
+      verticals,
       industries,
       segments,
       solutions,

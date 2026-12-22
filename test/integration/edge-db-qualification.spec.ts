@@ -93,7 +93,7 @@ describe.skipIf(!runTestcontainers)('P0-H.1 Edge DB Qualification (Testcontainer
       const files = listControlPlaneMigrationFiles();
       const i072 = files.indexOf('072_drop_industry_permissions.sql');
       const i073 = files.indexOf('073_edge_foundation.sql');
-      const i074 = files.indexOf('074_edge_product_catalog.sql');
+      const i074 = files.indexOf('074_edge_vertical_catalog.sql');
       const i075 = files.indexOf('075_edge_commercial_foundation.sql');
       const i076 = files.indexOf('076_edge_commercial_governance_extensions.sql');
       const i077 = files.indexOf('077_edge_marketing_foundation.sql');

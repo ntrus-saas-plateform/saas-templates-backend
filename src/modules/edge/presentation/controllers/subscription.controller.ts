@@ -237,7 +237,7 @@ export class EdgeSubscriptionController {
     @Body()
     body: {
       accountId: string;
-      productId: string;
+      verticalId: string;
       subscriptionId?: string;
       durationDays?: number;
       packageId?: string;
@@ -269,7 +269,6 @@ export class EdgeSubscriptionController {
   @RequireEdgePermissions('platform:subscriptions:read')
   list(
     @Query('accountId') accountId?: string,
-    @Query('productId') productId?: string,
     @Query('verticalId') verticalId?: string,
     @Query('status') status?: string,
     @Query('limit') limit?: string,
@@ -277,7 +276,6 @@ export class EdgeSubscriptionController {
   ) {
     return this.listSubs.execute({
       accountId,
-      productId,
       verticalId,
       status,
       limit: limit ? Number(limit) : undefined,
@@ -292,7 +290,7 @@ export class EdgeSubscriptionController {
     @Body()
     body: {
       accountId: string;
-      productId: string;
+      verticalId: string;
       contractId?: string;
       planId?: string;
       packageId?: string;
@@ -512,7 +510,7 @@ export class EdgeSubscriptionController {
     @Body()
     body: {
       itemType: string;
-      productId?: string;
+      verticalId?: string;
       offerRef?: string;
       quantity?: number;
       snapshot?: Record<string, unknown>;
@@ -588,8 +586,8 @@ export class EdgeSubscriptionController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body()
     body: {
-      productTenantRef: string;
-      productTenantId?: string;
+      verticalTenantRef: string;
+      verticalTenantId?: string;
       associationType?: string;
       environmentSlot?: string;
       supersedeExisting?: boolean;
@@ -599,8 +597,8 @@ export class EdgeSubscriptionController {
       data: await this.bindAssociation.execute({
         actorId: this.actorId(),
         subscriptionId: id,
-        productTenantRef: body.productTenantRef,
-        productTenantId: body.productTenantId,
+        verticalTenantRef: body.verticalTenantRef,
+        verticalTenantId: body.verticalTenantId,
         associationType: body.associationType,
         environmentSlot: body.environmentSlot,
         supersedeExisting: body.supersedeExisting !== false,

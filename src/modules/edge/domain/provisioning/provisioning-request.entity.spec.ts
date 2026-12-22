@@ -1,6 +1,6 @@
 import { DomainError } from '../../../../core/domain/errors/domain-error.js';
 import {
-  assertAccountProductIntegrity,
+  assertAccountVerticalIntegrity,
   assertEnvironmentSlotRules,
   assertNotTechnicalActiveLabel,
   assertProvisioningRequestTransition,
@@ -49,14 +49,14 @@ describe('provisioning-request domain (P7.1)', () => {
     ).not.toThrow();
   });
 
-  it('enforces account/product/subscription integrity', () => {
+  it('enforces account/vertical/subscription integrity', () => {
     expect(() =>
-      assertAccountProductIntegrity({
+      assertAccountVerticalIntegrity({
         authAccountId: 'a',
-        authProductId: 'p',
+        authVerticalId: 'p',
         authSubscriptionId: 's',
         requestAccountId: 'a2',
-        requestProductId: 'p',
+        requestVerticalId: 'p',
         requestSubscriptionId: 's',
       }),
     ).toThrow(DomainError);
@@ -64,9 +64,9 @@ describe('provisioning-request domain (P7.1)', () => {
 
   it('never auto-reuses tenants (OQ-02)', () => {
     const denied = evaluateConditionalTenantReuse({
-      proposedProductTenantId: 'tenant-1',
+      proposedVerticalTenantId: 'tenant-1',
       sameAccount: true,
-      sameProduct: true,
+      sameVertical: true,
       lifecycleCompatible: true,
       legalHold: false,
       securityHold: false,
@@ -76,9 +76,9 @@ describe('provisioning-request domain (P7.1)', () => {
     expect(denied.reasonCode).toBe('REUSE_NOT_EXPLICITLY_APPROVED');
 
     const ok = evaluateConditionalTenantReuse({
-      proposedProductTenantId: 'tenant-1',
+      proposedVerticalTenantId: 'tenant-1',
       sameAccount: true,
-      sameProduct: true,
+      sameVertical: true,
       lifecycleCompatible: true,
       legalHold: false,
       securityHold: false,

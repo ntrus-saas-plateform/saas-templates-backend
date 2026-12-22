@@ -62,7 +62,7 @@ export class EdgeCustomerSuccessController {
     @Body()
     body: {
       subscriptionId: string;
-      productTenantRef?: string | null;
+      verticalTenantRef?: string | null;
       eventCode: string;
       occurredAt?: string | null;
       source?: 'BB' | 'EDGE_OPS' | 'MANUAL';

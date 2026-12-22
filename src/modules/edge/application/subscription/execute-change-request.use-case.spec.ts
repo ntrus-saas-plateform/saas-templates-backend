@@ -8,7 +8,7 @@ describe('ExecuteChangeRequestUseCase (upgrade without new tenant)', () => {
   const sub = {
     id: 'sub-1',
     accountId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    productId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    verticalId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     planId: 'old-plan',
     enterpriseProfile: {},
   };
@@ -16,8 +16,8 @@ describe('ExecuteChangeRequestUseCase (upgrade without new tenant)', () => {
   const activeAssociation = {
     id: 'assoc-1',
     subscriptionId: sub.id,
-    productTenantId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-    productTenantRef: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    verticalTenantId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    verticalTenantRef: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
     associationStatus: AssociationStatus.ACTIVE,
   };
 
@@ -46,7 +46,7 @@ describe('ExecuteChangeRequestUseCase (upgrade without new tenant)', () => {
     ).rejects.toBeInstanceOf(DomainError);
   });
 
-  it('recalculates entitlements and retains product tenant on PLAN_CHANGE', async () => {
+  it('recalculates entitlements and retains vertical tenant on PLAN_CHANGE', async () => {
     const items = [
       {
         id: 'item-old',
@@ -126,7 +126,7 @@ describe('ExecuteChangeRequestUseCase (upgrade without new tenant)', () => {
       }),
     );
     expect(publish.execute).toHaveBeenCalledOnce();
-    expect(result.productTenantRetained).toBe(activeAssociation.productTenantId);
+    expect(result.verticalTenantRetained).toBe(activeAssociation.verticalTenantId);
     expect(result.association).toEqual(activeAssociation);
   });
 
@@ -139,7 +139,7 @@ describe('ExecuteChangeRequestUseCase (upgrade without new tenant)', () => {
         approvalStatus: 'APPROVED',
         proposedConfig: {
           offerRef: 'ADDON_API_CAPACITY',
-          productTenantId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+          verticalTenantId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
           capabilities: [
             {
               capabilityCode: 'api',

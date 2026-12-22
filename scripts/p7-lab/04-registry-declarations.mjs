@@ -10,7 +10,7 @@
  */
 import { bootContext, LAB_ACTOR } from './context.mjs';
 
-const PRODUCT_ID = 'c59f3b63-9551-46db-a9d6-1bd1cbddce0d';
+const VERTICAL_ID = 'c59f3b63-9551-46db-a9d6-1bd1cbddce0d';
 const PLATFORM_ID = 'd3341660-717f-46dd-99c2-450732a400dd';
 const ENVIRONMENT_ID = '5c5251d7-b4d9-4dae-a7c6-56471651c932';
 const CONTRACT_ID = '9d50ce0d-9f71-41e3-8487-e9d00a14568d';
@@ -21,24 +21,24 @@ const repo = app.get(REGISTRY_REPOSITORY_PORT);
 const uc = (n) => app.get(reg[n]);
 const say = (m) => console.log(`• ${m}`);
 try {
-  const product = await repo.getProductRegistryByProductId(PRODUCT_ID);
+  const vertical = await repo.getVerticalRegistryByVerticalId(VERTICAL_ID);
   const profile = await repo.getProfileByCode('SHARED_SAAS');
   const contract = await repo.getContract(CONTRACT_ID);
   const platform = await repo.getPlatform(PLATFORM_ID);
   const env = await repo.getEnvironment(ENVIRONMENT_ID);
 
-  await uc('UpdateProductRegistryUseCase').execute({
-    actorId: LAB_ACTOR, id: product.id, expectedVersion: product.version,
+  await uc('UpdateVerticalRegistryUseCase').execute({
+    actorId: LAB_ACTOR, id: vertical.id, expectedVersion: vertical.version,
     patch: {
       compatiblePlatformIds: [PLATFORM_ID], compatibleEnvironmentIds: [ENVIRONMENT_ID],
       compatibleProfileIds: [profile.id], compatibleContractIds: [CONTRACT_ID],
     },
   });
-  say('product allowlists declared');
+  say('vertical allowlists declared');
 
   await uc('UpdatePlatformUseCase').execute({
     actorId: LAB_ACTOR, id: PLATFORM_ID, expectedVersion: platform.version,
-    patch: { allowedProductIds: [PRODUCT_ID], supportedProfileCodes: ['SHARED_SAAS'], supportedEnvironmentTypes: ['PRODUCTION'] },
+    patch: { allowedVerticalIds: [VERTICAL_ID], supportedProfileCodes: ['SHARED_SAAS'], supportedEnvironmentTypes: ['PRODUCTION'] },
   });
   say(`platform allowlists declared (type ${platform.platformType})`);
 
@@ -54,7 +54,7 @@ try {
   await uc('UpdateDeploymentProfileUseCase').execute({
     actorId: LAB_ACTOR, id: profile.id,
     patch: {
-      compatibleProductIds: [PRODUCT_ID], compatiblePlatformTypes: [platform.platformType], compatibleEnvironmentTypes: ['PRODUCTION'],
+      compatibleVerticalIds: [VERTICAL_ID], compatiblePlatformTypes: [platform.platformType], compatibleEnvironmentTypes: ['PRODUCTION'],
       certificationStatus: 'CERTIFIED',
       metadata: {
         ...(profile.metadata ?? {}), certificationBasis: 'LAB_OPERATOR_DECLARATION',
@@ -65,11 +65,11 @@ try {
   });
   say('profile SHARED_SAAS compatibilities + lab operator certification declared');
 
-  const versions = await repo.listTechnicalVersions(product.id, { limit: 50 });
+  const versions = await repo.listTechnicalVersions(vertical.id, { limit: 50 });
   let v = versions.items.find((x) => x.technicalVersion === '1.0.1');
   if (!v) {
     v = await uc('CreateTechnicalVersionUseCase').execute({
-      actorId: LAB_ACTOR, productRegistryId: product.id, technicalVersion: '1.0.1',
+      actorId: LAB_ACTOR, verticalRegistryId: vertical.id, technicalVersion: '1.0.1',
       changeSummary: `Compatibility declarations (SHARED_SAAS, PRODUCTION, contract ${contract.contractVersion})`,
     });
   }
@@ -87,7 +87,7 @@ try {
 
   const { evaluateRegistryCompatibility } = await import('../../dist/modules/edge/domain/registry/compatibility-engine.js');
   const r = evaluateRegistryCompatibility({
-    product: await repo.getProductRegistryByProductId(PRODUCT_ID), technicalVersion: await repo.getTechnicalVersion(v.id),
+    vertical: await repo.getVerticalRegistryByVerticalId(VERTICAL_ID), technicalVersion: await repo.getTechnicalVersion(v.id),
     platform: await repo.getPlatform(PLATFORM_ID), environment: await repo.getEnvironment(ENVIRONMENT_ID),
     profile: await repo.getProfileByCode('SHARED_SAAS'), contract, evaluatedBy: LAB_ACTOR, correlationId: 'lab', now: new Date(),
   });

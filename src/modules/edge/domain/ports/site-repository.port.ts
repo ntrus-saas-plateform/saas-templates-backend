@@ -2,7 +2,7 @@ export const SITE_REPOSITORY_PORT = Symbol('SITE_REPOSITORY_PORT');
 
 export type SiteFilterOptions = {
   publicationStatus?: string | string[];
-  productSlug?: string;
+  verticalSlug?: string;
 };
 
 export type SiteSettings = {
@@ -50,11 +50,11 @@ export type SitePage = {
   readonly updatedBy: string | null;
 };
 
-export type SiteProduct = {
+export type SiteVertical = {
   readonly id: string;
   readonly slug: string;
   readonly name: string;
-  readonly edgeProductId: string | null;
+  readonly edgeVerticalId: string | null;
   readonly maturity: string;
   readonly maturityEvidence: string;
   readonly maturityEvidenceSource: string | null;
@@ -106,7 +106,7 @@ export type SiteSolution = {
   readonly slug: string;
   readonly name: string;
   readonly industries: unknown[];
-  readonly products: unknown[];
+  readonly verticals: unknown[];
   readonly sortOrder: number;
   readonly copy: Record<string, unknown>;
   readonly publicationStatus: string;
@@ -124,7 +124,7 @@ export type SiteCapability = {
   readonly description: Record<string, unknown>;
   readonly evidence: string;
   readonly evidenceSource: string | null;
-  readonly products: unknown[];
+  readonly verticals: unknown[];
   readonly maturity: string | null;
   readonly platformLevel: boolean;
   readonly publicationStatus: string;
@@ -155,7 +155,7 @@ export type SiteResource = {
   readonly summary: Record<string, unknown>;
   readonly body: Record<string, unknown>;
   readonly seo: Record<string, unknown>;
-  readonly products: unknown[];
+  readonly verticals: unknown[];
   readonly industries: unknown[];
   readonly publishedAt: Date | null;
   readonly sortOrder: number;
@@ -169,7 +169,7 @@ export type SiteResource = {
 
 export type SitePlanPresentation = {
   readonly id: string;
-  readonly productSlug: string;
+  readonly verticalSlug: string;
   readonly code: string;
   readonly planCode: string;
   readonly commercialPlanId: string | null;
@@ -193,7 +193,7 @@ export type SitePlanPresentation = {
 
 export type SitePricingCopy = {
   readonly id: string;
-  readonly productSlug: string;
+  readonly verticalSlug: string;
   readonly copy: Record<string, unknown>;
   readonly pricePublication: string;
   readonly publicationStatus: string;
@@ -211,7 +211,7 @@ export type SiteMedia = {
   readonly storageKey: string | null;
   readonly mimeType: string | null;
   readonly alt: Record<string, unknown>;
-  readonly productSlug: string | null;
+  readonly verticalSlug: string | null;
   readonly slot: string | null;
   readonly verified: boolean;
   readonly rights: Record<string, unknown>;
@@ -230,7 +230,7 @@ export type SiteLead = {
   readonly company: string | null;
   readonly phone: string | null;
   readonly message: string | null;
-  readonly productSlug: string | null;
+  readonly verticalSlug: string | null;
   readonly industrySlug: string | null;
   readonly locale: string;
   readonly sourcePath: string | null;
@@ -306,7 +306,7 @@ export type SitePublicBundle = {
   settings: SiteSettings | null;
   nav: SiteNavItem[];
   pages: SitePage[];
-  products: SiteProduct[];
+  verticals: SiteVertical[];
   industries: SiteIndustry[];
   segments: SiteSegment[];
   solutions: SiteSolution[];
@@ -337,11 +337,11 @@ export interface SiteRepositoryPort {
     input: Partial<SitePage> & { pageKey: string; updatedBy?: string | null },
   ): Promise<SitePage>;
 
-  listProducts(opts?: SiteFilterOptions): Promise<SiteProduct[]>;
-  getProductBySlug(slug: string): Promise<SiteProduct | null>;
-  upsertProduct(
-    input: Partial<SiteProduct> & { slug: string; name: string; updatedBy?: string | null },
-  ): Promise<SiteProduct>;
+  listVerticals(opts?: SiteFilterOptions): Promise<SiteVertical[]>;
+  getVerticalBySlug(slug: string): Promise<SiteVertical | null>;
+  upsertVertical(
+    input: Partial<SiteVertical> & { slug: string; name: string; updatedBy?: string | null },
+  ): Promise<SiteVertical>;
 
   listIndustries(opts?: SiteFilterOptions): Promise<SiteIndustry[]>;
   getIndustryBySlug(slug: string): Promise<SiteIndustry | null>;
@@ -391,15 +391,15 @@ export interface SiteRepositoryPort {
   upsertPlanPresentation(
     input: Partial<SitePlanPresentation> & {
       code: string;
-      productSlug: string;
+      verticalSlug: string;
       planCode: string;
       updatedBy?: string | null;
     },
   ): Promise<SitePlanPresentation>;
 
-  getPricingCopy(productSlug: string): Promise<SitePricingCopy | null>;
+  getPricingCopy(verticalSlug: string): Promise<SitePricingCopy | null>;
   upsertPricingCopy(
-    input: Partial<SitePricingCopy> & { productSlug: string; updatedBy?: string | null },
+    input: Partial<SitePricingCopy> & { verticalSlug: string; updatedBy?: string | null },
   ): Promise<SitePricingCopy>;
 
   listMedia(opts?: SiteFilterOptions): Promise<SiteMedia[]>;
@@ -415,7 +415,7 @@ export interface SiteRepositoryPort {
     company?: string | null;
     phone?: string | null;
     message?: string | null;
-    productSlug?: string | null;
+    verticalSlug?: string | null;
     industrySlug?: string | null;
     locale?: string;
     sourcePath?: string | null;

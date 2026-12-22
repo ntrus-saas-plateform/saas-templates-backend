@@ -5,11 +5,11 @@ import {
   type WorkflowStepHandler,
 } from '../../domain/workflow/workflow-handler.port.js';
 import {
-  registerProductControlFoundationHandlers,
-  registerProductControlMutativeLiveHandlers,
-  type ProductControlLiveExecutor,
-} from '../../domain/product-control/product-control-handlers.js';
-import { PRODUCT_CONTROL_FOUNDATION_HANDLER_KEYS } from '../../domain/product-control/product-control.types.js';
+  registerVerticalControlFoundationHandlers,
+  registerVerticalControlMutativeLiveHandlers,
+  type VerticalControlLiveExecutor,
+} from '../../domain/vertical-control/vertical-control-handlers.js';
+import { VERTICAL_CONTROL_FOUNDATION_HANDLER_KEYS } from '../../domain/vertical-control/vertical-control.types.js';
 import {
   registerInfrastructureHandlers,
   type InfrastructureLiveExecutor,
@@ -28,8 +28,8 @@ import { CONFIGURATION_HANDLER_KEYS } from '../../domain/configuration-entitleme
 import {
   registerExperienceHandlers,
   type ExperienceLiveExecutor,
-} from '../../domain/product-experience/experience-handlers.js';
-import { EXPERIENCE_HANDLER_KEYS } from '../../domain/product-experience/experience.types.js';
+} from '../../domain/vertical-experience/experience-handlers.js';
+import { EXPERIENCE_HANDLER_KEYS } from '../../domain/vertical-experience/experience.types.js';
 import {
   registerActivationHandlers,
   type ActivationLiveExecutor,
@@ -61,7 +61,7 @@ import {
 } from '../../domain/production-certification/certification-handlers.js';
 import { CERTIFICATION_HANDLER_KEYS } from '../../domain/production-certification/certification.types.js';
 
-export const PRODUCT_CONTROL_LIVE_EXECUTOR = Symbol('PRODUCT_CONTROL_LIVE_EXECUTOR');
+export const VERTICAL_CONTROL_LIVE_EXECUTOR = Symbol('VERTICAL_CONTROL_LIVE_EXECUTOR');
 export const INFRASTRUCTURE_LIVE_EXECUTOR = Symbol('INFRASTRUCTURE_LIVE_EXECUTOR');
 export const KEYCLOAK_LIVE_EXECUTOR = Symbol('KEYCLOAK_LIVE_EXECUTOR');
 export const CONFIGURATION_LIVE_EXECUTOR = Symbol('CONFIGURATION_LIVE_EXECUTOR');
@@ -84,8 +84,8 @@ export class WorkflowHandlerRegistry implements WorkflowHandlerRegistryPort {
 
   constructor(
     @Optional()
-    @Inject(PRODUCT_CONTROL_LIVE_EXECUTOR)
-    liveProductControl?: ProductControlLiveExecutor | null,
+    @Inject(VERTICAL_CONTROL_LIVE_EXECUTOR)
+    liveVerticalControl?: VerticalControlLiveExecutor | null,
     @Optional()
     @Inject(INFRASTRUCTURE_LIVE_EXECUTOR)
     liveInfrastructure?: InfrastructureLiveExecutor | null,
@@ -117,15 +117,15 @@ export class WorkflowHandlerRegistry implements WorkflowHandlerRegistryPort {
     @Inject(CERTIFICATION_LIVE_EXECUTOR)
     liveCertification?: CertificationLiveExecutor | null,
   ) {
-    if (liveProductControl) {
-      registerProductControlFoundationHandlers(
+    if (liveVerticalControl) {
+      registerVerticalControlFoundationHandlers(
         this.inner,
-        PRODUCT_CONTROL_FOUNDATION_HANDLER_KEYS,
-        liveProductControl,
+        VERTICAL_CONTROL_FOUNDATION_HANDLER_KEYS,
+        liveVerticalControl,
       );
       // Overwrite UnavailableProvisioningHandler / NOT_IMPLEMENTED for provision/activate
       // when the live executor is active (BB control client may still fail closed if unset).
-      registerProductControlMutativeLiveHandlers(this.inner, liveProductControl);
+      registerVerticalControlMutativeLiveHandlers(this.inner, liveVerticalControl);
     }
     if (liveInfrastructure) {
       registerInfrastructureHandlers(this.inner, INFRASTRUCTURE_HANDLER_KEYS, liveInfrastructure);
@@ -138,7 +138,7 @@ export class WorkflowHandlerRegistry implements WorkflowHandlerRegistryPort {
       CONFIGURATION_HANDLER_KEYS,
       liveConfiguration ?? undefined,
     );
-    // P7.9 — Product experience provisioning handlers.
+    // P7.9 — Vertical experience provisioning handlers.
     registerExperienceHandlers(this.inner, EXPERIENCE_HANDLER_KEYS, liveExperience ?? undefined);
     // P7.10 — Technical readiness & activation handlers.
     registerActivationHandlers(

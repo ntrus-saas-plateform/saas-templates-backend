@@ -35,9 +35,9 @@ import type {
  */
 
 export const TENANT = '11111111-1111-4111-8111-111111111111';
-export const PRODUCT = '22222222-2222-4222-8222-222222222222';
+export const VERTICAL = '22222222-2222-4222-8222-222222222222';
 export const OTHER_TENANT = '99999999-9999-4999-8999-999999999999';
-export const OTHER_PRODUCT = '88888888-8888-4888-8888-888888888888';
+export const OTHER_VERTICAL = '88888888-8888-4888-8888-888888888888';
 export const AUTH_ROW = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 export const REQUEST_ID = 'rrrrrrrr-rrrr-4rrr-8rrr-rrrrrrrrrrrr';
 export const WORKFLOW_ID = 'wwwwwwww-wwww-4www-8www-wwwwwwwwwwww';
@@ -55,9 +55,9 @@ export function authView(
     authorizationId: 'auth-1',
     authorizationVersion: 1,
     accountId: 'acc-1',
-    productId: PRODUCT,
+    verticalId: VERTICAL,
     subscriptionId: 'sub-1',
-    productTenantId: TENANT,
+    verticalTenantId: TENANT,
     correlationId: 'corr-1',
     expiresAt: new Date(Date.now() + 3_600_000),
     revocationStatus: 'NOT_REVOKED',
@@ -73,7 +73,7 @@ export function topologyRecord(
   return {
     id: 'topo-1',
     tenantId: TENANT,
-    productId: PRODUCT,
+    verticalId: VERTICAL,
     subscriptionId: 'sub-1',
     authorizationId: AUTH_ROW,
     authorizationVersion: 1,
@@ -181,7 +181,7 @@ export function handlerInput(overrides: Partial<WorkflowHandlerInput> = {}): Wor
     workflowInput: {
       topologyId: 'topo-1',
       tenantId: TENANT,
-      productId: PRODUCT,
+      verticalId: VERTICAL,
       actorId: 'actor',
       serverId: 'server-1',
       provisioningRequestId: REQUEST_ID,

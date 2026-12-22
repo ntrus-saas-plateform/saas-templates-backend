@@ -18,8 +18,8 @@ export type SubscriptionTenantAssociationPort = {
     subscriptionId: string,
   ): Promise<SubscriptionTenantAssociation | null>;
 
-  getActiveByProductTenant(
-    productTenantId: string,
+  getActiveByVerticalTenant(
+    verticalTenantId: string,
     environmentSlot?: string,
   ): Promise<SubscriptionTenantAssociation | null>;
 

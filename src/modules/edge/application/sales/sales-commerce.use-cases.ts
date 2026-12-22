@@ -204,15 +204,15 @@ export class CreateOpportunityOfferConfigurationUseCase {
   async execute(input: {
     actorId: string;
     opportunityId: string;
-    productId: string;
-    productLifecycleStatus: string;
+    verticalId: string;
+    verticalLifecycleStatus: string;
     planId: string;
-    planProductId: string;
+    planVerticalId: string;
     planStatus: string;
     packageId?: string | null;
-    packageProductId?: string | null;
+    packageVerticalId?: string | null;
     addonIds?: string[];
-    addonProductIds?: string[];
+    addonVerticalIds?: string[];
     currency?: string;
     listAmount?: number | null;
     netAmount?: number | null;
@@ -224,15 +224,15 @@ export class CreateOpportunityOfferConfigurationUseCase {
     if (!opp) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Opportunity not found');
     const configuratorResult = configureCommercialOffer({
       mode: OfferConfiguratorMode.GUIDED_CONFIGURATION,
-      productId: input.productId,
-      productLifecycleStatus: input.productLifecycleStatus,
+      verticalId: input.verticalId,
+      verticalLifecycleStatus: input.verticalLifecycleStatus,
       planId: input.planId,
-      planProductId: input.planProductId,
+      planVerticalId: input.planVerticalId,
       planStatus: input.planStatus,
       packageId: input.packageId,
-      packageProductId: input.packageProductId,
+      packageVerticalId: input.packageVerticalId,
       addonIds: input.addonIds,
-      addonProductIds: input.addonProductIds,
+      addonVerticalIds: input.addonVerticalIds,
       capabilityRefs: [],
       inclusions: [],
       geographicScope: input.geographicScope,
@@ -251,7 +251,7 @@ export class CreateOpportunityOfferConfigurationUseCase {
       opportunityId: opp.id,
       accountId: opp.accountId,
       version,
-      productId: input.productId,
+      verticalId: input.verticalId,
       planId: input.planId,
       solutionPackageId: input.packageId,
       addonIds: input.addonIds ?? [],
@@ -260,7 +260,7 @@ export class CreateOpportunityOfferConfigurationUseCase {
       netAmount: input.netAmount,
       eligibilityDecision: configuratorResult.decision,
       p2Snapshot: {
-        productId: input.productId,
+        verticalId: input.verticalId,
         planId: input.planId,
         packageId: input.packageId ?? null,
         addonIds: input.addonIds ?? [],
@@ -277,7 +277,7 @@ export class CreateOpportunityOfferConfigurationUseCase {
         correlationId: randomUUID(),
         configurationId: cfg.id,
         opportunityId: cfg.opportunityId,
-        productId: cfg.productId,
+        verticalId: cfg.verticalId,
       }),
     );
     return cfg;
@@ -311,7 +311,7 @@ export class CreateSalesQuoteUseCase {
       quantity: number;
       unitPrice: number;
       discountPercent?: number;
-      productId?: string | null;
+      verticalId?: string | null;
       planId?: string | null;
       packageId?: string | null;
       addonId?: string | null;
@@ -473,7 +473,7 @@ export class ReviseSalesQuoteUseCase {
       quantity: number;
       unitPrice: number;
       discountPercent?: number;
-      productId?: string | null;
+      verticalId?: string | null;
       planId?: string | null;
       packageId?: string | null;
       addonId?: string | null;
@@ -791,7 +791,7 @@ export class CreateSalesContractUseCase {
       opportunityId: opp.id,
       quoteId: input.quoteId,
       contractType: input.contractType,
-      productId: opp.productId,
+      verticalId: opp.verticalId,
       currency: opp.currency,
       contractValue: input.contractValue ?? Number(opp.estimatedValue ?? 0),
       commercialTermsSnapshot: input.commercialTermsSnapshot ?? {
@@ -1006,7 +1006,7 @@ export class CreateSalesOrderUseCase {
     requestedGoLiveDate?: string | null;
   }) {
     let accountId: string | null = null;
-    let productId: string | null = null;
+    let verticalId: string | null = null;
     let currency = 'USD';
     let totalAmount = 0;
     let commercialTerms: Record<string, unknown> = {};
@@ -1021,7 +1021,7 @@ export class CreateSalesOrderUseCase {
         );
       }
       accountId = contract.accountId;
-      productId = contract.productId;
+      verticalId = contract.verticalId;
       currency = contract.currency;
       totalAmount = Number(contract.contractValue ?? 0);
       commercialTerms = contract.commercialTermsSnapshot;
@@ -1041,7 +1041,7 @@ export class CreateSalesOrderUseCase {
       const opp = await this.sales.getOpportunity(input.opportunityId);
       if (!opp) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Opportunity not found');
       accountId = opp.accountId;
-      productId = opp.productId;
+      verticalId = opp.verticalId;
       currency = opp.currency;
       totalAmount = Number(opp.estimatedValue ?? 0);
     } else {
@@ -1058,7 +1058,7 @@ export class CreateSalesOrderUseCase {
       contractId: input.contractId,
       opportunityId: input.opportunityId,
       quoteId: input.quoteId,
-      productId,
+      verticalId,
       currency,
       totalAmount,
       commercialTerms,
@@ -1158,7 +1158,7 @@ export class RequestSalesHandoffUseCase {
 
     assertHandoffPackageComplete({
       accountId: order.accountId,
-      productId: order.productId,
+      verticalId: order.verticalId,
       commercialTermsPresent: Object.keys(order.commercialTerms ?? {}).length > 0 || Number(order.totalAmount) > 0,
       requireContract: input.requireContract ?? Boolean(order.contractId),
       contractExecutedWhenRequired: contractExecuted,
@@ -1174,7 +1174,7 @@ export class RequestSalesHandoffUseCase {
       opportunityId: order.opportunityId,
       contractId: order.contractId,
       quoteId: order.quoteId,
-      productId: order.productId,
+      verticalId: order.verticalId,
       currency: order.currency,
       totalAmount: order.totalAmount,
       commercialTerms: order.commercialTerms,
@@ -1258,7 +1258,7 @@ export class ReceiveProvisioningStatusUseCase {
     confirmed: boolean;
     externalSystem?: string;
     externalRef?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     claimFulfilled?: boolean;
   }) {
     assertProvisioningNotFaked({
@@ -1273,7 +1273,7 @@ export class ReceiveProvisioningStatusUseCase {
         accountId: handoff.accountId,
         externalSystem: input.externalSystem,
         externalRef: input.externalRef,
-        productId: input.productId,
+        verticalId: input.verticalId,
         confirmed: true,
       });
     }
@@ -1320,7 +1320,6 @@ export class GetSalesForecastUseCase {
     model?: 'PIPELINE' | 'WEIGHTED' | 'BEST_CASE' | 'COMMIT' | 'MOST_LIKELY';
     ownerAdministratorId?: string | null;
     teamId?: string | null;
-    productId?: string | null;
     verticalId?: string | null;
     labelAsRecognizedRevenue?: boolean;
   }) {
@@ -1331,7 +1330,6 @@ export class GetSalesForecastUseCase {
       model: input.model ?? 'WEIGHTED',
       ownerAdministratorId: input.ownerAdministratorId,
       teamId: input.teamId,
-      productId: input.productId,
       verticalId: input.verticalId,
     });
   }

@@ -42,7 +42,7 @@ export class InfrastructurePaginationQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  productId?: string;
+  verticalId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -62,7 +62,7 @@ export class CreateResourcePlanDto {
 
   @ApiProperty()
   @IsUUID()
-  productId!: string;
+  verticalId!: string;
 
   @ApiPropertyOptional()
   @IsOptional()

@@ -34,7 +34,7 @@ export function createSubscriptionCreatedEvent(params: {
   correlationId: string;
   subscriptionId: string;
   accountId: string;
-  productId: string;
+  verticalId: string;
   salesOrderId?: string | null;
 }) {
   return subscriptionEvent({
@@ -46,7 +46,7 @@ export function createSubscriptionCreatedEvent(params: {
     payload: {
       subscriptionId: params.subscriptionId,
       accountId: params.accountId,
-      productId: params.productId,
+      verticalId: params.verticalId,
       salesOrderId: params.salesOrderId ?? null,
     },
   });

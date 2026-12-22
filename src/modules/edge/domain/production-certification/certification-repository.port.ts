@@ -19,7 +19,7 @@ export interface CertificationRepositoryPort {
   getPackageByCode(code: string): Promise<CertificationPackageRecord | null>;
   listPackages(filter: {
     status?: string;
-    productId?: string;
+    verticalId?: string;
     deploymentProfileCode?: string;
     q?: string;
     limit?: number;

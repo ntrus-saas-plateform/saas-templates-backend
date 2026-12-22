@@ -57,7 +57,7 @@ export function computeCustomerHealthScore(input: {
       weight: 0.35,
       score: input.adoptionScore ?? null,
       dataQuality: input.adoptionScore == null ? 'UNAVAILABLE' : 'MEASURED',
-      note: 'Product usage / module adoption',
+      note: 'Vertical usage / module adoption',
     },
     {
       code: 'AHA',

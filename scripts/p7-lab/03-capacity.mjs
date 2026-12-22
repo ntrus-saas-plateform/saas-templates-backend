@@ -18,9 +18,9 @@ try {
     metadata: { lab: true, note: 'Local shared runtime (OKAPI_RETAIL BB on 127.0.0.1:3100)' },
   });
   console.log(`• capacity TENANT_SLOT total=${inv.totalCapacity ?? 50} status=${inv.capacityStatus ?? '?'}`);
-  // The engine never auto-places under a policy that names no product.
+  // The engine never auto-places under a policy that names no vertical.
   const CODE = 'OKAPI_RETAIL_SHARED_DEFAULT';
-  const scope = { environmentType: 'PRODUCTION', productIds: ['c59f3b63-9551-46db-a9d6-1bd1cbddce0d'] };
+  const scope = { environmentType: 'PRODUCTION', verticalIds: ['c59f3b63-9551-46db-a9d6-1bd1cbddce0d'] };
   const { PLACEMENT_REPOSITORY_PORT } = await import('../../dist/modules/edge/domain/placement/placement-repository.port.js');
   const existing = await app.get(PLACEMENT_REPOSITORY_PORT).getActivePolicy(CODE);
   const pol = existing

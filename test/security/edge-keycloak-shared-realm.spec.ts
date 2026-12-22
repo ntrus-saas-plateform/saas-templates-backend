@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { KeycloakTopologyType } from '../../src/modules/edge/domain/keycloak-topology/keycloak.types.js';
 import { handlerInput, harness, realmRecord, topologyRecord } from './edge-keycloak-p71-p74.harness.js';
 
-/** Second tenant of a SHARED_REALM_ORGANIZATIONS product: the realm already exists. */
+/** Second tenant of a SHARED_REALM_ORGANIZATIONS vertical: the realm already exists. */
 function secondTenant(owner: Parameters<typeof topologyRecord>[0]) {
   const h = harness({ topology: { topologyType: KeycloakTopologyType.SHARED_REALM_ORGANIZATIONS } });
   const joining = h.repo.getTopology.getMockImplementation()!;

@@ -14,7 +14,7 @@ function publishedForm(overrides?: Record<string, unknown>) {
     name: 'Demo',
     formType: 'DEMO_REQUEST',
     slug: 'demo-request',
-    productId: null,
+    verticalId: null,
     campaignId: null,
     status: 'PUBLISHED',
     version: 2,

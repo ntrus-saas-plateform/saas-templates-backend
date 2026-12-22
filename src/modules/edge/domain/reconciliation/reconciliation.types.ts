@@ -72,7 +72,7 @@ export type ReconciliationPolicyRecord = {
 export type ReconciliationRunRecord = {
   id: string;
   tenantId: string | null;
-  productId: string | null;
+  verticalId: string | null;
   providerCode: string | null;
   policyId: string | null;
   triggerKind: string;
@@ -97,7 +97,7 @@ export type ReconciliationFindingRecord = {
   id: string;
   runId: string;
   tenantId: string | null;
-  productId: string | null;
+  verticalId: string | null;
   findingCode: string;
   resourceType: string;
   resourceRef: string | null;
@@ -138,7 +138,7 @@ export type ReconciliationWaiverRecord = {
   id: string;
   findingId: string | null;
   tenantId: string | null;
-  productId: string | null;
+  verticalId: string | null;
   waiverCode: string;
   reason: string;
   waiverStatus: string;

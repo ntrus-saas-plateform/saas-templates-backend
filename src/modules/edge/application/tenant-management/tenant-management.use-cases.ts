@@ -140,8 +140,8 @@ function mapP7LifecycleToTechnical(lifecycleStatus: string | null): TechnicalSta
   }
 }
 
-function deriveTenantCode(productTenantId: string): string {
-  const short = productTenantId.replace(/-/g, '').slice(0, 12);
+function deriveTenantCode(verticalTenantId: string): string {
+  const short = verticalTenantId.replace(/-/g, '').slice(0, 12);
   return `tn-${short}`;
 }
 
@@ -154,7 +154,7 @@ function applyOperatorAccessToFilter(
     ...filter,
     operatorRegions: access.regions,
     operatorAccountIds: access.accountIds,
-    operatorProductIds: access.productIds,
+    operatorVerticalIds: access.verticalIds,
     operatorOwnerIds: access.ownerIds,
   };
 }
@@ -200,12 +200,12 @@ export class GetTenant360UseCase {
   constructor(private readonly repo: TenantManagementRepositoryPort) {}
 
   /**
-   * `ref` is the registry id, or the product tenant id that provisioning screens
+   * `ref` is the registry id, or the vertical tenant id that provisioning screens
    * hold before the tenant is opened here: both resolve to the same record.
    */
   async execute(ref: string, access?: OperatorTenantAccess): Promise<Tenant360Overview> {
     const registry =
-      (await this.repo.getById(ref)) ?? (await this.repo.getByProductTenantId(ref));
+      (await this.repo.getById(ref)) ?? (await this.repo.getByVerticalTenantId(ref));
     if (!registry) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Tenant registry record not found');
     }
@@ -239,9 +239,9 @@ export class GetTenant360UseCase {
       this.repo.listActivity({ tenantRegistryId: id, limit: 30 }),
       this.repo.getLatestHealthSnapshot(id),
       this.repo.getLatestRiskAssessment(id),
-      this.repo.getTechnicalResources(registry.productTenantId),
-      this.repo.getApplicationRefs(registry.productTenantId),
-      this.repo.getConfigurationRefs(registry.productTenantId),
+      this.repo.getTechnicalResources(registry.verticalTenantId),
+      this.repo.getApplicationRefs(registry.verticalTenantId),
+      this.repo.getConfigurationRefs(registry.verticalTenantId),
       this.repo.getCommercialProjection(registry.subscriptionId),
     ]);
 
@@ -266,7 +266,7 @@ export class GetTenant360UseCase {
       commercial: {
         accountId: registry.accountId,
         subscriptionId: registry.subscriptionId,
-        productId: registry.productId,
+        verticalId: registry.verticalId,
         source: 'registry_projection',
         syncedAt: registry.lastSyncedAt?.toISOString() ?? null,
         availability: commercialAvailability,
@@ -308,12 +308,12 @@ export class RegisterTenantUseCase {
 
   async execute(input: {
     actorId: string;
-    productTenantId: string;
+    verticalTenantId: string;
     tenantCode: string;
     displayName: string;
-    productId: string;
+    verticalId: string;
     tenantSlug?: string | null;
-    productCode?: string | null;
+    verticalCode?: string | null;
     accountId?: string | null;
     subscriptionId?: string | null;
     classification?: string;
@@ -321,11 +321,11 @@ export class RegisterTenantUseCase {
     metadata?: Record<string, unknown>;
     correlationId?: string | null;
   }) {
-    if (!isUuid(input.productId)) {
-      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'productId must be a valid UUID');
+    if (!isUuid(input.verticalId)) {
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'verticalId must be a valid UUID');
     }
-    if (!isUuid(input.productTenantId)) {
-      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'productTenantId must be a valid UUID');
+    if (!isUuid(input.verticalTenantId)) {
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'verticalTenantId must be a valid UUID');
     }
     const code = input.tenantCode.trim();
     if (!code) {
@@ -337,9 +337,9 @@ export class RegisterTenantUseCase {
     let subscriptionCommercialVerified = false;
     const subscriptionRef = input.subscriptionId?.trim() ?? '';
     if (subscriptionRef) {
-      const verification = await this.repo.verifySubscriptionProduct(
+      const verification = await this.repo.verifySubscriptionVertical(
         subscriptionRef,
-        input.productId,
+        input.verticalId,
       );
       if (verification === 'NOT_FOUND') {
         throw new DomainError(
@@ -348,11 +348,11 @@ export class RegisterTenantUseCase {
           [{ code: 'SUBSCRIPTION_NOT_FOUND', subscriptionId: subscriptionRef }],
         );
       }
-      if (verification === 'PRODUCT_MISMATCH') {
+      if (verification === 'VERTICAL_MISMATCH') {
         throw new DomainError(
           ErrorCode.VALIDATION_ERROR,
-          'subscription product_id does not match tenant productId',
-          [{ code: 'SUBSCRIPTION_PRODUCT_MISMATCH', subscriptionId: subscriptionRef }],
+          'subscription vertical_id does not match tenant verticalId',
+          [{ code: 'SUBSCRIPTION_VERTICAL_MISMATCH', subscriptionId: subscriptionRef }],
         );
       }
       if (verification === 'INACTIVE') {
@@ -368,7 +368,7 @@ export class RegisterTenantUseCase {
     }
 
     return this.outbox.runWithOutbox(EDGE_P8_OUTBOX_TENANT, async (client, enqueue) => {
-      const existing = await this.repo.getByProductTenantId(input.productTenantId);
+      const existing = await this.repo.getByVerticalTenantId(input.verticalTenantId);
       const now = new Date();
       const commercialRefsProvided =
         (input.accountId !== undefined &&
@@ -391,13 +391,13 @@ export class RegisterTenantUseCase {
         > & { id: string; version: number } = {
           id: existing.id,
           version: existing.version,
-          productTenantId: input.productTenantId,
+          verticalTenantId: input.verticalTenantId,
           tenantCode: code,
           tenantSlug: slug,
           displayName: input.displayName.trim(),
           legalNameRef: existing.legalNameRef,
-          productId: input.productId,
-          productCode: input.productCode ?? existing.productCode,
+          verticalId: input.verticalId,
+          verticalCode: input.verticalCode ?? existing.verticalCode,
           accountId:
             input.accountId !== undefined && input.accountId !== null
               ? input.accountId
@@ -444,16 +444,16 @@ export class RegisterTenantUseCase {
           updatedBy: input.actorId,
         };
         unverifiedCommercial = commercialUnverifiedOnly;
-        record = await this.repo.upsertByProductTenantId(upsertPayload, client);
+        record = await this.repo.upsertByVerticalTenantId(upsertPayload, client);
       } else {
         const base: Omit<TenantRegistryRecord, 'id' | 'createdAt' | 'updatedAt' | 'version'> = {
-          productTenantId: input.productTenantId,
+          verticalTenantId: input.verticalTenantId,
           tenantCode: code,
           tenantSlug: slug,
           displayName: input.displayName.trim(),
           legalNameRef: null,
-          productId: input.productId,
-          productCode: input.productCode ?? null,
+          verticalId: input.verticalId,
+          verticalCode: input.verticalCode ?? null,
           accountId: input.accountId ?? null,
           subscriptionId: input.subscriptionId ?? null,
           classification: input.classification ?? TenantClassification.STANDARD,
@@ -503,9 +503,9 @@ export class RegisterTenantUseCase {
           aggregateId: record.id,
           correlationId,
           payload: {
-            productTenantId: record.productTenantId,
+            verticalTenantId: record.verticalTenantId,
             tenantCode: record.tenantCode,
-            productId: record.productId,
+            verticalId: record.verticalId,
             actorId: input.actorId,
           },
         }),
@@ -514,7 +514,7 @@ export class RegisterTenantUseCase {
       await this.repo.appendActivity(
         {
           tenantRegistryId: record.id,
-          productTenantId: record.productTenantId,
+          verticalTenantId: record.verticalTenantId,
           eventType: 'TENANT_REGISTERED',
           action: existing ? 'UPSERT' : 'REGISTER',
           actorId: input.actorId,
@@ -539,7 +539,7 @@ export class RegisterTenantUseCase {
         await this.repo.appendActivity(
           {
             tenantRegistryId: record.id,
-            productTenantId: record.productTenantId,
+            verticalTenantId: record.verticalTenantId,
             eventType: 'COMMERCIAL_REFS_UNVERIFIED',
             action: 'REGISTER',
             actorId: input.actorId,
@@ -572,7 +572,7 @@ export class RegisterTenantUseCase {
           subjectType: 'TENANT_REGISTRY',
           subjectId: record.id,
           details: {
-            productTenantId: record.productTenantId,
+            verticalTenantId: record.verticalTenantId,
             tenantCode: record.tenantCode,
           },
         },
@@ -588,22 +588,22 @@ export class SyncTenantsFromP7UseCase {
   constructor(private readonly repo: TenantManagementRepositoryPort) {}
 
   /**
-   * `productTenantId`: register only this tenant (a provisioning run just succeeded).
+   * `verticalTenantId`: register only this tenant (a provisioning run just succeeded).
    * `hostname`: its address, which gives the registry a readable code instead of a derived id.
    */
-  async execute(input: { actorId: string; productTenantId?: string; hostname?: string }) {
-    const projections = (await this.repo.listDistinctProductTenantIdsFromP7()).filter(
-      (row) => !input.productTenantId || row.productTenantId === input.productTenantId,
+  async execute(input: { actorId: string; verticalTenantId?: string; hostname?: string }) {
+    const projections = (await this.repo.listDistinctVerticalTenantIdsFromP7()).filter(
+      (row) => !input.verticalTenantId || row.verticalTenantId === input.verticalTenantId,
     );
     let created = 0;
     let updated = 0;
     const now = new Date();
 
     for (const row of projections) {
-      if (!row.productId || !isUuid(row.productId)) continue;
-      const existing = await this.repo.getByProductTenantId(row.productTenantId);
+      if (!row.verticalId || !isUuid(row.verticalId)) continue;
+      const existing = await this.repo.getByVerticalTenantId(row.verticalTenantId);
       // A code derived from the id is only a placeholder: replace it once a real address is known.
-      const derived = deriveTenantCode(row.productTenantId);
+      const derived = deriveTenantCode(row.verticalTenantId);
       const hostLabel = (row.hostname ?? input.hostname)?.split('.')[0] || undefined;
       const code =
         existing && existing.tenantCode !== derived ? existing.tenantCode : (hostLabel ?? derived);
@@ -614,16 +614,16 @@ export class SyncTenantsFromP7UseCase {
       const placeholderName = !existing || existing.displayName === existing.tenantCode;
       const technicalStatus = mapP7LifecycleToTechnical(row.lifecycleStatus);
 
-      const record = await this.repo.upsertByProductTenantId({
+      const record = await this.repo.upsertByVerticalTenantId({
         id: existing?.id,
         version: existing?.version,
-        productTenantId: row.productTenantId,
+        verticalTenantId: row.verticalTenantId,
         tenantCode: code,
         tenantSlug: slug,
         displayName: placeholderName ? (row.accountName ?? code) : existing.displayName,
         legalNameRef: existing?.legalNameRef ?? null,
-        productId: row.productId,
-        productCode: existing?.productCode ?? null,
+        verticalId: row.verticalId,
+        verticalCode: existing?.verticalCode ?? null,
         accountId: row.accountId ?? existing?.accountId ?? null,
         subscriptionId: row.subscriptionId ?? existing?.subscriptionId ?? null,
         classification: existing?.classification ?? TenantClassification.STANDARD,
@@ -666,7 +666,7 @@ export class SyncTenantsFromP7UseCase {
 
       await this.repo.appendActivity({
         tenantRegistryId: record.id,
-        productTenantId: record.productTenantId,
+        verticalTenantId: record.verticalTenantId,
         eventType: 'TENANT_SYNCED_FROM_P7',
         action: 'SYNC',
         actorId: input.actorId,
@@ -886,7 +886,7 @@ export class ManageTenantTagsUseCase {
       });
       await this.repo.appendActivity({
         tenantRegistryId: input.tenantRegistryId,
-        productTenantId: tenant.productTenantId,
+        verticalTenantId: tenant.verticalTenantId,
         eventType: 'TENANT_TAG_ADDED',
         action: 'ADD_TAG',
         actorId: input.actorId,
@@ -907,7 +907,7 @@ export class ManageTenantTagsUseCase {
     await this.repo.removeTag(input.tenantRegistryId, tagKey, tagValue);
     await this.repo.appendActivity({
       tenantRegistryId: input.tenantRegistryId,
-      productTenantId: tenant.productTenantId,
+      verticalTenantId: tenant.verticalTenantId,
       eventType: 'TENANT_TAG_REMOVED',
       action: 'REMOVE_TAG',
       actorId: input.actorId,
@@ -951,7 +951,7 @@ export class AddTenantNoteUseCase {
     });
     await this.repo.appendActivity({
       tenantRegistryId: input.tenantRegistryId,
-      productTenantId: tenant.productTenantId,
+      verticalTenantId: tenant.verticalTenantId,
       eventType: 'TENANT_NOTE_ADDED',
       action: 'ADD_NOTE',
       actorId: input.actorId,
@@ -1008,7 +1008,7 @@ export class RequestLifecycleActionUseCase {
       const request = await this.repo.createLifecycleRequest(
         {
           tenantRegistryId: tenant.id,
-          productTenantId: tenant.productTenantId,
+          verticalTenantId: tenant.verticalTenantId,
           requestType: input.requestType,
           status: GovernanceRequestStatus.WAITING_APPROVAL,
           justification: input.justification.trim(),
@@ -1337,7 +1337,7 @@ export class RequestExceptionUseCase {
       const record = await this.repo.createException(
         {
           tenantRegistryId: tenant.id,
-          productTenantId: tenant.productTenantId,
+          verticalTenantId: tenant.verticalTenantId,
           exceptionType,
           status: ExceptionStatus.REQUESTED,
           description: input.description.trim(),
@@ -1575,9 +1575,9 @@ export class RunReconciliationUseCase {
   }) {
     const mode = normalizeReconciliationMode(input.mode, input.dryRun);
     const correlationId = input.correlationId?.trim() || randomUUID();
-    const p7Rows = await this.repo.listDistinctProductTenantIdsFromP7();
-    const registryIds = new Set(await this.repo.listRegistryProductTenantIds());
-    const p7Ids = new Set(p7Rows.map((r) => r.productTenantId));
+    const p7Rows = await this.repo.listDistinctVerticalTenantIdsFromP7();
+    const registryIds = new Set(await this.repo.listRegistryVerticalTenantIds());
+    const p7Ids = new Set(p7Rows.map((r) => r.verticalTenantId));
 
     const run = await this.repo.createReconciliationRun({
       mode,
@@ -1592,48 +1592,48 @@ export class RunReconciliationUseCase {
 
     const findings: Array<{
       findingType: ReconciliationFindingType | string;
-      productTenantId: string | null;
+      verticalTenantId: string | null;
       tenantRegistryId: string | null;
       description: string;
     }> = [];
 
     for (const row of p7Rows) {
-      if (!registryIds.has(row.productTenantId)) {
+      if (!registryIds.has(row.verticalTenantId)) {
         findings.push({
           findingType: ReconciliationFindingType.MISSING_TENANT,
-          productTenantId: row.productTenantId,
+          verticalTenantId: row.verticalTenantId,
           tenantRegistryId: null,
-          description: `P7 tenant ${row.productTenantId} missing from P8 registry`,
+          description: `P7 tenant ${row.verticalTenantId} missing from P8 registry`,
         });
       }
     }
 
     for (const id of registryIds) {
       if (!p7Ids.has(id)) {
-        const tenant = await this.repo.getByProductTenantId(id);
+        const tenant = await this.repo.getByVerticalTenantId(id);
         findings.push({
           findingType: ReconciliationFindingType.ORPHAN_TENANT,
-          productTenantId: id,
+          verticalTenantId: id,
           tenantRegistryId: tenant?.id ?? null,
           description: `Registry tenant ${id} not found in P7 projections`,
         });
       }
     }
 
-    const byProductTenant = new Map<string, Set<string>>();
+    const byVerticalTenant = new Map<string, Set<string>>();
     for (const row of p7Rows) {
-      if (!row.productId) continue;
-      const set = byProductTenant.get(row.productTenantId) ?? new Set<string>();
-      set.add(row.productId);
-      byProductTenant.set(row.productTenantId, set);
+      if (!row.verticalId) continue;
+      const set = byVerticalTenant.get(row.verticalTenantId) ?? new Set<string>();
+      set.add(row.verticalId);
+      byVerticalTenant.set(row.verticalTenantId, set);
     }
-    for (const [productTenantId, productIds] of byProductTenant) {
-      if (productIds.size > 1) {
+    for (const [verticalTenantId, verticalIds] of byVerticalTenant) {
+      if (verticalIds.size > 1) {
         findings.push({
-          findingType: ReconciliationFindingType.INVALID_PRODUCT_ASSOCIATION,
-          productTenantId,
+          findingType: ReconciliationFindingType.INVALID_VERTICAL_ASSOCIATION,
+          verticalTenantId,
           tenantRegistryId: null,
-          description: `Multiple product associations for tenant ${productTenantId}`,
+          description: `Multiple vertical associations for tenant ${verticalTenantId}`,
         });
       }
     }
@@ -1642,19 +1642,19 @@ export class RunReconciliationUseCase {
     for (const dup of duplicateCodes) {
       findings.push({
         findingType: ReconciliationFindingType.DUPLICATE_REFERENCE,
-        productTenantId: dup.productTenantIds[0] ?? null,
+        verticalTenantId: dup.verticalTenantIds[0] ?? null,
         tenantRegistryId: null,
         description: `Duplicate tenant_code "${dup.tenantCode}" across ${dup.count} registry rows`,
       });
     }
 
-    const duplicateAccountProduct = await this.repo.detectDuplicateAccountProductRefs();
-    for (const dup of duplicateAccountProduct) {
+    const duplicateAccountVertical = await this.repo.detectDuplicateAccountVerticalRefs();
+    for (const dup of duplicateAccountVertical) {
       findings.push({
         findingType: ReconciliationFindingType.DUPLICATE_REFERENCE,
-        productTenantId: dup.productTenantIds[0] ?? null,
+        verticalTenantId: dup.verticalTenantIds[0] ?? null,
         tenantRegistryId: null,
-        description: `Account ${dup.accountId} + product ${dup.productId} maps to multiple product tenants: ${dup.productTenantIds.join(', ')}`,
+        description: `Account ${dup.accountId} + vertical ${dup.verticalId} maps to multiple vertical tenants: ${dup.verticalTenantIds.join(', ')}`,
       });
     }
 
@@ -1663,7 +1663,7 @@ export class RunReconciliationUseCase {
         await this.repo.createFinding({
           runId: run.id,
           tenantRegistryId: f.tenantRegistryId,
-          productTenantId: f.productTenantId,
+          verticalTenantId: f.verticalTenantId,
           findingType: f.findingType,
           severity: 'MEDIUM',
           status: 'OPEN',
@@ -1679,8 +1679,8 @@ export class RunReconciliationUseCase {
         .length,
       orphanTenant: findings.filter((f) => f.findingType === ReconciliationFindingType.ORPHAN_TENANT)
         .length,
-      invalidProductAssociation: findings.filter(
-        (f) => f.findingType === ReconciliationFindingType.INVALID_PRODUCT_ASSOCIATION,
+      invalidVerticalAssociation: findings.filter(
+        (f) => f.findingType === ReconciliationFindingType.INVALID_VERTICAL_ASSOCIATION,
       ).length,
       totalFindings: findings.length,
       dryRun: Boolean(input.dryRun),
@@ -1742,7 +1742,7 @@ export class ListActivityUseCase {
 
   async execute(filter: {
     tenantRegistryId?: string;
-    productTenantId?: string;
+    verticalTenantId?: string;
     limit?: number;
     offset?: number;
   }) {
@@ -1812,7 +1812,7 @@ export class RequestMigrationUseCase {
       const record = await this.repo.createMigrationRequest(
         {
           tenantRegistryId: tenant.id,
-          productTenantId: tenant.productTenantId,
+          verticalTenantId: tenant.verticalTenantId,
           migrationType: input.migrationType,
           status: MigrationRequestStatus.REQUESTED,
           justification: input.justification.trim(),
@@ -1850,7 +1850,7 @@ export class RequestMigrationUseCase {
       await this.repo.appendActivity(
         {
           tenantRegistryId: tenant.id,
-          productTenantId: tenant.productTenantId,
+          verticalTenantId: tenant.verticalTenantId,
           eventType: 'MIGRATION_REQUESTED',
           action: 'REQUEST',
           actorId: input.actorId,
@@ -2056,7 +2056,7 @@ export class RequestRecoveryUseCase {
       const record = await this.repo.createRecoveryRequest(
         {
           tenantRegistryId: tenant.id,
-          productTenantId: tenant.productTenantId,
+          verticalTenantId: tenant.verticalTenantId,
           recoveryType: input.recoveryType,
           status: RecoveryRequestStatus.REQUESTED,
           priority,
@@ -2095,7 +2095,7 @@ export class RequestRecoveryUseCase {
       await this.repo.appendActivity(
         {
           tenantRegistryId: tenant.id,
-          productTenantId: tenant.productTenantId,
+          verticalTenantId: tenant.verticalTenantId,
           eventType: 'RECOVERY_REQUESTED',
           action: 'REQUEST',
           actorId: input.actorId,
@@ -2304,7 +2304,7 @@ export class RequestTerminationUseCase {
       const record = await this.repo.createTerminationRequest(
         {
           tenantRegistryId: tenant.id,
-          productTenantId: tenant.productTenantId,
+          verticalTenantId: tenant.verticalTenantId,
           status: initialStatus,
           justification: input.justification.trim(),
           contractualCheck,
@@ -2342,7 +2342,7 @@ export class RequestTerminationUseCase {
       await this.repo.appendActivity(
         {
           tenantRegistryId: tenant.id,
-          productTenantId: tenant.productTenantId,
+          verticalTenantId: tenant.verticalTenantId,
           eventType: 'TERMINATION_REQUESTED',
           action: 'REQUEST',
           actorId: input.actorId,
@@ -2569,7 +2569,7 @@ export class ExportTenantsUseCase {
       await this.repo.appendActivity(
         {
           tenantRegistryId: null,
-          productTenantId: null,
+          verticalTenantId: null,
           eventType: 'TENANT_EXPORT',
           action: 'EXPORT',
           actorId: input.actorId,
@@ -2827,7 +2827,7 @@ export class RecordHealthSnapshotUseCase {
       const snapshot = await this.repo.createHealthSnapshot(
         {
           tenantRegistryId: tenant.id,
-          productTenantId: tenant.productTenantId,
+          verticalTenantId: tenant.verticalTenantId,
           overallStatus: coerced,
           indicators: input.indicators,
           sourceSystem: input.sourceSystem,
@@ -2913,7 +2913,7 @@ export class EvaluateTenantRiskUseCase {
       const assessment = await this.repo.createRiskAssessment(
         {
           tenantRegistryId: tenant.id,
-          productTenantId: tenant.productTenantId,
+          verticalTenantId: tenant.verticalTenantId,
           riskLevel: evaluated.riskLevel,
           score: null,
           ruleVersion,

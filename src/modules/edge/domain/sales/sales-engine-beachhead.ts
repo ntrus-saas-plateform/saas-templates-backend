@@ -69,12 +69,12 @@ export function isBantComplete(b: BantFields): boolean {
 }
 
 export const LOST_REASONS_TAXONOMY = [
-  { code: 'PRICE', exportBucket: 'Product Marketing' },
-  { code: 'COMPETITOR', exportBucket: 'Product Marketing' },
-  { code: 'NO_BUDGET', exportBucket: 'Product Marketing' },
+  { code: 'PRICE', exportBucket: 'Vertical Marketing' },
+  { code: 'COMPETITOR', exportBucket: 'Vertical Marketing' },
+  { code: 'NO_BUDGET', exportBucket: 'Vertical Marketing' },
   { code: 'NO_AUTHORITY', exportBucket: 'Sales Ops' },
   { code: 'TIMING', exportBucket: 'Sales Ops' },
-  { code: 'FIT_PRODUCT', exportBucket: 'Product Marketing' },
+  { code: 'FIT_VERTICAL', exportBucket: 'Vertical Marketing' },
   { code: 'FIT_GEO', exportBucket: 'GTM' },
   { code: 'OTHER', exportBucket: 'Sales Ops' },
 ] as const;
@@ -84,25 +84,25 @@ export const DISCOVERY_TEMPLATES = [
   {
     code: 'DISC_SYNTIX_PHARMA',
     vertical: 'PHARMACY',
-    productFamily: 'SYNTIX_PHARMA',
+    verticalFamily: 'SYNTIX_PHARMA',
     fields: ['profile', 'sites', 'users', 'warehouses', 'pain', 'fit'],
   },
   {
     code: 'DISC_OKAPI_RESTAURANT',
     vertical: 'RESTAURANT',
-    productFamily: 'OKAPI_RESTAURANT',
+    verticalFamily: 'OKAPI_RESTAURANT',
     fields: ['profile', 'sites', 'covers', 'posTerminals', 'pain', 'fit'],
   },
   {
     code: 'DISC_OKAPI_RETAIL',
     vertical: 'RETAIL',
-    productFamily: 'OKAPI_RETAIL',
+    verticalFamily: 'OKAPI_RETAIL',
     fields: ['profile', 'sites', 'users', 'registers', 'pain', 'fit'],
   },
   {
     code: 'DISC_OKAPI_HOSPITALITY',
     vertical: 'HOSPITALITY',
-    productFamily: 'OKAPI_HOSPITALITY',
+    verticalFamily: 'OKAPI_HOSPITALITY',
     fields: ['profile', 'sites', 'rooms', 'posTerminals', 'pain', 'fit'],
   },
 ] as const;

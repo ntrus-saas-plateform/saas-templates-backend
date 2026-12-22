@@ -40,7 +40,7 @@ export class DurableSubscriptionProvisioningAdapter
       authorization,
       source: 'P5_COORDINATION',
       expectedAccountId: input.accountId,
-      expectedProductId: input.productId,
+      expectedVerticalId: input.verticalId,
       expectedSubscriptionId: input.subscriptionId,
     });
 

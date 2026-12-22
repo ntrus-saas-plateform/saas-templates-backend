@@ -16,7 +16,7 @@ describe('workflow application', () => {
     ).toBe(false);
     expect(
       definitionRequiresProvisioningAuthorization({
-        steps: [{ key: 'a', type: 'HANDLER', handlerKey: 'product_control.handshake' }],
+        steps: [{ key: 'a', type: 'HANDLER', handlerKey: 'vertical_control.handshake' }],
       }),
     ).toBe(false);
     expect(
@@ -38,11 +38,11 @@ describe('workflow application', () => {
     ).toBe(true);
   });
 
-  it('registers noop + product_control foundation + unimplemented mutative handlers', async () => {
+  it('registers noop + vertical_control foundation + unimplemented mutative handlers', async () => {
     const registry = new WorkflowHandlerRegistry();
     expect(registry.has('noop:approve')).toBe(true);
     expect(registry.has('noop:checkpoint')).toBe(true);
-    expect(registry.has('product_control.handshake')).toBe(true);
+    expect(registry.has('vertical_control.handshake')).toBe(true);
     expect(registry.has('unavailable:p75')).toBe(true);
     expect(registry.has('unavailable:p76')).toBe(true);
     expect(registry.has('unavailable:p77')).toBe(true);

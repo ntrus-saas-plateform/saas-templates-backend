@@ -91,7 +91,7 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
       code: str(row.code),
       name: str(row.name),
       description: strOrNull(row.description),
-      productId: strOrNull(row.product_id),
+      verticalId: strOrNull(row.vertical_id),
       deploymentProfileCode: strOrNull(row.deployment_profile_code),
       templateStatus: str(row.template_status),
       stepPlan: asJson(row.step_plan, []),
@@ -109,7 +109,7 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
     return {
       id: str(row.id),
       tenantId: str(row.tenant_id),
-      productId: str(row.product_id),
+      verticalId: str(row.vertical_id),
       subscriptionId: strOrNull(row.subscription_id),
       accountId: strOrNull(row.account_id),
       templateId: strOrNull(row.template_id),
@@ -180,7 +180,7 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
       id: str(row.id),
       journeyId: str(row.journey_id),
       tenantId: str(row.tenant_id),
-      productId: str(row.product_id),
+      verticalId: str(row.vertical_id),
       operation: str(row.operation),
       workflowId: strOrNull(row.workflow_id),
       outcome: str(row.outcome),
@@ -224,7 +224,7 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
     try {
       const rows = await this.q(
         `INSERT INTO edge_p7_onboarding_templates (
-           id, code, name, description, product_id, deployment_profile_code,
+           id, code, name, description, vertical_id, deployment_profile_code,
            template_status, step_plan, sla_policy, metadata, created_by, updated_by, version
          ) VALUES (
            COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6,
@@ -235,7 +235,7 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
           input.code,
           input.name,
           input.description,
-          input.productId,
+          input.verticalId,
           input.deploymentProfileCode,
           input.templateStatus ?? OnboardingTemplateStatus.DRAFT,
           JSON.stringify(input.stepPlan ?? []),
@@ -267,7 +267,7 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
 
   async listTemplates(filter: {
     status?: string;
-    productId?: string;
+    verticalId?: string;
     q?: string;
     limit?: number;
     offset?: number;
@@ -280,9 +280,9 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
       params.push(filter.status);
       where.push(`template_status = $${params.length}`);
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
     if (filter.q) {
       params.push(`%${filter.q}%`);
@@ -313,7 +313,7 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
       `UPDATE edge_p7_onboarding_templates SET
          name = COALESCE($3, name),
          description = COALESCE($4, description),
-         product_id = COALESCE($5, product_id),
+         vertical_id = COALESCE($5, vertical_id),
          deployment_profile_code = COALESCE($6, deployment_profile_code),
          template_status = COALESCE($7, template_status),
          step_plan = COALESCE($8::jsonb, step_plan),
@@ -329,7 +329,7 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
         expectedVersion,
         patch.name ?? null,
         patch.description === undefined ? null : patch.description,
-        patch.productId === undefined ? null : patch.productId,
+        patch.verticalId === undefined ? null : patch.verticalId,
         patch.deploymentProfileCode === undefined ? null : patch.deploymentProfileCode,
         patch.templateStatus ?? null,
         patch.stepPlan ? JSON.stringify(patch.stepPlan) : null,
@@ -353,7 +353,7 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
     try {
       const rows = await this.q(
         `INSERT INTO edge_p7_onboarding_journeys (
-           id, tenant_id, product_id, subscription_id, account_id, template_id,
+           id, tenant_id, vertical_id, subscription_id, account_id, template_id,
            activation_record_id, provisioning_request_id, authorization_row_id,
            authorization_version, journey_status, current_step_key, workflow_id,
            started_at, closed_at, handover_evidence_ref, failure_code, failure_message,
@@ -366,7 +366,7 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
         [
           input.id ?? null,
           input.tenantId,
-          input.productId,
+          input.verticalId,
           input.subscriptionId,
           input.accountId,
           input.templateId,
@@ -391,7 +391,7 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
       );
       return this.mapJourney(rows[0]!);
     } catch (err) {
-      this.rethrow(err, 'Active onboarding journey already exists for tenant/product');
+      this.rethrow(err, 'Active onboarding journey already exists for tenant/vertical');
     }
   }
 
@@ -402,21 +402,21 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
 
   async getActiveJourney(
     tenantId: string,
-    productId: string,
+    verticalId: string,
   ): Promise<OnboardingJourneyRecord | null> {
     const rows = await this.q(
       `SELECT * FROM edge_p7_onboarding_journeys
-       WHERE tenant_id = $1 AND product_id = $2
+       WHERE tenant_id = $1 AND vertical_id = $2
          AND journey_status NOT IN ('CLOSED','CANCELLED','SUPERSEDED')
        ORDER BY created_at DESC LIMIT 1`,
-      [tenantId, productId],
+      [tenantId, verticalId],
     );
     return rows[0] ? this.mapJourney(rows[0]) : null;
   }
 
   async listJourneys(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     status?: string;
     activationRecordId?: string;
     templateId?: string;
@@ -432,9 +432,9 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
       params.push(filter.tenantId);
       where.push(`tenant_id = $${params.length}`);
     }
-    if (filter.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
     if (filter.status) {
       params.push(filter.status);
@@ -703,7 +703,7 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
   ): Promise<OnboardingRunRecord> {
     const rows = await this.q(
       `INSERT INTO edge_p7_onboarding_runs (
-         id, journey_id, tenant_id, product_id, operation,
+         id, journey_id, tenant_id, vertical_id, operation,
          workflow_id, outcome, error_code, error_message, observed_state, evidence,
          started_at, finished_at, performed_by, correlation_id
        ) VALUES (
@@ -714,7 +714,7 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
         input.id ?? null,
         input.journeyId,
         input.tenantId,
-        input.productId,
+        input.verticalId,
         input.operation,
         input.workflowId,
         input.outcome,

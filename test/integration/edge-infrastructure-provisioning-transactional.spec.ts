@@ -33,7 +33,7 @@ describe.skipIf(!runTestcontainers)(
     let container: StartedPostgreSqlContainer;
     let pool: pg.Pool;
     let providerId: string;
-    let productId: string;
+    let verticalId: string;
     let seq = 0;
 
     const cpDb = { getPool: () => pool };
@@ -87,16 +87,16 @@ describe.skipIf(!runTestcontainers)(
     beforeEach(async () => {
       seq += 1;
       const vertical = randomUUID();
-      productId = randomUUID();
+      verticalId = randomUUID();
       await pool.query(
         `INSERT INTO edge_verticals (id, code, slug, display_name, status)
          VALUES ($1,$2,$2,$3,'DRAFT')`,
         [vertical, `p76-v-${seq}`, `P76 V ${seq}`],
       );
       await pool.query(
-        `INSERT INTO edge_products (id, code, slug, name, vertical_id, lifecycle_status, commercial_availability)
+        `INSERT INTO edge_verticals (id, code, slug, name, vertical_id, lifecycle_status, commercial_availability)
          VALUES ($1,$2,$2,$3,$4,'PUBLISHED','AVAILABLE')`,
-        [productId, `p76-p-${seq}`, `Product ${seq}`, vertical],
+        [verticalId, `p76-p-${seq}`, `Vertical ${seq}`, vertical],
       );
       const prov = await pool.query<{ id: string }>(
         `SELECT id FROM edge_p7_infrastructure_providers WHERE code = 'local-managed-v1'`,
@@ -113,7 +113,7 @@ describe.skipIf(!runTestcontainers)(
         actorId: ACTOR,
         correlationId: randomUUID(),
         tenantId: randomUUID(),
-        productId,
+        verticalId,
         providerId,
         region: 'local',
         databaseEngine: DatabaseEngine.POSTGRESQL,
@@ -156,7 +156,7 @@ describe.skipIf(!runTestcontainers)(
           actorId: ACTOR,
           correlationId: randomUUID(),
           tenantId: randomUUID(),
-          productId,
+          verticalId,
           providerId,
           region: 'local',
           databaseEngine: DatabaseEngine.POSTGRESQL,
@@ -196,7 +196,7 @@ describe.skipIf(!runTestcontainers)(
         actorId: ACTOR,
         correlationId: randomUUID(),
         tenantId: randomUUID(),
-        productId,
+        verticalId,
         providerId,
         region: 'local',
         databaseEngine: DatabaseEngine.POSTGRESQL,

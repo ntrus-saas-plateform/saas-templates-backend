@@ -2,7 +2,7 @@ import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-er
 import {
   findAhaMomentDefinition,
   listAhaMomentsForSegment,
-  type AhaProductSegment,
+  type AhaVerticalSegment,
 } from './aha-moments.js';
 
 /**
@@ -14,9 +14,9 @@ export type AdoptionEventSource = 'BB' | 'EDGE_OPS' | 'MANUAL';
 export type AdoptionEventRecord = {
   readonly id: string;
   readonly subscriptionId: string;
-  readonly productTenantRef: string | null;
+  readonly verticalTenantRef: string | null;
   readonly eventCode: string;
-  readonly productSegment: AhaProductSegment;
+  readonly verticalSegment: AhaVerticalSegment;
   readonly occurredAt: Date;
   readonly source: AdoptionEventSource;
   readonly correlationId: string | null;
@@ -26,7 +26,7 @@ export type AdoptionEventRecord = {
 
 export type IngestAdoptionEventInput = {
   readonly subscriptionId: string;
-  readonly productTenantRef?: string | null;
+  readonly verticalTenantRef?: string | null;
   readonly eventCode: string;
   readonly occurredAt?: Date | string | null;
   readonly source?: AdoptionEventSource;
@@ -36,7 +36,7 @@ export type IngestAdoptionEventInput = {
 
 export function assertIngestableAdoptionEvent(input: IngestAdoptionEventInput): {
   eventCode: string;
-  productSegment: AhaProductSegment;
+  verticalSegment: AhaVerticalSegment;
   occurredAt: Date;
   source: AdoptionEventSource;
 } {
@@ -69,14 +69,14 @@ export function assertIngestableAdoptionEvent(input: IngestAdoptionEventInput): 
   }
   return {
     eventCode: code,
-    productSegment: def.productSegment,
+    verticalSegment: def.verticalSegment,
     occurredAt,
     source,
   };
 }
 
 export type AhaCompletionSnapshot = {
-  readonly segment: AhaProductSegment;
+  readonly segment: AhaVerticalSegment;
   readonly requiredCodes: readonly string[];
   readonly completedCodes: readonly string[];
   readonly completionPct: number;
@@ -85,7 +85,7 @@ export type AhaCompletionSnapshot = {
 };
 
 export function computeAhaCompletion(
-  segment: AhaProductSegment,
+  segment: AhaVerticalSegment,
   events: readonly Pick<AdoptionEventRecord, 'eventCode'>[],
 ): AhaCompletionSnapshot {
   const required = listAhaMomentsForSegment(segment).map((m) => m.code);

@@ -12,17 +12,17 @@ import {
   RuntimeEnvironmentType,
   TechnicalVersionStatus,
   type DeploymentProfile,
-  type ProductControlContract,
-  type ProductPlatform,
-  type ProductRegistryRecord,
-  type ProductTechnicalVersion,
+  type VerticalControlContract,
+  type VerticalPlatform,
+  type VerticalRegistryRecord,
+  type VerticalTechnicalVersion,
   type RuntimeEnvironment,
 } from './registry.types.js';
 
-function baseProduct(over: Partial<ProductRegistryRecord> = {}): ProductRegistryRecord {
+function baseVertical(over: Partial<VerticalRegistryRecord> = {}): VerticalRegistryRecord {
   return {
     id: 'pr-1',
-    productId: 'prod-1',
+    verticalId: 'prod-1',
     code: 'CRM',
     name: 'CRM',
     description: null,
@@ -47,11 +47,11 @@ function baseProduct(over: Partial<ProductRegistryRecord> = {}): ProductRegistry
 }
 
 function baseVersion(
-  over: Partial<ProductTechnicalVersion> = {},
-): ProductTechnicalVersion {
+  over: Partial<VerticalTechnicalVersion> = {},
+): VerticalTechnicalVersion {
   return {
     id: 'ver-1',
-    productRegistryId: 'pr-1',
+    verticalRegistryId: 'pr-1',
     technicalVersion: '1.0.0',
     releaseChannel: 'STABLE',
     versionStatus: TechnicalVersionStatus.PUBLISHED,
@@ -74,7 +74,7 @@ function baseVersion(
   };
 }
 
-function basePlatform(over: Partial<ProductPlatform> = {}): ProductPlatform {
+function basePlatform(over: Partial<VerticalPlatform> = {}): VerticalPlatform {
   return {
     id: 'plat-1',
     code: 'shared-1',
@@ -82,7 +82,7 @@ function basePlatform(over: Partial<ProductPlatform> = {}): ProductPlatform {
     description: null,
     platformType: PlatformType.SHARED_SAAS_PLATFORM,
     businessBackendId: null,
-    allowedProductIds: ['prod-1'],
+    allowedVerticalIds: ['prod-1'],
     supportedEnvironmentTypes: ['PRODUCTION'],
     supportedProfileCodes: ['SHARED_SAAS'],
     connectivityReference: null,
@@ -146,7 +146,7 @@ function baseProfile(over: Partial<DeploymentProfile> = {}): DeploymentProfile {
     backupRequirements: {},
     availabilityRequirements: {},
     disasterRecoveryRequirements: {},
-    compatibleProductIds: ['prod-1'],
+    compatibleVerticalIds: ['prod-1'],
     compatiblePlatformTypes: [PlatformType.SHARED_SAAS_PLATFORM],
     compatibleEnvironmentTypes: ['PRODUCTION'],
     certificationStatus: CertificationStatus.CERTIFIED,
@@ -161,10 +161,10 @@ function baseProfile(over: Partial<DeploymentProfile> = {}): DeploymentProfile {
   };
 }
 
-function baseContract(over: Partial<ProductControlContract> = {}): ProductControlContract {
+function baseContract(over: Partial<VerticalControlContract> = {}): VerticalControlContract {
   return {
     id: 'ctr-1',
-    productId: 'prod-1',
+    verticalId: 'prod-1',
     platformId: 'plat-1',
     contractCode: 'crm-ctrl',
     contractVersion: '1.0.0',
@@ -195,17 +195,17 @@ function baseContract(over: Partial<ProductControlContract> = {}): ProductContro
 
 function evaluate(
   over: {
-    product?: Partial<ProductRegistryRecord>;
-    technicalVersion?: Partial<ProductTechnicalVersion>;
-    platform?: Partial<ProductPlatform>;
+    vertical?: Partial<VerticalRegistryRecord>;
+    technicalVersion?: Partial<VerticalTechnicalVersion>;
+    platform?: Partial<VerticalPlatform>;
     environment?: Partial<RuntimeEnvironment>;
     profile?: Partial<DeploymentProfile>;
-    contract?: Partial<ProductControlContract>;
+    contract?: Partial<VerticalControlContract>;
     now?: Date;
   } = {},
 ) {
   return evaluateRegistryCompatibility({
-    product: baseProduct(over.product),
+    vertical: baseVertical(over.vertical),
     technicalVersion: baseVersion(over.technicalVersion),
     platform: basePlatform(over.platform),
     environment: baseEnv(over.environment),
@@ -223,9 +223,9 @@ describe('evaluateRegistryCompatibility (fail-closed)', () => {
   });
 
   describe('blockers', () => {
-    it('rejects uncertified / non-provisionable product', () => {
+    it('rejects uncertified / non-provisionable vertical', () => {
       const result = evaluate({
-        product: {
+        vertical: {
           registryStatus: RegistryLifecycleStatus.DRAFT,
           certificationStatus: CertificationStatus.UNCERTIFIED,
           provisionable: false,
@@ -287,8 +287,8 @@ describe('evaluateRegistryCompatibility (fail-closed)', () => {
       expect(result.result).toBe(CompatibilityResult.INCOMPATIBLE);
     });
 
-    it('rejects contract product mismatch', () => {
-      const result = evaluate({ contract: { productId: 'other' } });
+    it('rejects contract vertical mismatch', () => {
+      const result = evaluate({ contract: { verticalId: 'other' } });
       expect(result.result).toBe(CompatibilityResult.INCOMPATIBLE);
     });
 
@@ -313,47 +313,47 @@ describe('evaluateRegistryCompatibility (fail-closed)', () => {
 
     it('rejects mutual allowlist mismatch when both lists declared', () => {
       const result = evaluate({
-        product: { compatiblePlatformIds: ['other-plat'] },
-        platform: { allowedProductIds: ['other-prod'] },
+        vertical: { compatiblePlatformIds: ['other-plat'] },
+        platform: { allowedVerticalIds: ['other-prod'] },
       });
       expect(result.result).toBe(CompatibilityResult.INCOMPATIBLE);
     });
 
-    it('rejects platform allowlist without product when both declared', () => {
+    it('rejects platform allowlist without vertical when both declared', () => {
       const result = evaluate({
-        platform: { allowedProductIds: ['other-prod'] },
+        platform: { allowedVerticalIds: ['other-prod'] },
       });
       expect(result.result).toBe(CompatibilityResult.INCOMPATIBLE);
     });
 
-    it('rejects product platform list without platform when both declared', () => {
+    it('rejects vertical platform list without platform when both declared', () => {
       const result = evaluate({
-        product: { compatiblePlatformIds: ['other-plat'] },
+        vertical: { compatiblePlatformIds: ['other-plat'] },
       });
       expect(result.result).toBe(CompatibilityResult.INCOMPATIBLE);
     });
   });
 
   describe('empty allowlists → REQUIRES_REVIEW', () => {
-    it('product↔platform when either allowlist empty', () => {
+    it('vertical↔platform when either allowlist empty', () => {
       expect(
         evaluate({
-          product: { compatiblePlatformIds: [] },
-          platform: { allowedProductIds: ['prod-1'] },
+          vertical: { compatiblePlatformIds: [] },
+          platform: { allowedVerticalIds: ['prod-1'] },
         }).result,
       ).toBe(CompatibilityResult.REQUIRES_REVIEW);
 
       expect(
         evaluate({
-          product: { compatiblePlatformIds: ['plat-1'] },
-          platform: { allowedProductIds: [] },
+          vertical: { compatiblePlatformIds: ['plat-1'] },
+          platform: { allowedVerticalIds: [] },
         }).result,
       ).toBe(CompatibilityResult.REQUIRES_REVIEW);
 
       expect(
         evaluate({
-          product: { compatiblePlatformIds: [] },
-          platform: { allowedProductIds: [] },
+          vertical: { compatiblePlatformIds: [] },
+          platform: { allowedVerticalIds: [] },
         }).result,
       ).toBe(CompatibilityResult.REQUIRES_REVIEW);
     });
@@ -364,20 +364,20 @@ describe('evaluateRegistryCompatibility (fail-closed)', () => {
       ).toBe(CompatibilityResult.REQUIRES_REVIEW);
     });
 
-    it('product.compatibleProfileIds empty', () => {
-      expect(evaluate({ product: { compatibleProfileIds: [] } }).result).toBe(
+    it('vertical.compatibleProfileIds empty', () => {
+      expect(evaluate({ vertical: { compatibleProfileIds: [] } }).result).toBe(
         CompatibilityResult.REQUIRES_REVIEW,
       );
     });
 
-    it('product.compatibleEnvironmentIds empty', () => {
-      expect(evaluate({ product: { compatibleEnvironmentIds: [] } }).result).toBe(
+    it('vertical.compatibleEnvironmentIds empty', () => {
+      expect(evaluate({ vertical: { compatibleEnvironmentIds: [] } }).result).toBe(
         CompatibilityResult.REQUIRES_REVIEW,
       );
     });
 
-    it('product.compatibleContractIds empty', () => {
-      expect(evaluate({ product: { compatibleContractIds: [] } }).result).toBe(
+    it('vertical.compatibleContractIds empty', () => {
+      expect(evaluate({ vertical: { compatibleContractIds: [] } }).result).toBe(
         CompatibilityResult.REQUIRES_REVIEW,
       );
     });
@@ -412,8 +412,8 @@ describe('evaluateRegistryCompatibility (fail-closed)', () => {
       ).toBe(CompatibilityResult.REQUIRES_REVIEW);
     });
 
-    it('profile.compatibleProductIds empty', () => {
-      expect(evaluate({ profile: { compatibleProductIds: [] } }).result).toBe(
+    it('profile.compatibleVerticalIds empty', () => {
+      expect(evaluate({ profile: { compatibleVerticalIds: [] } }).result).toBe(
         CompatibilityResult.REQUIRES_REVIEW,
       );
     });
@@ -438,21 +438,21 @@ describe('evaluateRegistryCompatibility (fail-closed)', () => {
       ).toBe(CompatibilityResult.INCOMPATIBLE);
     });
 
-    it('product.compatibleProfileIds mismatch', () => {
+    it('vertical.compatibleProfileIds mismatch', () => {
       expect(
-        evaluate({ product: { compatibleProfileIds: ['other-prof'] } }).result,
+        evaluate({ vertical: { compatibleProfileIds: ['other-prof'] } }).result,
       ).toBe(CompatibilityResult.INCOMPATIBLE);
     });
 
-    it('product.compatibleEnvironmentIds mismatch', () => {
+    it('vertical.compatibleEnvironmentIds mismatch', () => {
       expect(
-        evaluate({ product: { compatibleEnvironmentIds: ['other-env'] } }).result,
+        evaluate({ vertical: { compatibleEnvironmentIds: ['other-env'] } }).result,
       ).toBe(CompatibilityResult.INCOMPATIBLE);
     });
 
-    it('product.compatibleContractIds mismatch', () => {
+    it('vertical.compatibleContractIds mismatch', () => {
       expect(
-        evaluate({ product: { compatibleContractIds: ['other-ctr'] } }).result,
+        evaluate({ vertical: { compatibleContractIds: ['other-ctr'] } }).result,
       ).toBe(CompatibilityResult.INCOMPATIBLE);
     });
 
@@ -492,9 +492,9 @@ describe('evaluateRegistryCompatibility (fail-closed)', () => {
       ).toBe(CompatibilityResult.INCOMPATIBLE);
     });
 
-    it('profile.compatibleProductIds mismatch', () => {
+    it('profile.compatibleVerticalIds mismatch', () => {
       expect(
-        evaluate({ profile: { compatibleProductIds: ['other-prod'] } }).result,
+        evaluate({ profile: { compatibleVerticalIds: ['other-prod'] } }).result,
       ).toBe(CompatibilityResult.INCOMPATIBLE);
     });
 
@@ -544,27 +544,27 @@ describe('evaluateRegistryCompatibility (fail-closed)', () => {
   });
 
   describe('capabilities', () => {
-    it('product caps with empty platform/env lists → REQUIRES_REVIEW', () => {
+    it('vertical caps with empty platform/env lists → REQUIRES_REVIEW', () => {
       const result = evaluate({
-        product: { declaredCapabilities: ['billing'] },
+        vertical: { declaredCapabilities: ['billing'] },
         platform: { declaredCapabilities: [] },
         environment: { availableCapabilities: [] },
       });
       expect(result.result).toBe(CompatibilityResult.REQUIRES_REVIEW);
     });
 
-    it('product caps missing from platform/env → INCOMPATIBLE', () => {
+    it('vertical caps missing from platform/env → INCOMPATIBLE', () => {
       const result = evaluate({
-        product: { declaredCapabilities: ['billing', 'sso'] },
+        vertical: { declaredCapabilities: ['billing', 'sso'] },
         platform: { declaredCapabilities: ['billing'] },
         environment: { availableCapabilities: ['billing'] },
       });
       expect(result.result).toBe(CompatibilityResult.INCOMPATIBLE);
     });
 
-    it('product caps present on platform and env → COMPATIBLE', () => {
+    it('vertical caps present on platform and env → COMPATIBLE', () => {
       const result = evaluate({
-        product: { declaredCapabilities: ['billing'] },
+        vertical: { declaredCapabilities: ['billing'] },
         platform: { declaredCapabilities: ['billing', 'sso'] },
         environment: { availableCapabilities: ['billing'] },
       });

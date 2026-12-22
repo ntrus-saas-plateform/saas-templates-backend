@@ -3,7 +3,7 @@ import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-er
 import {
   assertCapabilityCommerciallyIncludable,
   assertMarketStatusTransition,
-  assertSameProductOwnership,
+  assertSameVerticalOwnership,
   canTransitionMarketStatus,
   CommercialInclusionType,
   CommercialReadinessResult,
@@ -17,11 +17,11 @@ import {
 } from './pricing-math.js';
 
 describe('commercial ownership', () => {
-  it('rejects cross-product association', () => {
+  it('rejects cross-vertical association', () => {
     expect(() =>
-      assertSameProductOwnership({
-        productId: 'prod-a',
-        otherProductId: 'prod-b',
+      assertSameVerticalOwnership({
+        verticalId: 'prod-a',
+        otherVerticalId: 'prod-b',
         context: 'addon-plan',
       }),
     ).toThrow(DomainError);
@@ -94,7 +94,7 @@ describe('capability commercial inclusion', () => {
 describe('commercial readiness', () => {
   it('skips plan tier when requirePlanTier is false', () => {
     const result = evaluateCommercialReadiness({
-      productLifecycleStatus: 'PUBLISHED',
+      verticalLifecycleStatus: 'PUBLISHED',
       hasPlanTier: false,
       requirePlanTier: false,
       capabilityRefs: [],
@@ -105,7 +105,7 @@ describe('commercial readiness', () => {
 
   it('blocks enterprise without deployment profile', () => {
     const result = evaluateCommercialReadiness({
-      productLifecycleStatus: 'PUBLISHED',
+      verticalLifecycleStatus: 'PUBLISHED',
       hasPlanTier: false,
       requirePlanTier: false,
       capabilityRefs: [],
@@ -117,9 +117,9 @@ describe('commercial readiness', () => {
     expect(result.blockers).toContain('deployment_profile_missing');
   });
 
-  it('blocks unpublished product and bad capability', () => {
+  it('blocks unpublished vertical and bad capability', () => {
     const result = evaluateCommercialReadiness({
-      productLifecycleStatus: 'DRAFT',
+      verticalLifecycleStatus: 'DRAFT',
       hasPlanTier: true,
       capabilityRefs: [
         {
@@ -129,7 +129,7 @@ describe('commercial readiness', () => {
         },
       ],
       inclusions: [{ capabilityId: 'c1', inclusionType: CommercialInclusionType.INCLUDED }],
-      requireProductPublished: true,
+      requireVerticalPublished: true,
       forbidUnvalidatedCapabilities: true,
     });
     expect(result.result).toBe(CommercialReadinessResult.BLOCKED);

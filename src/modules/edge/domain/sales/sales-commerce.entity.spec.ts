@@ -144,7 +144,7 @@ describe('contracts & orders & handoff', () => {
     expect(() =>
       assertHandoffPackageComplete({
         accountId: 'a',
-        productId: 'p',
+        verticalId: 'p',
         commercialTermsPresent: true,
         requireContract: true,
         contractExecutedWhenRequired: false,

@@ -11,7 +11,7 @@ import {
 
 const basePlan = {
   tenantId: 't1',
-  productId: 'p1',
+  verticalId: 'p1',
   providerId: 'prov1',
   region: 'local',
   databaseEngine: DatabaseEngine.POSTGRESQL,
@@ -51,14 +51,14 @@ describe('resource-plan', () => {
   it('computes stable fingerprint', () => {
     const a = computePlanFingerprint({
       tenantId: 't1',
-      productId: 'p1',
+      verticalId: 'p1',
       providerId: 'prov1',
       region: 'local',
       databaseEngine: DatabaseEngine.POSTGRESQL,
     });
     const b = computePlanFingerprint({
       tenantId: 't1',
-      productId: 'p1',
+      verticalId: 'p1',
       providerId: 'prov1',
       region: 'local',
       databaseEngine: DatabaseEngine.POSTGRESQL,

@@ -273,7 +273,7 @@ export class CreateDraftInvoiceFromSubscriptionUseCase {
         taxRate: null,
         taxAmount: l.taxAmount ?? '0',
         lineTotal,
-        productRef: sub.productId,
+        verticalRef: sub.verticalId,
         planRef: l.planRef ?? sub.planId,
         metadata: meta,
       };

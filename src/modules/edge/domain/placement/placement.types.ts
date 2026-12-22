@@ -90,9 +90,9 @@ export type PlacementRequestRecord = {
   authorizationVersion: number;
   accountId: string;
   subscriptionId: string;
-  productId: string;
-  productTenantId: string | null;
-  productRegistryId: string;
+  verticalId: string;
+  verticalTenantId: string | null;
+  verticalRegistryId: string;
   technicalVersionId: string;
   platformId: string | null;
   contractId: string;

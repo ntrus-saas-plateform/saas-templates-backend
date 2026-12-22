@@ -3,7 +3,7 @@ import {
   assertCapabilityCommerciallyIncludable,
   assertMarketStatusTransition,
   assertPublicationAllowed,
-  assertSameProductOwnership,
+  assertSameVerticalOwnership,
   CommercialInclusionType,
   evaluateCommercialReadiness,
   PlanTier,
@@ -28,7 +28,7 @@ import {
   type PricingTier,
 } from '../../domain/commercial/pricing-math.js';
 import type { CommercialRepositoryPort } from '../../domain/ports/commercial-repository.port.js';
-import type { ProductRepositoryPort } from '../../domain/ports/product-repository.port.js';
+import type { VerticalCatalogRepositoryPort } from '../../domain/ports/vertical-catalog-repository.port.js';
 import type { VerticalRepositoryPort } from '../../domain/ports/vertical-repository.port.js';
 import type { CapabilityRepositoryPort } from '../../domain/ports/capability-repository.port.js';
 import type { ControlPlaneOutboxTransactionService } from '../../../../shared/messaging/control-plane-outbox-transaction.service.js';
@@ -119,7 +119,7 @@ export class TransitionCommercialMarketStatusUseCase {
 export class CreateIcpUseCase {
   constructor(
     private readonly commercial: CommercialRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly catalogs: VerticalCatalogRepositoryPort,
     private readonly verticals: VerticalRepositoryPort,
     private readonly outbox?: ControlPlaneOutboxTransactionService,
   ) {}
@@ -130,25 +130,24 @@ export class CreateIcpUseCase {
     name: string;
     description?: string | null;
     verticalId: string;
-    productId: string;
     attributes?: Record<string, unknown>;
     scoring?: Record<string, unknown>;
     segmentIds?: readonly string[];
   }) {
-    const product = await this.products.findById(input.productId);
-    if (!product) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
+    const vertical = await this.catalogs.findById(input.verticalId);
+    if (!vertical) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
     if (!(await this.verticals.findById(input.verticalId))) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
     }
-    assertSameProductOwnership({
-      productId: product.id,
-      otherProductId: product.id,
+    assertSameVerticalOwnership({
+      verticalId: vertical.id,
+      otherVerticalId: vertical.id,
       context: 'icp',
     });
-    if (product.verticalId !== input.verticalId) {
+    if (vertical.verticalId !== input.verticalId) {
       throw new DomainError(
         ErrorCode.VALIDATION_ERROR,
-        'ICP vertical must match product vertical',
+        'ICP vertical must match vertical vertical',
       );
     }
     const icp = await this.commercial.createIcp({ ...input, createdBy: input.actorId });
@@ -157,7 +156,7 @@ export class CreateIcpUseCase {
         actorId: input.actorId,
         correlationId: icp.id,
         icpId: icp.id,
-        productId: icp.productId,
+        verticalId: icp.verticalId,
         code: icp.code,
       });
       await this.outbox.runWithOutbox(EDGE_COMMERCIAL_OUTBOX_TENANT, async (_c, enqueue) => {
@@ -170,15 +169,15 @@ export class CreateIcpUseCase {
 
 export class ListIcpsUseCase {
   constructor(private readonly commercial: CommercialRepositoryPort) {}
-  execute(productId?: string) {
-    return this.commercial.listIcps(productId);
+  execute(verticalId?: string) {
+    return this.commercial.listIcps(verticalId);
   }
 }
 
 export class CreateSolutionPackageUseCase {
   constructor(
     private readonly commercial: CommercialRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly catalogs: VerticalCatalogRepositoryPort,
   ) {}
 
   async execute(input: {
@@ -186,14 +185,14 @@ export class CreateSolutionPackageUseCase {
     code: string;
     name: string;
     description?: string | null;
-    productId: string;
+    verticalId: string;
     packageType?: string | null;
   }) {
-    const product = await this.products.findById(input.productId);
-    if (!product) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
+    const vertical = await this.catalogs.findById(input.verticalId);
+    if (!vertical) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
     return this.commercial.createPackage({
       ...input,
-      verticalId: product.verticalId,
+      verticalId: vertical.verticalId,
       createdBy: input.actorId,
     });
   }
@@ -296,15 +295,15 @@ export class AddPackageCapabilityUseCase {
 
 export class ListPackagesUseCase {
   constructor(private readonly commercial: CommercialRepositoryPort) {}
-  execute(productId?: string) {
-    return this.commercial.listPackages(productId);
+  execute(verticalId?: string) {
+    return this.commercial.listPackages(verticalId);
   }
 }
 
 export class CreateCommercialPlanUseCase {
   constructor(
     private readonly commercial: CommercialRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly catalogs: VerticalCatalogRepositoryPort,
   ) {}
 
   async execute(input: {
@@ -312,24 +311,24 @@ export class CreateCommercialPlanUseCase {
     code: string;
     name: string;
     description?: string | null;
-    productId: string;
+    verticalId: string;
     planTier: PlanTier;
     solutionPackageId?: string | null;
   }) {
-    const product = await this.products.findById(input.productId);
-    if (!product) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
+    const vertical = await this.catalogs.findById(input.verticalId);
+    if (!vertical) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
     if (input.solutionPackageId) {
       const pkg = await this.commercial.getPackage(input.solutionPackageId);
       if (!pkg) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Solution package not found');
-      assertSameProductOwnership({
-        productId: product.id,
-        otherProductId: pkg.productId,
+      assertSameVerticalOwnership({
+        verticalId: vertical.id,
+        otherVerticalId: pkg.verticalId,
         context: 'plan-package',
       });
     }
     return this.commercial.createPlan({
       ...input,
-      verticalId: product.verticalId,
+      verticalId: vertical.verticalId,
       createdBy: input.actorId,
     });
   }
@@ -384,15 +383,15 @@ export class AddPlanCapabilityUseCase {
 
 export class ListCommercialPlansUseCase {
   constructor(private readonly commercial: CommercialRepositoryPort) {}
-  execute(productId?: string) {
-    return this.commercial.listPlans(productId);
+  execute(verticalId?: string) {
+    return this.commercial.listPlans(verticalId);
   }
 }
 
 export class CreateCommercialAddonUseCase {
   constructor(
     private readonly commercial: CommercialRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly catalogs: VerticalCatalogRepositoryPort,
   ) {}
 
   async execute(input: {
@@ -400,11 +399,11 @@ export class CreateCommercialAddonUseCase {
     code: string;
     name: string;
     description?: string | null;
-    productId: string;
+    verticalId: string;
     addonType?: string;
   }) {
-    if (!(await this.products.findById(input.productId))) {
-      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
+    if (!(await this.catalogs.findById(input.verticalId))) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
     }
     return this.commercial.createAddon({ ...input, createdBy: input.actorId });
   }
@@ -501,9 +500,9 @@ export class LinkAddonToPlanUseCase {
     const plan = await this.commercial.getPlan(input.planId);
     if (!addon) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Add-on not found');
     if (!plan) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Plan not found');
-    assertSameProductOwnership({
-      productId: addon.productId,
-      otherProductId: plan.productId,
+    assertSameVerticalOwnership({
+      verticalId: addon.verticalId,
+      otherVerticalId: plan.verticalId,
       context: 'addon-plan',
     });
     await this.commercial.linkAddonToPlan({
@@ -518,19 +517,19 @@ export class LinkAddonToPlanUseCase {
 export class CreatePriceBookUseCase {
   constructor(
     private readonly commercial: CommercialRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly catalogs: VerticalCatalogRepositoryPort,
   ) {}
 
   async execute(input: {
     actorId: string;
     code: string;
     name: string;
-    productId: string;
+    verticalId: string;
     currency: string;
     geographicScope?: string | null;
   }) {
-    if (!(await this.products.findById(input.productId))) {
-      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
+    if (!(await this.catalogs.findById(input.verticalId))) {
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
     }
     return this.commercial.createPriceBook({
       ...input,
@@ -568,9 +567,9 @@ export class AddPriceBookEntryUseCase {
     if (input.commercialItemType === 'PLAN') {
       const plan = await this.commercial.getPlan(input.commercialItemId);
       if (!plan) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Plan not found');
-      assertSameProductOwnership({
-        productId: book.productId,
-        otherProductId: plan.productId,
+      assertSameVerticalOwnership({
+        verticalId: book.verticalId,
+        otherVerticalId: plan.verticalId,
         context: 'price-book-plan',
       });
     }
@@ -610,17 +609,16 @@ export class GetCommercialCatalogViewUseCase {
   constructor(private readonly commercial: CommercialRepositoryPort) {}
 
   async execute(input: {
-    view: 'GLOBAL' | 'VERTICAL' | 'PRODUCT' | 'PUBLISHED' | 'INTERNAL';
-    productId?: string;
+    view: 'GLOBAL' | 'VERTICAL' | 'VERTICAL' | 'PUBLISHED' | 'INTERNAL';
     verticalId?: string;
   }) {
     const publishedOnly = input.view === 'PUBLISHED';
     const [plans, packages, addons, priceBooks, enterprise] = await Promise.all([
-      this.commercial.listPlans(input.productId),
-      this.commercial.listPackages(input.productId),
-      this.commercial.listAddons(input.productId),
-      this.commercial.listPriceBooks(input.productId),
-      this.commercial.listEnterpriseTemplates(input.productId),
+      this.commercial.listPlans(input.verticalId),
+      this.commercial.listPackages(input.verticalId),
+      this.commercial.listAddons(input.verticalId),
+      this.commercial.listPriceBooks(input.verticalId),
+      this.commercial.listEnterpriseTemplates(input.verticalId),
     ]);
 
     const byVertical = <T extends { verticalId: string }>(rows: readonly T[]) =>
@@ -631,7 +629,6 @@ export class GetCommercialCatalogViewUseCase {
 
     return {
       view: input.view,
-      productId: input.productId ?? null,
       verticalId: input.verticalId ?? null,
       plans: byPublished(byVertical(plans)),
       packages: byPublished(byVertical(packages)),
@@ -651,7 +648,7 @@ export class GetCommercialCatalogViewUseCase {
 export class EvaluateCommercialOfferReadinessUseCase {
   constructor(
     private readonly commercial: CommercialRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly catalogs: VerticalCatalogRepositoryPort,
     private readonly capabilities: CapabilityRepositoryPort,
     private readonly outbox?: ControlPlaneOutboxTransactionService,
   ) {}
@@ -663,9 +660,9 @@ export class EvaluateCommercialOfferReadinessUseCase {
     priceBookId?: string | null;
     correlationId?: string;
   }) {
-    const productId = await this.resolveProductId(input.offerType, input.offerId);
-    const product = await this.products.findById(productId);
-    if (!product) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
+    const verticalId = await this.resolveVerticalId(input.offerType, input.offerId);
+    const vertical = await this.catalogs.findById(verticalId);
+    if (!vertical) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
 
     const { inclusions, hasPlanTier, requirePlanTier, requireDeploymentProfile, hasDeploymentProfile } =
       await this.loadOfferContext(input.offerType, input.offerId);
@@ -689,14 +686,14 @@ export class EvaluateCommercialOfferReadinessUseCase {
     }
 
     const evaluated = evaluateCommercialReadiness({
-      productLifecycleStatus: product.lifecycleStatus,
+      verticalLifecycleStatus: vertical.lifecycleStatus,
       hasPlanTier,
       requirePlanTier,
       capabilityRefs,
       inclusions,
       priceBookCurrency: currency,
       requireCurrencyOnPriceBook: Boolean(input.priceBookId),
-      requireProductPublished: true,
+      requireVerticalPublished: true,
       forbidUnvalidatedCapabilities: true,
       requireDeploymentProfile,
       hasDeploymentProfile,
@@ -705,7 +702,7 @@ export class EvaluateCommercialOfferReadinessUseCase {
     const evaluation = await this.commercial.createReadinessEvaluation({
       offerType: input.offerType,
       offerId: input.offerId,
-      productId: product.id,
+      verticalId: vertical.id,
       result: evaluated.result,
       checks: evaluated.checks,
       blockers: evaluated.blockers,
@@ -719,7 +716,7 @@ export class EvaluateCommercialOfferReadinessUseCase {
         correlationId: input.correlationId ?? evaluation.id,
         offerType: input.offerType,
         offerId: input.offerId,
-        productId: product.id,
+        verticalId: vertical.id,
         result: evaluation.result,
         evaluationId: evaluation.id,
       });
@@ -731,28 +728,28 @@ export class EvaluateCommercialOfferReadinessUseCase {
     return evaluation;
   }
 
-  private async resolveProductId(
+  private async resolveVerticalId(
     offerType: string,
     offerId: string,
   ): Promise<string> {
     if (offerType === 'PLAN') {
       const plan = await this.commercial.getPlan(offerId);
       if (!plan) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Plan not found');
-      return plan.productId;
+      return plan.verticalId;
     }
     if (offerType === 'PACKAGE') {
       const pkg = await this.commercial.getPackage(offerId);
       if (!pkg) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Package not found');
-      return pkg.productId;
+      return pkg.verticalId;
     }
     if (offerType === 'ADDON') {
       const addon = await this.commercial.getAddon(offerId);
       if (!addon) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Add-on not found');
-      return addon.productId;
+      return addon.verticalId;
     }
     const ent = await this.commercial.getEnterpriseTemplate(offerId);
     if (!ent) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Enterprise template not found');
-    return ent.productId;
+    return ent.verticalId;
   }
 
   private async loadOfferContext(
@@ -837,7 +834,7 @@ export class PublishSolutionPackageUseCase {
     const snapshot = await this.commercial.createPublicationSnapshot({
       offerType: 'PACKAGE',
       offerId: published.id,
-      productId: published.productId,
+      verticalId: published.verticalId,
       readinessEvaluationId: evaluation.id,
       publishedBy: input.actorId,
       snapshot: { package: published, readiness: evaluation },
@@ -847,7 +844,7 @@ export class PublishSolutionPackageUseCase {
         actorId: input.actorId,
         correlationId: snapshot.id,
         packageId: published.id,
-        productId: published.productId,
+        verticalId: published.verticalId,
         version: published.version,
       });
       await this.outbox.runWithOutbox(EDGE_COMMERCIAL_OUTBOX_TENANT, async (_c, enqueue) => {
@@ -877,7 +874,7 @@ export class PublishCommercialAddonUseCase {
     const snapshot = await this.commercial.createPublicationSnapshot({
       offerType: 'ADDON',
       offerId: published.id,
-      productId: published.productId,
+      verticalId: published.verticalId,
       readinessEvaluationId: evaluation.id,
       publishedBy: input.actorId,
       snapshot: { addon: published, readiness: evaluation },
@@ -910,7 +907,7 @@ export class PublishEnterpriseTemplateUseCase {
     const snapshot = await this.commercial.createPublicationSnapshot({
       offerType: 'ENTERPRISE_TEMPLATE',
       offerId: published.id,
-      productId: published.productId,
+      verticalId: published.verticalId,
       readinessEvaluationId: evaluation.id,
       publishedBy: input.actorId,
       snapshot: { template: published, readiness: evaluation },
@@ -957,7 +954,7 @@ export class PublishPriceBookUseCase {
     const snapshot = await this.commercial.createPublicationSnapshot({
       offerType: 'PRICE_BOOK',
       offerId: published.id,
-      productId: published.productId,
+      verticalId: published.verticalId,
       publishedBy: input.actorId,
       snapshot: { priceBook: published, entries },
     });
@@ -966,7 +963,7 @@ export class PublishPriceBookUseCase {
         actorId: input.actorId,
         correlationId: snapshot.id,
         priceBookId: published.id,
-        productId: published.productId,
+        verticalId: published.verticalId,
         currency: published.currency,
         version: published.version,
       });
@@ -980,7 +977,7 @@ export class PublishPriceBookUseCase {
 
 export class ListPublicationSnapshotsUseCase {
   constructor(private readonly commercial: CommercialRepositoryPort) {}
-  execute(input?: { offerType?: string; offerId?: string; productId?: string }) {
+  execute(input?: { offerType?: string; offerId?: string; verticalId?: string }) {
     return this.commercial.listPublicationSnapshots(input);
   }
 }
@@ -988,7 +985,7 @@ export class ListPublicationSnapshotsUseCase {
 export class EvaluateCommercialPlanReadinessUseCase {
   constructor(
     private readonly commercial: CommercialRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly catalogs: VerticalCatalogRepositoryPort,
     private readonly capabilities: CapabilityRepositoryPort,
     private readonly outbox?: ControlPlaneOutboxTransactionService,
   ) {}
@@ -1001,8 +998,8 @@ export class EvaluateCommercialPlanReadinessUseCase {
   }) {
     const plan = await this.commercial.getPlan(input.planId);
     if (!plan) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Plan not found');
-    const product = await this.products.findById(plan.productId);
-    if (!product) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
+    const vertical = await this.catalogs.findById(plan.verticalId);
+    if (!vertical) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
 
     const inclusions = await this.commercial.listPlanCapabilities(plan.id);
     const capabilityRefs: CommercialCapabilityRef[] = [];
@@ -1024,7 +1021,7 @@ export class EvaluateCommercialPlanReadinessUseCase {
     }
 
     const evaluated = evaluateCommercialReadiness({
-      productLifecycleStatus: product.lifecycleStatus,
+      verticalLifecycleStatus: vertical.lifecycleStatus,
       hasPlanTier: Boolean(plan.planTier),
       capabilityRefs,
       inclusions: inclusions.map((i) => ({
@@ -1033,14 +1030,14 @@ export class EvaluateCommercialPlanReadinessUseCase {
       })),
       priceBookCurrency: currency,
       requireCurrencyOnPriceBook: Boolean(input.priceBookId),
-      requireProductPublished: true,
+      requireVerticalPublished: true,
       forbidUnvalidatedCapabilities: true,
     });
 
     const evaluation = await this.commercial.createReadinessEvaluation({
       offerType: 'PLAN',
       offerId: plan.id,
-      productId: product.id,
+      verticalId: vertical.id,
       result: evaluated.result,
       checks: evaluated.checks,
       blockers: evaluated.blockers,
@@ -1054,7 +1051,7 @@ export class EvaluateCommercialPlanReadinessUseCase {
         correlationId: input.correlationId ?? evaluation.id,
         offerType: 'PLAN',
         offerId: plan.id,
-        productId: product.id,
+        verticalId: vertical.id,
         result: evaluation.result,
         evaluationId: evaluation.id,
       });
@@ -1097,7 +1094,7 @@ export class PublishCommercialPlanUseCase {
     const snapshot = await this.commercial.createPublicationSnapshot({
       offerType: 'PLAN',
       offerId: plan.id,
-      productId: plan.productId,
+      verticalId: plan.verticalId,
       readinessEvaluationId: evaluation.id,
       publishedBy: input.actorId,
       snapshot: {
@@ -1122,7 +1119,7 @@ export class PublishCommercialPlanUseCase {
         payload: {
           offerType: 'PLAN',
           offerId: plan.id,
-          productId: plan.productId,
+          verticalId: plan.verticalId,
           snapshotId: snapshot.id,
           readinessEvaluationId: evaluation.id,
           planCode: published.code,
@@ -1141,13 +1138,13 @@ export class PublishCommercialPlanUseCase {
 export class ConfigureCommercialOfferUseCase {
   constructor(
     private readonly commercial: CommercialRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly catalogs: VerticalCatalogRepositoryPort,
     private readonly capabilities: CapabilityRepositoryPort,
   ) {}
 
   async execute(input: {
     mode?: OfferConfiguratorMode;
-    productId: string;
+    verticalId: string;
     planId: string;
     packageId?: string | null;
     addonIds?: readonly string[];
@@ -1156,19 +1153,19 @@ export class ConfigureCommercialOfferUseCase {
     allowedGeographicScopes?: readonly string[] | null;
     validatedDeploymentModes?: readonly string[] | null;
   }) {
-    const product = await this.products.findById(input.productId);
-    if (!product) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
+    const vertical = await this.catalogs.findById(input.verticalId);
+    if (!vertical) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
     const plan = await this.commercial.getPlan(input.planId);
     if (!plan) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Plan not found');
 
-    let packageProductId: string | null = null;
+    let packageVerticalId: string | null = null;
     if (input.packageId) {
       const pkg = await this.commercial.getPackage(input.packageId);
       if (!pkg) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Package not found');
-      packageProductId = pkg.productId;
+      packageVerticalId = pkg.verticalId;
     }
 
-    const addons = await this.commercial.listAddons(product.id);
+    const addons = await this.commercial.listAddons(vertical.id);
     const selectedAddons = (input.addonIds ?? []).map((id) => {
       const addon = addons.find((a) => a.id === id);
       if (!addon) {
@@ -1191,7 +1188,7 @@ export class ConfigureCommercialOfferUseCase {
     }
 
     // Load persisted eligibility policies (076) when present — do not invent scopes.
-    const policies = await this.commercial.listEligibilityPolicies(product.id);
+    const policies = await this.commercial.listEligibilityPolicies(vertical.id);
     const planPolicy = policies.find((p) => p.offerType === 'PLAN') ?? policies[0];
     let policyRules: Record<string, unknown> = {};
     let rulesVersion = 1;
@@ -1214,15 +1211,15 @@ export class ConfigureCommercialOfferUseCase {
 
     const result = configureCommercialOffer({
       mode: input.mode ?? OfferConfiguratorMode.MANUAL_CONFIGURATION,
-      productId: product.id,
-      productLifecycleStatus: product.lifecycleStatus,
+      verticalId: vertical.id,
+      verticalLifecycleStatus: vertical.lifecycleStatus,
       planId: plan.id,
-      planProductId: plan.productId,
+      planVerticalId: plan.verticalId,
       planStatus: plan.status,
       packageId: input.packageId,
-      packageProductId,
+      packageVerticalId,
       addonIds: selectedAddons.map((a) => a.id),
-      addonProductIds: selectedAddons.map((a) => a.productId),
+      addonVerticalIds: selectedAddons.map((a) => a.verticalId),
       capabilityRefs,
       inclusions: inclusions.map((i) => ({
         capabilityId: i.capabilityId,
@@ -1245,15 +1242,15 @@ export class ConfigureCommercialOfferUseCase {
 
 export class ListPriceBooksUseCase {
   constructor(private readonly commercial: CommercialRepositoryPort) {}
-  execute(productId?: string) {
-    return this.commercial.listPriceBooks(productId);
+  execute(verticalId?: string) {
+    return this.commercial.listPriceBooks(verticalId);
   }
 }
 
 export class ListAddonsUseCase {
   constructor(private readonly commercial: CommercialRepositoryPort) {}
-  execute(productId?: string) {
-    return this.commercial.listAddons(productId);
+  execute(verticalId?: string) {
+    return this.commercial.listAddons(verticalId);
   }
 }
 
@@ -1278,7 +1275,6 @@ export class CreatePersonaUseCase {
     name: string;
     roleLabel: string;
     verticalId?: string | null;
-    productId?: string | null;
     attributes?: Record<string, unknown>;
     influenceLevel?: string | null;
     decisionAuthority?: string | null;
@@ -1289,21 +1285,20 @@ export class CreatePersonaUseCase {
 
 export class ListPersonasUseCase {
   constructor(private readonly commercial: CommercialRepositoryPort) {}
-  execute(productId?: string) {
-    return this.commercial.listPersonas(productId);
+  execute(verticalId?: string) {
+    return this.commercial.listPersonas(verticalId);
   }
 }
 
 export class CreateValuePropositionUseCase {
   constructor(
     private readonly commercial: CommercialRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly catalogs: VerticalCatalogRepositoryPort,
   ) {}
 
   async execute(input: {
     code: string;
     name: string;
-    productId: string;
     verticalId: string;
     segmentId?: string | null;
     icpId?: string | null;
@@ -1316,12 +1311,12 @@ export class CreateValuePropositionUseCase {
     evidence?: readonly unknown[];
     limitations?: string | null;
   }) {
-    const product = await this.products.findById(input.productId);
-    if (!product) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product not found');
-    if (product.verticalId !== input.verticalId) {
+    const vertical = await this.catalogs.findById(input.verticalId);
+    if (!vertical) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical not found');
+    if (vertical.verticalId !== input.verticalId) {
       throw new DomainError(
         ErrorCode.VALIDATION_ERROR,
-        'Value proposition vertical must match product vertical',
+        'Value proposition vertical must match vertical vertical',
       );
     }
     // Quantitative claims require evidence entries — never invent percentages.
@@ -1339,8 +1334,8 @@ export class CreateValuePropositionUseCase {
 
 export class ListValuePropositionsUseCase {
   constructor(private readonly commercial: CommercialRepositoryPort) {}
-  execute(productId?: string) {
-    return this.commercial.listValuePropositions(productId);
+  execute(verticalId?: string) {
+    return this.commercial.listValuePropositions(verticalId);
   }
 }
 
@@ -1350,7 +1345,7 @@ export class CreateDiscountPolicyUseCase {
   execute(input: {
     code: string;
     name: string;
-    productId?: string | null;
+    verticalId?: string | null;
     discountType: string;
     maxPercentage?: string | null;
     maxAmount?: string | null;
@@ -1372,14 +1367,14 @@ export class CreateDiscountPolicyUseCase {
 
 export class ListDiscountPoliciesUseCase {
   constructor(private readonly commercial: CommercialRepositoryPort) {}
-  execute(productId?: string) {
-    return this.commercial.listDiscountPolicies(productId);
+  execute(verticalId?: string) {
+    return this.commercial.listDiscountPolicies(verticalId);
   }
 }
 
 export class RunSolutionWizardUseCase {
   execute(input: {
-    productCode: 'SYNTIX_PHARMA' | 'OKAPI_RESTAURANT';
+    verticalCode: 'SYNTIX_PHARMA' | 'OKAPI_RESTAURANT';
     activityCodes?: string[];
     profileCode?: string | null;
     operatingModelCodes?: string[];

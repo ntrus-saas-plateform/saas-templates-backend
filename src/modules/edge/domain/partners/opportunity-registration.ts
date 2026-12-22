@@ -18,7 +18,7 @@ export type PartnerOpportunityRegistration = {
   readonly partnerCode: string;
   readonly accountName: string;
   readonly territoryCode: string | null;
-  readonly productSegment: string | null;
+  readonly verticalSegment: string | null;
   readonly estimatedMrr: number | null;
   readonly status: PartnerOpportunityStatus;
   readonly registeredAt: Date;
@@ -35,7 +35,7 @@ export type RegisterPartnerOpportunityInput = {
   readonly partnerCode: string;
   readonly accountName: string;
   readonly territoryCode?: string | null;
-  readonly productSegment?: string | null;
+  readonly verticalSegment?: string | null;
   readonly estimatedMrr?: number | null;
   readonly conflictWindowDays?: number;
   readonly notes?: string | null;

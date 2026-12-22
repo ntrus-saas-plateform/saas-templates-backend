@@ -233,8 +233,8 @@ export class EdgeCommercialController {
 
   @Get('icps')
   @RequireEdgePermissions('platform:commercial:icp:manage')
-  async icps(@Query('productId') productId?: string) {
-    return { data: await this.listIcps.execute(productId) };
+  async icps(@Query('verticalId') verticalId?: string) {
+    return { data: await this.listIcps.execute(verticalId) };
   }
 
   @Post('icps')
@@ -246,7 +246,6 @@ export class EdgeCommercialController {
       name: string;
       description?: string | null;
       verticalId: string;
-      productId: string;
       attributes?: Record<string, unknown>;
       scoring?: Record<string, unknown>;
       segmentIds?: string[];
@@ -263,8 +262,8 @@ export class EdgeCommercialController {
 
   @Get('packages')
   @RequireEdgePermissions('platform:commercial:packages:read')
-  async packages(@Query('productId') productId?: string) {
-    return { data: await this.listPackages.execute(productId) };
+  async packages(@Query('verticalId') verticalId?: string) {
+    return { data: await this.listPackages.execute(verticalId) };
   }
 
   @Get('packages/:id')
@@ -281,7 +280,7 @@ export class EdgeCommercialController {
       code: string;
       name: string;
       description?: string | null;
-      productId: string;
+      verticalId: string;
       packageType?: string | null;
     },
   ) {
@@ -339,8 +338,8 @@ export class EdgeCommercialController {
 
   @Get('plans')
   @RequireEdgePermissions('platform:commercial:plans:read')
-  async plans(@Query('productId') productId?: string) {
-    return { data: await this.listPlans.execute(productId) };
+  async plans(@Query('verticalId') verticalId?: string) {
+    return { data: await this.listPlans.execute(verticalId) };
   }
 
   @Get('plans/:id')
@@ -357,7 +356,7 @@ export class EdgeCommercialController {
       code: string;
       name: string;
       description?: string | null;
-      productId: string;
+      verticalId: string;
       planTier: PlanTier;
       solutionPackageId?: string | null;
     },
@@ -429,8 +428,8 @@ export class EdgeCommercialController {
 
   @Get('addons')
   @RequireEdgePermissions('platform:commercial:catalog:read')
-  async addons(@Query('productId') productId?: string) {
-    return { data: await this.listAddons.execute(productId) };
+  async addons(@Query('verticalId') verticalId?: string) {
+    return { data: await this.listAddons.execute(verticalId) };
   }
 
   /** Détail add-on + capabilities enrichies (capabilityCode + restrictions/numericLimit). */
@@ -448,7 +447,7 @@ export class EdgeCommercialController {
       code: string;
       name: string;
       description?: string | null;
-      productId: string;
+      verticalId: string;
       addonType?: string;
     },
   ) {
@@ -521,8 +520,8 @@ export class EdgeCommercialController {
 
   @Get('price-books')
   @RequireEdgePermissions('platform:pricing:read')
-  async priceBooks(@Query('productId') productId?: string) {
-    return { data: await this.listPriceBooks.execute(productId) };
+  async priceBooks(@Query('verticalId') verticalId?: string) {
+    return { data: await this.listPriceBooks.execute(verticalId) };
   }
 
   @Post('price-books')
@@ -532,7 +531,7 @@ export class EdgeCommercialController {
     body: {
       code: string;
       name: string;
-      productId: string;
+      verticalId: string;
       currency: string;
       geographicScope?: string | null;
     },
@@ -614,17 +613,15 @@ export class EdgeCommercialController {
   @RequireEdgePermissions('platform:commercial:catalog:read')
   async catalog(
     @Query('view') view = 'GLOBAL',
-    @Query('productId') productId?: string,
     @Query('verticalId') verticalId?: string,
   ) {
-    const allowed = ['GLOBAL', 'VERTICAL', 'PRODUCT', 'PUBLISHED', 'INTERNAL'] as const;
+    const allowed = ['GLOBAL', 'VERTICAL', 'VERTICAL', 'PUBLISHED', 'INTERNAL'] as const;
     const normalized = allowed.includes(view as (typeof allowed)[number])
       ? (view as (typeof allowed)[number])
       : 'GLOBAL';
     return {
       data: await this.catalogView.execute({
         view: normalized,
-        productId,
         verticalId,
       }),
     };
@@ -635,10 +632,10 @@ export class EdgeCommercialController {
   async snapshots(
     @Query('offerType') offerType?: string,
     @Query('offerId') offerId?: string,
-    @Query('productId') productId?: string,
+    @Query('verticalId') verticalId?: string,
   ) {
     return {
-      data: await this.listSnapshots.execute({ offerType, offerId, productId }),
+      data: await this.listSnapshots.execute({ offerType, offerId, verticalId }),
     };
   }
 
@@ -719,7 +716,7 @@ export class EdgeCommercialController {
     @Body()
     body: {
       mode?: OfferConfiguratorMode;
-      productId: string;
+      verticalId: string;
       planId: string;
       packageId?: string | null;
       addonIds?: string[];
@@ -737,7 +734,7 @@ export class EdgeCommercialController {
   runWizard(
     @Body()
     body: {
-      productCode: 'SYNTIX_PHARMA' | 'OKAPI_RESTAURANT';
+      verticalCode: 'SYNTIX_PHARMA' | 'OKAPI_RESTAURANT';
       activityCodes?: string[];
       profileCode?: string | null;
       operatingModelCodes?: string[];
@@ -771,8 +768,8 @@ export class EdgeCommercialController {
 
   @Get('personas')
   @RequireEdgePermissions('platform:commercial:personas:manage')
-  async personas(@Query('productId') productId?: string) {
-    return { data: await this.listPersonas.execute(productId) };
+  async personas(@Query('verticalId') verticalId?: string) {
+    return { data: await this.listPersonas.execute(verticalId) };
   }
 
   @Post('personas')
@@ -784,7 +781,6 @@ export class EdgeCommercialController {
       name: string;
       roleLabel: string;
       verticalId?: string | null;
-      productId?: string | null;
       attributes?: Record<string, unknown>;
       influenceLevel?: string | null;
       decisionAuthority?: string | null;
@@ -795,8 +791,8 @@ export class EdgeCommercialController {
 
   @Get('value-propositions')
   @RequireEdgePermissions('platform:commercial:value_props:manage')
-  async valueProps(@Query('productId') productId?: string) {
-    return { data: await this.listValueProps.execute(productId) };
+  async valueProps(@Query('verticalId') verticalId?: string) {
+    return { data: await this.listValueProps.execute(verticalId) };
   }
 
   @Post('value-propositions')
@@ -806,7 +802,6 @@ export class EdgeCommercialController {
     body: {
       code: string;
       name: string;
-      productId: string;
       verticalId: string;
       segmentId?: string | null;
       icpId?: string | null;
@@ -825,8 +820,8 @@ export class EdgeCommercialController {
 
   @Get('discount-policies')
   @RequireEdgePermissions('platform:pricing:discounts:manage')
-  async discounts(@Query('productId') productId?: string) {
-    return { data: await this.listDiscounts.execute(productId) };
+  async discounts(@Query('verticalId') verticalId?: string) {
+    return { data: await this.listDiscounts.execute(verticalId) };
   }
 
   @Post('discount-policies')
@@ -836,7 +831,7 @@ export class EdgeCommercialController {
     body: {
       code: string;
       name: string;
-      productId?: string | null;
+      verticalId?: string | null;
       discountType: string;
       maxPercentage?: string | null;
       maxAmount?: string | null;
@@ -947,7 +942,7 @@ export class EdgeCommercialController {
       lifecycleStatus?: string;
       attractivenessScore?: string | null;
       strategicFitScore?: string | null;
-      productReadinessScore?: string | null;
+      verticalReadinessScore?: string | null;
       notes?: string | null;
     },
   ) {
@@ -973,8 +968,8 @@ export class EdgeCommercialController {
 
   @Get('pricing-models')
   @RequireEdgePermissions('platform:pricing:read')
-  async pricingModels(@Query('productId') productId?: string) {
-    return { data: await this.listPricingModels.execute(productId) };
+  async pricingModels(@Query('verticalId') verticalId?: string) {
+    return { data: await this.listPricingModels.execute(verticalId) };
   }
 
   @Post('pricing-models')
@@ -985,7 +980,7 @@ export class EdgeCommercialController {
       code: string;
       name: string;
       modelType: string;
-      productId: string;
+      verticalId: string;
       pricingUnitId?: string | null;
       components?: Record<string, unknown>;
       currency?: string | null;
@@ -1020,8 +1015,8 @@ export class EdgeCommercialController {
 
   @Get('buying-committees')
   @RequireEdgePermissions('platform:commercial:personas:manage')
-  async buyingCommittees(@Query('productId') productId?: string) {
-    return { data: await this.listBuyingCommittees.execute(productId) };
+  async buyingCommittees(@Query('verticalId') verticalId?: string) {
+    return { data: await this.listBuyingCommittees.execute(verticalId) };
   }
 
   @Post('buying-committees')
@@ -1031,7 +1026,6 @@ export class EdgeCommercialController {
     body: {
       code: string;
       name: string;
-      productId?: string | null;
       verticalId?: string | null;
       segmentId?: string | null;
       roles?: unknown[];
@@ -1042,8 +1036,8 @@ export class EdgeCommercialController {
 
   @Get('decision-journeys')
   @RequireEdgePermissions('platform:commercial:personas:manage')
-  async decisionJourneys(@Query('productId') productId?: string) {
-    return { data: await this.listDecisionJourneys.execute(productId) };
+  async decisionJourneys(@Query('verticalId') verticalId?: string) {
+    return { data: await this.listDecisionJourneys.execute(verticalId) };
   }
 
   @Post('decision-journeys')
@@ -1053,7 +1047,6 @@ export class EdgeCommercialController {
     body: {
       code: string;
       name: string;
-      productId?: string | null;
       verticalId?: string | null;
       stages?: unknown[];
     },
@@ -1063,8 +1056,8 @@ export class EdgeCommercialController {
 
   @Get('enterprise-templates')
   @RequireEdgePermissions('platform:commercial:plans:read')
-  async enterpriseTemplates(@Query('productId') productId?: string) {
-    return { data: await this.listEnterprise.execute(productId) };
+  async enterpriseTemplates(@Query('verticalId') verticalId?: string) {
+    return { data: await this.listEnterprise.execute(verticalId) };
   }
 
   @Post('enterprise-templates')
@@ -1075,7 +1068,7 @@ export class EdgeCommercialController {
       code: string;
       name: string;
       description?: string | null;
-      productId: string;
+      verticalId: string;
       solutionPackageId?: string | null;
       basePlanId?: string | null;
       deploymentProfile?: Record<string, unknown>;
@@ -1097,8 +1090,8 @@ export class EdgeCommercialController {
 
   @Get('eligibility-policies')
   @RequireEdgePermissions('platform:commercial:catalog:read')
-  async eligibilityPolicies(@Query('productId') productId?: string) {
-    return { data: await this.listEligibility.execute(productId) };
+  async eligibilityPolicies(@Query('verticalId') verticalId?: string) {
+    return { data: await this.listEligibility.execute(verticalId) };
   }
 
   @Post('eligibility-policies')
@@ -1108,7 +1101,7 @@ export class EdgeCommercialController {
     body: {
       code: string;
       name: string;
-      productId?: string | null;
+      verticalId?: string | null;
       offerType?: string;
       offerId?: string | null;
       rules?: Record<string, unknown>;

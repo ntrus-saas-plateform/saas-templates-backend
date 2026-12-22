@@ -14,9 +14,9 @@ export type PlacementReadyAuthorizationView = {
   authorizationId: string;
   authorizationVersion: number;
   accountId: string;
-  productId: string;
+  verticalId: string;
   subscriptionId: string;
-  productTenantId: string | null;
+  verticalTenantId: string | null;
   correlationId: string;
   environmentSlot: ProvisioningEnvironmentSlot;
   entitlementSnapshotReference: string;

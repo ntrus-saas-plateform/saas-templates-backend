@@ -15,7 +15,7 @@ import {
   type JourneyDefinition,
 } from '../../domain/marketing/marketing-orchestration.js';
 import type { MarketingRepositoryPort } from '../../domain/ports/marketing-repository.port.js';
-import type { ProductRepositoryPort } from '../../domain/ports/product-repository.port.js';
+import type { VerticalCatalogRepositoryPort } from '../../domain/ports/vertical-catalog-repository.port.js';
 import { assertValidStudioDocument } from '../../domain/marketing/marketing-studio.blocks.js';
 
 export class CreateMarketingContentUseCase {
@@ -25,7 +25,6 @@ export class CreateMarketingContentUseCase {
     code: string;
     name: string;
     contentType: string;
-    productId?: string | null;
     verticalId?: string | null;
     locale?: string;
     body?: Record<string, unknown>;
@@ -36,7 +35,7 @@ export class CreateMarketingContentUseCase {
 
 export class ListMarketingContentsUseCase {
   constructor(private readonly marketing: MarketingRepositoryPort) {}
-  execute(opts?: { productId?: string }) {
+  execute(opts?: { verticalId?: string }) {
     return this.marketing.listContents(opts);
   }
 }
@@ -53,19 +52,19 @@ export class ApproveMarketingContentUseCase {
 export class PublishMarketingContentUseCase {
   constructor(
     private readonly marketing: MarketingRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly verticals: VerticalCatalogRepositoryPort,
   ) {}
   async execute(id: string) {
     const content = await this.marketing.getContent(id);
     if (!content) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Content not found');
-    let productLifecycleStatus: string | null = null;
-    if (content.productId) {
-      const product = await this.products.findById(content.productId);
-      productLifecycleStatus = product?.lifecycleStatus ?? null;
+    let verticalLifecycleStatus: string | null = null;
+    if (content.verticalId) {
+      const vertical = await this.verticals.findById(content.verticalId);
+      verticalLifecycleStatus = vertical?.lifecycleStatus ?? null;
     }
     assertContentPublishable({
       status: content.status,
-      productLifecycleStatus,
+      verticalLifecycleStatus,
     });
     return this.marketing.updateContentStatus(id, 'PUBLISHED');
   }
@@ -119,7 +118,7 @@ export class CreateMarketingLandingPageUseCase {
     name: string;
     pageType: string;
     slug: string;
-    productId?: string | null;
+    verticalId?: string | null;
     campaignId?: string | null;
     formId?: string | null;
     locale?: string;
@@ -133,7 +132,7 @@ export class CreateMarketingLandingPageUseCase {
 
 export class ListMarketingLandingPagesUseCase {
   constructor(private readonly marketing: MarketingRepositoryPort) {}
-  execute(opts?: { productId?: string }) {
+  execute(opts?: { verticalId?: string }) {
     return this.marketing.listLandingPages(opts);
   }
 }
@@ -439,7 +438,7 @@ export class CreateMarketingJourneyUseCase {
     code: string;
     name: string;
     description?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     triggerType: string;
     definition: JourneyDefinition;
   }) {

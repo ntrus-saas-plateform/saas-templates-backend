@@ -102,7 +102,6 @@ describe.skipIf(!runTestcontainers)('P7.3 placement transactional atomicity (Tes
     seq += 1;
     const ids = {
       vertical: randomUUID(),
-      product: randomUUID(),
       registry: randomUUID(),
       version: randomUUID(),
       platform: randomUUID(),
@@ -122,24 +121,24 @@ describe.skipIf(!runTestcontainers)('P7.3 placement transactional atomicity (Tes
       [ids.vertical, `p73-v-${seq}`, `P73 Vertical ${seq}`],
     );
     await pool.query(
-      `INSERT INTO edge_products (id, code, slug, name, vertical_id, lifecycle_status, commercial_availability)
+      `INSERT INTO edge_verticals (id, code, slug, name, vertical_id, lifecycle_status, commercial_availability)
        VALUES ($1, $2, $2, $3, $4, 'PUBLISHED', 'AVAILABLE')`,
-      [ids.product, `p73-prod-${seq}`, `Product ${seq}`, ids.vertical],
+      [ids.vertical, `p73-prod-${seq}`, `Vertical ${seq}`, ids.vertical],
     );
     await pool.query(
-      `INSERT INTO edge_p7_product_registry (
-         id, product_id, code, name, registry_status, certification_status, provisionable, created_by
+      `INSERT INTO edge_p7_vertical_registry (
+         id, vertical_id, code, name, registry_status, certification_status, provisionable, created_by
        ) VALUES ($1,$2,$3,$4,'CERTIFIED','CERTIFIED',TRUE,'system')`,
-      [ids.registry, ids.product, `REG-${seq}`, `Registry ${seq}`],
+      [ids.registry, ids.vertical, `REG-${seq}`, `Registry ${seq}`],
     );
     await pool.query(
-      `INSERT INTO edge_p7_product_technical_versions (
-         id, product_registry_id, technical_version, version_status, created_by
+      `INSERT INTO edge_p7_vertical_technical_versions (
+         id, vertical_registry_id, technical_version, version_status, created_by
        ) VALUES ($1,$2,$3,'PUBLISHED','system')`,
       [ids.version, ids.registry, `1.0.${seq}`],
     );
     await pool.query(
-      `INSERT INTO edge_p7_product_platforms (
+      `INSERT INTO edge_p7_vertical_platforms (
          id, code, name, platform_type, certification_status, operational_status, created_by
        ) VALUES ($1,$2,$3,'SHARED_SAAS_PLATFORM','CERTIFIED','ACTIVE','system')`,
       [ids.platform, `plat-${seq}`, `Platform ${seq}`],
@@ -154,16 +153,16 @@ describe.skipIf(!runTestcontainers)('P7.3 placement transactional atomicity (Tes
       `SELECT id FROM edge_p7_deployment_profiles WHERE code = 'SHARED_SAAS' LIMIT 1`,
     );
     await pool.query(
-      `INSERT INTO edge_p7_product_control_contracts (
-         id, product_id, platform_id, contract_code, contract_version, schema_version,
+      `INSERT INTO edge_p7_vertical_control_contracts (
+         id, vertical_id, platform_id, contract_code, contract_version, schema_version,
          connectivity_model, contract_status, created_by
        ) VALUES ($1,$2,$3,$4,$5,'v1','EDGE_TO_SHARED_BACKEND','PUBLISHED','system')`,
-      [ids.contract, ids.product, ids.platform, `CC-${seq}`, `1.0.${seq}`],
+      [ids.contract, ids.vertical, ids.platform, `CC-${seq}`, `1.0.${seq}`],
     );
     await pool.query(
       `INSERT INTO edge_provisioning_authorizations (
          id, authorization_id, authorization_version, authorization_type, operation,
-         account_id, subscription_id, product_id, correlation_id, idempotency_key,
+         account_id, subscription_id, vertical_id, correlation_id, idempotency_key,
          decision, authorization_status, decision_timestamp, issued_at,
          entitlement_snapshot_reference, entitlement_version, issuer, audience, key_id,
          signature_algorithm, payload_digest, signature_present, issued_by_service_identity,
@@ -180,7 +179,7 @@ describe.skipIf(!runTestcontainers)('P7.3 placement transactional atomicity (Tes
         ids.authId,
         ids.account,
         ids.subscription,
-        ids.product,
+        ids.vertical,
         randomUUID(),
         `auth-idem-${seq}`,
       ],
@@ -188,7 +187,7 @@ describe.skipIf(!runTestcontainers)('P7.3 placement transactional atomicity (Tes
     await pool.query(
       `INSERT INTO edge_p7_provisioning_requests (
          id, request_number, authorization_id, authorization_version, authorization_row_id,
-         operation, account_id, product_id, subscription_id, correlation_id,
+         operation, account_id, vertical_id, subscription_id, correlation_id,
          request_status, environment_slot, idempotency_key, accepted_at
        ) VALUES (
          $1,$2,$3,1,$4,'PROVISION',$5,$6,$7,$8,'ACCEPTED','PROD',$9,NOW()
@@ -199,7 +198,7 @@ describe.skipIf(!runTestcontainers)('P7.3 placement transactional atomicity (Tes
         ids.authId,
         ids.auth,
         ids.account,
-        ids.product,
+        ids.vertical,
         ids.subscription,
         randomUUID(),
         `prov-idem-${seq}`,
@@ -208,8 +207,8 @@ describe.skipIf(!runTestcontainers)('P7.3 placement transactional atomicity (Tes
     await pool.query(
       `INSERT INTO edge_p7_placement_requests (
          id, idempotency_key, correlation_id, provisioning_request_id, authorization_row_id,
-         authorization_id, authorization_version, account_id, subscription_id, product_id,
-         product_registry_id, technical_version_id, contract_id, deployment_profile_id,
+         authorization_id, authorization_version, account_id, subscription_id, vertical_id,
+         vertical_registry_id, technical_version_id, contract_id, deployment_profile_id,
          requested_environment_type, requested_deployment_model, capacity_requirements,
          request_status, created_by
        ) VALUES (
@@ -225,7 +224,7 @@ describe.skipIf(!runTestcontainers)('P7.3 placement transactional atomicity (Tes
         ids.authId,
         ids.account,
         ids.subscription,
-        ids.product,
+        ids.vertical,
         ids.registry,
         ids.version,
         ids.contract,

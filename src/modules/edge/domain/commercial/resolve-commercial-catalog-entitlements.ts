@@ -54,7 +54,7 @@ const QUOTA_CODES = new Set([
   'max_warehouses',
   'max_pos_terminals',
   'max_customers',
-  'max_products',
+  'max_verticals',
 ]);
 
 function readNumericLimit(restrictions: Record<string, unknown> | null | undefined): number | null {

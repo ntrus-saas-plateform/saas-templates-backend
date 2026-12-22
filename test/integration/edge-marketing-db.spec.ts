@@ -7,7 +7,7 @@ import {
   listControlPlaneMigrationFiles,
 } from '../helpers/control-plane-migrate.js';
 import {
-  assertCampaignCanPromoteProduct,
+  assertCampaignCanPromoteVertical,
   assertCampaignPublishable,
   calculateExplainableLeadScore,
   CampaignStatus,
@@ -96,30 +96,24 @@ describe.skipIf(!runTestcontainers)('P3 Edge Marketing DB (Testcontainers)', () 
       `INSERT INTO edge_verticals (code, slug, display_name, status)
        VALUES ('p3-v', 'p3-v', 'P3 Vertical', 'ACTIVE') RETURNING id`,
     );
-    const product = await pool.query<{ id: string }>(
-      `INSERT INTO edge_products (code, slug, name, vertical_id, lifecycle_status, commercial_availability)
-       VALUES ('p3-prod', 'p3-prod', 'P3 Product', $1, 'PUBLISHED', 'AVAILABLE')
-       RETURNING id`,
-      [vertical.rows[0].id],
-    );
 
     expect(() =>
-      assertCampaignCanPromoteProduct({
-        productLifecycleStatus: 'PUBLISHED',
+      assertCampaignCanPromoteVertical({
+        verticalLifecycleStatus: 'PUBLISHED',
         commercialAvailability: 'AVAILABLE',
       }),
     ).not.toThrow();
     expect(() =>
-      assertCampaignCanPromoteProduct({
-        productLifecycleStatus: 'PUBLISHED',
+      assertCampaignCanPromoteVertical({
+        verticalLifecycleStatus: 'PUBLISHED',
         commercialAvailability: 'UNAVAILABLE',
       }),
     ).toThrow(DomainError);
 
     const campaign = await pool.query<{ id: string }>(
-      `INSERT INTO edge_marketing_campaigns (code, name, campaign_type, product_id, status)
+      `INSERT INTO edge_marketing_campaigns (code, name, campaign_type, vertical_id, status)
        VALUES ('p3-c1', 'Demo Drive', 'DEMO_REQUEST', $1, 'DRAFT') RETURNING id`,
-      [product.rows[0].id],
+      [vertical.rows[0].id],
     );
 
     await pool.query(
@@ -138,17 +132,17 @@ describe.skipIf(!runTestcontainers)('P3 Edge Marketing DB (Testcontainers)', () 
 
     const form = await pool.query<{ id: string }>(
       `INSERT INTO edge_marketing_form_definitions (
-         code, name, form_type, slug, product_id, status
+         code, name, form_type, slug, vertical_id, status
        ) VALUES ('p3-f1', 'Demo form', 'DEMO_REQUEST', 'p3-demo', $1, 'PUBLISHED')
        RETURNING id`,
-      [product.rows[0].id],
+      [vertical.rows[0].id],
     );
 
     const email = normalizeLeadEmail('Lead@Okapi.io');
     const lead = await pool.query<{ id: string }>(
-      `INSERT INTO edge_marketing_leads (email_normalized, primary_product_id, source_form_id, status)
+      `INSERT INTO edge_marketing_leads (email_normalized, primary_vertical_id, source_form_id, status)
        VALUES ($1, $2, $3, 'NEW') RETURNING id`,
-      [email, product.rows[0].id, form.rows[0].id],
+      [email, vertical.rows[0].id, form.rows[0].id],
     );
 
     await pool.query(

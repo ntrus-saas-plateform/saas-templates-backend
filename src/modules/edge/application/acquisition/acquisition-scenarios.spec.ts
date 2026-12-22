@@ -23,17 +23,17 @@ import type {
   FormSchema,
   FormVersion,
   PlanPresentation,
-  ProductPresentation,
+  VerticalPresentation,
   Prospect,
   QualificationRecord,
   QuoteReference,
   QuoteRequest,
   SubscriptionHandoff,
 } from '../../domain/acquisition/acquisition.types.js';
-import { CommercialAvailability } from '../../domain/product/product.entity.js';
-import type { ProductRepositoryPort } from '../../domain/ports/product-repository.port.js';
+import { CommercialAvailability } from '../../domain/vertical/vertical-catalog.entity.js';
+import type { VerticalCatalogRepositoryPort } from '../../domain/ports/vertical-catalog-repository.port.js';
 import type { CommercialPlan, CommercialRepositoryPort } from '../../domain/ports/commercial-repository.port.js';
-import { assertSingleProductSubscription } from '../../domain/subscription/subscription.entity.js';
+import { assertSingleVerticalSubscription } from '../../domain/subscription/subscription.entity.js';
 import { CreateSubscriptionUseCase } from '../subscription/subscription.use-cases.js';
 import {
   AcceptQuoteUseCase,
@@ -48,7 +48,7 @@ import {
   GetCustomerPortalSnapshotUseCase,
   GetPublicFormBySlugUseCase,
   ListPlanPresentationsUseCase,
-  ListPublicProductDiscoveryUseCase,
+  ListPublicVerticalDiscoveryUseCase,
   RecordAnalyticsEventUseCase,
   RecordPaymentResultUseCase,
   RegisterDocumentUploadUseCase,
@@ -86,7 +86,7 @@ function outboxStub() {
 }
 
 type Store = {
-  presentations: ProductPresentation[];
+  presentations: VerticalPresentation[];
   planPresentations: PlanPresentation[];
   formSchemas: Map<string, FormSchema>;
   formVersions: Map<string, FormVersion>;
@@ -108,7 +108,7 @@ type Store = {
   analytics: Array<Record<string, unknown>>;
   audits: unknown[];
   idempotency: Map<string, { scope: string; idempotencyKey: string; status: string; responseRef: string | null }>;
-  subscriptions: Array<{ id: string; accountId: string; productId: string }>;
+  subscriptions: Array<{ id: string; accountId: string; verticalId: string }>;
 };
 
 function rid(prefix: string): string {
@@ -144,13 +144,13 @@ function emptyStore(): Store {
 
 function createFakeRepo(store: Store): AcquisitionRepositoryPort {
   return {
-    listProductPresentations: async (filter) => {
+    listVerticalPresentations: async (filter) => {
       let items = store.presentations;
       if (filter?.status) items = items.filter((p) => p.status === filter.status);
       return { items, total: items.length };
     },
-    getProductPresentation: async (id) => store.presentations.find((p) => p.id === id) ?? null,
-    getProductPresentationBySlug: async (slug) =>
+    getVerticalPresentation: async (id) => store.presentations.find((p) => p.id === id) ?? null,
+    getVerticalPresentationBySlug: async (slug) =>
       store.presentations.find((p) => p.slug === slug) ?? null,
     listPlanPresentations: async (filter) => {
       let items = store.planPresentations;
@@ -166,7 +166,7 @@ function createFakeRepo(store: Store): AcquisitionRepositoryPort {
         companyName: input.companyName ?? null,
         status: input.status ?? 'NEW',
         commercialAccountId: input.commercialAccountId ?? null,
-        productId: input.productId ?? null,
+        verticalId: input.verticalId ?? null,
         commercialPlanId: input.commercialPlanId ?? null,
         planPresentationId: input.planPresentationId ?? null,
         locale: input.locale ?? null,
@@ -273,7 +273,7 @@ function createFakeRepo(store: Store): AcquisitionRepositoryPort {
         formSchemaId: input.formSchemaId,
         formVersionId: input.formVersionId,
         formPublicationId: input.formPublicationId ?? null,
-        productId: input.productId ?? null,
+        verticalId: input.verticalId ?? null,
         commercialPlanId: input.commercialPlanId ?? null,
         planPresentationId: input.planPresentationId ?? null,
         status: input.status ?? 'DRAFT',
@@ -646,7 +646,7 @@ function seedPublishedForm(store: Store, opts?: { slug?: string; fields?: unknow
     name: 'Acquisition',
     description: null,
     status: 'ACTIVE',
-    productId: 'prod-1',
+    verticalId: 'prod-1',
     commercialPlanId: null,
     currentPublishedVersionId: versionId,
     metadata: {},
@@ -704,7 +704,7 @@ function seedProspect(store: Store, email = 'user@example.com', metadata: Record
     companyName: null,
     status: 'NEW',
     commercialAccountId: null,
-    productId: null,
+    verticalId: null,
     commercialPlanId: null,
     planPresentationId: null,
     locale: 'en',
@@ -721,14 +721,14 @@ function seedProspect(store: Store, email = 'user@example.com', metadata: Record
   return p;
 }
 
-function createProductFake(map: Record<string, CommercialAvailability>): ProductRepositoryPort {
+function createVerticalFake(map: Record<string, CommercialAvailability>): VerticalCatalogRepositoryPort {
   return {
     findById: vi.fn(async (id: string) => {
       const availability = map[id];
       if (!availability) return null;
       return { id, commercialAvailability: availability };
     }),
-  } as unknown as ProductRepositoryPort;
+  } as unknown as VerticalCatalogRepositoryPort;
 }
 
 function createCommercialFake(plan: Partial<CommercialPlan> & { id: string }): CommercialRepositoryPort {
@@ -737,7 +737,7 @@ function createCommercialFake(plan: Partial<CommercialPlan> & { id: string }): C
     code: plan.code ?? 'plan',
     name: plan.name ?? 'Plan',
     description: null,
-    productId: plan.productId ?? 'prod-1',
+    verticalId: plan.verticalId ?? 'prod-1',
     verticalId: plan.verticalId ?? 'v1',
     planTier: (plan.planTier as never) ?? 'STANDARD',
     solutionPackageId: null,
@@ -798,17 +798,17 @@ function createSubscriptionUc(store: Store): CreateSubscriptionUseCase {
   const subscriptions = {
     createSubscription: async (input: {
       accountId: string;
-      productId: string;
+      verticalId: string;
       actorId?: string;
       correlationId?: string;
       status?: string;
       createdBy?: string;
     }) => {
-      assertSingleProductSubscription({ productId: input.productId });
+      assertSingleVerticalSubscription({ verticalId: input.verticalId });
       const sub = {
         id: rid('sub'),
         accountId: input.accountId,
-        productId: input.productId,
+        verticalId: input.verticalId,
         status: input.status ?? 'DRAFT',
       };
       store.subscriptions.push(sub);
@@ -833,12 +833,12 @@ describe('P10 §27.6 domain/application scenario suite (40)', () => {
     );
   });
 
-  it('P10-S01: Visitor discovers available product', async () => {
+  it('P10-S01: Visitor discovers available vertical', async () => {
     // Preconditions: PUBLISHED presentation + CommercialAvailability.AVAILABLE
     const store = emptyStore();
     store.presentations.push({
       id: 'pp-ok',
-      productId: 'prod-available',
+      verticalId: 'prod-available',
       code: 'a',
       slug: 'available',
       title: 'Available',
@@ -854,10 +854,10 @@ describe('P10 §27.6 domain/application scenario suite (40)', () => {
       version: 1,
     });
     const repo = createFakeRepo(store);
-    const products = createProductFake({
+    const verticals = createVerticalFake({
       'prod-available': CommercialAvailability.AVAILABLE,
     });
-    const result = await new ListPublicProductDiscoveryUseCase(repo, products).execute();
+    const result = await new ListPublicVerticalDiscoveryUseCase(repo, verticals).execute();
     const pass = result.items.length === 1 && result.items[0]!.id === 'pp-ok';
     recordEvidence(
       'P10-S01',
@@ -867,13 +867,13 @@ describe('P10 §27.6 domain/application scenario suite (40)', () => {
     );
   });
 
-  it('P10-S02: Unavailable product cannot be subscribed (INTERNAL_ONLY/UNAVAILABLE excluded)', async () => {
-    // Preconditions: PUBLISHED presentations for UNAVAILABLE + INTERNAL_ONLY products
+  it('P10-S02: Unavailable vertical cannot be subscribed (INTERNAL_ONLY/UNAVAILABLE excluded)', async () => {
+    // Preconditions: PUBLISHED presentations for UNAVAILABLE + INTERNAL_ONLY verticals
     const store = emptyStore();
     store.presentations.push(
       {
         id: 'pp-unavail',
-        productId: 'prod-unavail',
+        verticalId: 'prod-unavail',
         code: 'u',
         slug: 'unavail',
         title: 'Unavail',
@@ -890,7 +890,7 @@ describe('P10 §27.6 domain/application scenario suite (40)', () => {
       },
       {
         id: 'pp-internal',
-        productId: 'prod-internal',
+        verticalId: 'prod-internal',
         code: 'i',
         slug: 'internal',
         title: 'Internal',
@@ -907,15 +907,15 @@ describe('P10 §27.6 domain/application scenario suite (40)', () => {
       },
     );
     const repo = createFakeRepo(store);
-    const products = createProductFake({
+    const verticals = createVerticalFake({
       'prod-unavail': CommercialAvailability.UNAVAILABLE,
       'prod-internal': CommercialAvailability.INTERNAL_ONLY,
     });
-    const result = await new ListPublicProductDiscoveryUseCase(repo, products).execute();
+    const result = await new ListPublicVerticalDiscoveryUseCase(repo, verticals).execute();
     recordEvidence(
       'P10-S02',
       result.total === 0,
-      '0 presentable products',
+      '0 presentable verticals',
       `total=${result.total}`,
     );
   });
@@ -927,7 +927,7 @@ describe('P10 §27.6 domain/application scenario suite (40)', () => {
       {
         id: 'pl-1',
         commercialPlanId: 'cp-1',
-        productPresentationId: null,
+        verticalPresentationId: null,
         code: 'starter',
         title: 'Starter',
         summary: null,
@@ -947,7 +947,7 @@ describe('P10 §27.6 domain/application scenario suite (40)', () => {
       {
         id: 'pl-draft',
         commercialPlanId: 'cp-2',
-        productPresentationId: null,
+        verticalPresentationId: null,
         code: 'hidden',
         title: 'Hidden',
         summary: null,
@@ -976,7 +976,7 @@ describe('P10 §27.6 domain/application scenario suite (40)', () => {
     );
   });
 
-  it('P10-S04: Product-specific form loaded from published schema (GetPublicFormBySlug)', async () => {
+  it('P10-S04: Vertical-specific form loaded from published schema (GetPublicFormBySlug)', async () => {
     // Preconditions: ACTIVE publication with PUBLISHED form version
     const store = emptyStore();
     seedPublishedForm(store, { slug: 'join-saas' });
@@ -1436,8 +1436,8 @@ describe('P10 §27.6 domain/application scenario suite (40)', () => {
     );
   });
 
-  it('P10-S20: Product-specific qualification workflow', async () => {
-    // Preconditions: submitted application for product
+  it('P10-S20: Vertical-specific qualification workflow', async () => {
+    // Preconditions: submitted application for vertical
     const store = emptyStore();
     const { version } = seedPublishedForm(store);
     const prospect = seedProspect(store);
@@ -1445,25 +1445,25 @@ describe('P10 §27.6 domain/application scenario suite (40)', () => {
     const draft = await new CreateApplicationDraftUseCase(repo, outboxStub() as never).execute({
       prospectId: prospect.id,
       formVersionId: version.id,
-      productId: 'prod-vertical-a',
+      verticalId: 'prod-vertical-a',
     });
     const started = await new StartQualificationUseCase(repo, outboxStub() as never).execute({
       actorId: 'reviewer',
       applicationId: draft.id,
-      criteria: { productId: 'prod-vertical-a', minScore: 70 },
+      criteria: { verticalId: 'prod-vertical-a', minScore: 70 },
     });
     const decided = await new DecideQualificationUseCase(repo, outboxStub() as never).execute({
       actorId: 'reviewer',
       applicationId: draft.id,
       decision: 'APPROVED',
-      outcomeSummary: 'Meets product criteria',
+      outcomeSummary: 'Meets vertical criteria',
     });
     recordEvidence(
       'P10-S20',
       started.status === 'IN_PROGRESS' &&
         decided.status === 'APPROVED' &&
-        (started.criteria as { productId?: string }).productId === 'prod-vertical-a',
-      'product qualification APPROVED',
+        (started.criteria as { verticalId?: string }).verticalId === 'prod-vertical-a',
+      'vertical qualification APPROVED',
       `start=${started.status} end=${decided.status}`,
     );
   });
@@ -1564,7 +1564,7 @@ describe('P10 §27.6 domain/application scenario suite (40)', () => {
     store.planPresentations.push({
       id: 'pl-reval',
       commercialPlanId: 'cp-reval',
-      productPresentationId: null,
+      verticalPresentationId: null,
       code: 'pro',
       title: 'Pro',
       summary: null,
@@ -1603,7 +1603,7 @@ describe('P10 §27.6 domain/application scenario suite (40)', () => {
     store.planPresentations.push({
       id: 'pl-price',
       commercialPlanId: 'cp-price',
-      productPresentationId: null,
+      verticalPresentationId: null,
       code: 'pro',
       title: 'Pro',
       summary: null,
@@ -1922,49 +1922,49 @@ describe('P10 §27.6 domain/application scenario suite (40)', () => {
     );
   });
 
-  it('P10-S35: Account can have multiple subscriptions for different products', async () => {
+  it('P10-S35: Account can have multiple subscriptions for different verticals', async () => {
     // Preconditions: fake CreateSubscriptionUseCase
     const store = emptyStore();
     const uc = createSubscriptionUc(store);
     const a = await uc.execute({
       actorId: 'actor',
       accountId: 'acc-1',
-      productId: 'prod-a',
+      verticalId: 'prod-a',
     });
     const b = await uc.execute({
       actorId: 'actor',
       accountId: 'acc-1',
-      productId: 'prod-b',
+      verticalId: 'prod-b',
     });
     recordEvidence(
       'P10-S35',
-      store.subscriptions.length === 2 && a.productId !== b.productId,
-      '2 subscriptions different products',
-      `count=${store.subscriptions.length} products=${a.productId},${b.productId}`,
+      store.subscriptions.length === 2 && a.verticalId !== b.verticalId,
+      '2 subscriptions different verticals',
+      `count=${store.subscriptions.length} verticals=${a.verticalId},${b.verticalId}`,
     );
   });
 
-  it('P10-S36: Single subscription cannot reference multiple products', async () => {
-    // Preconditions: assertSingleProductSubscription domain invariant
+  it('P10-S36: Single subscription cannot reference multiple verticals', async () => {
+    // Preconditions: assertSingleVerticalSubscription domain invariant
     let blocked = false;
     try {
-      assertSingleProductSubscription({
-        productId: 'prod-a',
-        itemProductIds: ['prod-a', 'prod-b'],
+      assertSingleVerticalSubscription({
+        verticalId: 'prod-a',
+        itemVerticalIds: ['prod-a', 'prod-b'],
       });
     } catch (err) {
       blocked = err instanceof DomainError;
     }
     let missingBlocked = false;
     try {
-      assertSingleProductSubscription({ productId: null });
+      assertSingleVerticalSubscription({ verticalId: null });
     } catch {
       missingBlocked = true;
     }
     recordEvidence(
       'P10-S36',
       blocked && missingBlocked,
-      'multi-product + missing productId rejected',
+      'multi-vertical + missing verticalId rejected',
       `blocked=${blocked} missingBlocked=${missingBlocked}`,
     );
   });
@@ -2062,7 +2062,7 @@ describe('P10 §27.6 domain/application scenario suite (40)', () => {
     const draft = await new CreateApplicationDraftUseCase(repo, outboxStub() as never).execute({
       prospectId: prospect.id,
       formVersionId: version.id,
-      productId: 'prod-1',
+      verticalId: 'prod-1',
     });
     await new SaveApplicationAnswersUseCase(repo, outboxStub() as never).execute({
       applicationId: draft.id,

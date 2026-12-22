@@ -50,7 +50,7 @@ export class ExperiencePaginationQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  productId?: string;
+  verticalId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -78,7 +78,7 @@ export class CreateExperienceProfileDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  productId?: string;
+  verticalId?: string;
 
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
@@ -121,7 +121,7 @@ export class CreateExperienceApplicationDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  productId?: string;
+  verticalId?: string;
 
   @ApiProperty({
     example: 'WEB',
@@ -154,7 +154,7 @@ export class CreateExperienceApplicationDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  productVersion?: string;
+  verticalVersion?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -203,7 +203,7 @@ export class UpdateExperienceApplicationDto {
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @IsString()
-  productId?: string | null;
+  verticalId?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -257,7 +257,7 @@ export class AssignTenantExperienceDto {
   @ApiProperty()
   @IsString()
   @IsNotEmpty()
-  productId!: string;
+  verticalId!: string;
 
   @ApiProperty({ description: 'P7.1 provisioning request id (required, fail-closed)' })
   @IsString()

@@ -33,7 +33,7 @@ function keycloakEvent<T>(params: {
 export function createKeycloakTopologyRequestedEvent(
   topologyId: string,
   tenantId: string,
-  productId: string,
+  verticalId: string,
   topologyType: string,
   correlationId: string,
   actorId = 'system',
@@ -44,7 +44,7 @@ export function createKeycloakTopologyRequestedEvent(
     correlationId,
     aggregateType: 'keycloak_topology',
     aggregateId: topologyId,
-    payload: { topologyId, tenantId, productId, topologyType },
+    payload: { topologyId, tenantId, verticalId, topologyType },
   });
 }
 

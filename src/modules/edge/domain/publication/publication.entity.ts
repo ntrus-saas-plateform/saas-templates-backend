@@ -1,12 +1,12 @@
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
-import { ProductLifecycleStatus } from '../product/product.entity.js';
-import { ProductVersionStatus } from '../product/product-version.entity.js';
+import { CatalogLifecycleStatus } from '../vertical/vertical-catalog.entity.js';
+import { VerticalVersionStatus } from '../vertical/vertical-version.entity.js';
 import { ReadinessResult } from '../readiness/readiness.entity.js';
 
 export interface PublicationSnapshot {
   readonly id: string;
-  readonly productId: string;
-  readonly productVersionId: string;
+  readonly verticalId: string;
+  readonly verticalVersionId: string;
   readonly snapshot: Record<string, unknown>;
   readonly publishedBy: string | null;
   readonly publishedAt: Date;
@@ -15,8 +15,8 @@ export interface PublicationSnapshot {
 
 export function assertPublicationAllowed(input: {
   readinessResult: ReadinessResult;
-  versionStatus: ProductVersionStatus;
-  productStatus: ProductLifecycleStatus;
+  versionStatus: VerticalVersionStatus;
+  verticalStatus: CatalogLifecycleStatus;
 }): void {
   if (input.readinessResult !== ReadinessResult.READY) {
     throw new DomainError(
@@ -26,8 +26,8 @@ export function assertPublicationAllowed(input: {
     );
   }
   if (
-    input.versionStatus !== ProductVersionStatus.VALIDATED &&
-    input.versionStatus !== ProductVersionStatus.PUBLISHED
+    input.versionStatus !== VerticalVersionStatus.VALIDATED &&
+    input.versionStatus !== VerticalVersionStatus.PUBLISHED
   ) {
     throw new DomainError(
       ErrorCode.VALIDATION_ERROR,
@@ -36,24 +36,24 @@ export function assertPublicationAllowed(input: {
     );
   }
   if (
-    input.productStatus === ProductLifecycleStatus.RETIRED ||
-    input.productStatus === ProductLifecycleStatus.ARCHIVED
+    input.verticalStatus === CatalogLifecycleStatus.RETIRED ||
+    input.verticalStatus === CatalogLifecycleStatus.ARCHIVED
   ) {
-    throw new DomainError(ErrorCode.CONFLICT, 'Cannot publish a retired or archived product', [
-      { productStatus: input.productStatus },
+    throw new DomainError(ErrorCode.CONFLICT, 'Cannot publish a retired or archived vertical', [
+      { verticalStatus: input.verticalStatus },
     ]);
   }
 }
 
 export function buildPublicationSnapshotPayload(input: {
-  product: Record<string, unknown>;
+  vertical: Record<string, unknown>;
   version: Record<string, unknown>;
   capabilities?: readonly unknown[];
   bindings?: readonly unknown[];
   readiness?: Record<string, unknown>;
 }): Record<string, unknown> {
   return {
-    product: input.product,
+    vertical: input.vertical,
     version: input.version,
     capabilities: input.capabilities ?? [],
     bindings: input.bindings ?? [],

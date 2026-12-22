@@ -59,7 +59,6 @@ export class PgSalesRepository implements SalesRepositoryPort {
       territoryType: String(r.territory_type),
       country: (r.country as string | null) ?? null,
       region: (r.region as string | null) ?? null,
-      productId: (r.product_id as string | null) ?? null,
       verticalId: (r.vertical_id as string | null) ?? null,
       marketId: (r.market_id as string | null) ?? null,
       status: String(r.status),
@@ -91,7 +90,7 @@ export class PgSalesRepository implements SalesRepositoryPort {
       parentAccountId: (r.parent_account_id as string | null) ?? null,
       ownerAdministratorId: (r.owner_administrator_id as string | null) ?? null,
       teamId: (r.team_id as string | null) ?? null,
-      primaryProductId: (r.primary_product_id as string | null) ?? null,
+      primaryVerticalId: (r.primary_vertical_id as string | null) ?? null,
       verticalId: (r.vertical_id as string | null) ?? null,
       mergedIntoAccountId: (r.merged_into_account_id as string | null) ?? null,
       nameNormalized: String(r.name_normalized),
@@ -133,7 +132,6 @@ export class PgSalesRepository implements SalesRepositoryPort {
       contactId: (r.contact_id as string | null) ?? null,
       ownerAdministratorId: (r.owner_administrator_id as string | null) ?? null,
       teamId: (r.team_id as string | null) ?? null,
-      productId: (r.product_id as string | null) ?? null,
       verticalId: (r.vertical_id as string | null) ?? null,
       marketingScore: r.marketing_score == null ? null : String(r.marketing_score),
       salesPriority: String(r.sales_priority),
@@ -263,14 +261,13 @@ export class PgSalesRepository implements SalesRepositoryPort {
     territoryType?: string;
     country?: string | null;
     region?: string | null;
-    productId?: string | null;
     verticalId?: string | null;
     marketId?: string | null;
   }): Promise<SalesTerritory> {
     const rows = await this.q(
       `INSERT INTO edge_sales_territories
-         (code, name, territory_type, country, region, product_id, vertical_id, market_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+         (code, name, territory_type, country, region, vertical_id, market_id)
+       VALUES ($1,$2,$3,$4,$5,COALESCE($6::uuid, $7::uuid),$8)
        RETURNING *`,
       [
         input.code,
@@ -278,7 +275,7 @@ export class PgSalesRepository implements SalesRepositoryPort {
         input.territoryType ?? 'GEOGRAPHIC',
         input.country ?? null,
         input.region ?? null,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.verticalId ?? null,
         input.marketId ?? null,
       ],
@@ -317,7 +314,7 @@ export class PgSalesRepository implements SalesRepositoryPort {
     parentAccountId?: string | null;
     ownerAdministratorId?: string | null;
     teamId?: string | null;
-    primaryProductId?: string | null;
+    primaryVerticalId?: string | null;
     verticalId?: string | null;
     nameNormalized: string;
     billingInfo?: Record<string, unknown>;
@@ -329,7 +326,7 @@ export class PgSalesRepository implements SalesRepositoryPort {
          account_number, legal_name, trade_name, account_type, country, region, city,
          address_line1, industry, company_size, website, legal_identifier, legal_identifier_type,
          email_domain_normalized, phone_normalized, parent_account_id, owner_administrator_id,
-         team_id, primary_product_id, vertical_id, name_normalized, billing_info, metadata, created_by
+         team_id, primary_vertical_id, vertical_id, name_normalized, billing_info, metadata, created_by
        ) VALUES (
          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22::jsonb,$23::jsonb,$24
        ) RETURNING *`,
@@ -352,7 +349,7 @@ export class PgSalesRepository implements SalesRepositoryPort {
         input.parentAccountId ?? null,
         input.ownerAdministratorId ?? null,
         input.teamId ?? null,
-        input.primaryProductId ?? null,
+        input.primaryVerticalId ?? null,
         input.verticalId ?? null,
         input.nameNormalized,
         JSON.stringify(input.billingInfo ?? {}),
@@ -384,7 +381,7 @@ export class PgSalesRepository implements SalesRepositoryPort {
       parentAccountId: string | null;
       ownerAdministratorId: string | null;
       teamId: string | null;
-      primaryProductId: string | null;
+      primaryVerticalId: string | null;
       verticalId: string | null;
       nameNormalized: string;
       billingInfo: Record<string, unknown>;
@@ -415,7 +412,7 @@ export class PgSalesRepository implements SalesRepositoryPort {
          parent_account_id = COALESCE($17, parent_account_id),
          owner_administrator_id = COALESCE($18, owner_administrator_id),
          team_id = COALESCE($19, team_id),
-         primary_product_id = COALESCE($20, primary_product_id),
+         primary_vertical_id = COALESCE($20, primary_vertical_id),
          vertical_id = COALESCE($21, vertical_id),
          name_normalized = COALESCE($22, name_normalized),
          billing_info = COALESCE($23::jsonb, billing_info),
@@ -443,7 +440,7 @@ export class PgSalesRepository implements SalesRepositoryPort {
         patch.parentAccountId === undefined ? null : patch.parentAccountId,
         patch.ownerAdministratorId === undefined ? null : patch.ownerAdministratorId,
         patch.teamId === undefined ? null : patch.teamId,
-        patch.primaryProductId === undefined ? null : patch.primaryProductId,
+        patch.primaryVerticalId === undefined ? null : patch.primaryVerticalId,
         patch.verticalId === undefined ? null : patch.verticalId,
         patch.nameNormalized ?? null,
         patch.billingInfo ? JSON.stringify(patch.billingInfo) : null,
@@ -806,7 +803,6 @@ export class PgSalesRepository implements SalesRepositoryPort {
 
   async receiveSalesLead(input: {
     marketingLeadId: string;
-    productId?: string | null;
     verticalId?: string | null;
     marketingScore?: number | null;
     provenance?: Record<string, unknown>;
@@ -822,14 +818,14 @@ export class PgSalesRepository implements SalesRepositoryPort {
     }
     const rows = await this.q(
       `INSERT INTO edge_sales_leads (
-         marketing_lead_id, status, product_id, vertical_id, marketing_score,
+         marketing_lead_id, status, vertical_id, marketing_score,
          provenance, owner_administrator_id, team_id, sales_priority, sla_due_at, created_by
-       ) VALUES ($1,'RECEIVED',$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10)
+       ) VALUES ($1,'RECEIVED',COALESCE($2::uuid, $3::uuid),$4,$5::jsonb,$6,$7,$8,$9,$10)
        ON CONFLICT (marketing_lead_id) DO NOTHING
        RETURNING *`,
       [
         input.marketingLeadId,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.verticalId ?? null,
         input.marketingScore ?? null,
         JSON.stringify(input.provenance ?? {}),
@@ -1177,14 +1173,14 @@ export class PgSalesRepository implements SalesRepositoryPort {
     id: string;
     status: string;
     emailNormalized: string | null;
-    primaryProductId: string | null;
+    primaryVerticalId: string | null;
     verticalId: string | null;
     sourceCampaignId: string | null;
     organizationId: string | null;
     metadata: Record<string, unknown>;
   } | null> {
     const rows = await this.q(
-      `SELECT id, status, email_normalized, primary_product_id, vertical_id,
+      `SELECT id, status, email_normalized, primary_vertical_id, vertical_id,
               source_campaign_id, organization_id, metadata
        FROM edge_marketing_leads WHERE id = $1`,
       [marketingLeadId],
@@ -1195,7 +1191,7 @@ export class PgSalesRepository implements SalesRepositoryPort {
       id: String(r.id),
       status: String(r.status),
       emailNormalized: (r.email_normalized as string | null) ?? null,
-      primaryProductId: (r.primary_product_id as string | null) ?? null,
+      primaryVerticalId: (r.primary_vertical_id as string | null) ?? null,
       verticalId: (r.vertical_id as string | null) ?? null,
       sourceCampaignId: (r.source_campaign_id as string | null) ?? null,
       organizationId: (r.organization_id as string | null) ?? null,
@@ -1209,7 +1205,6 @@ export class PgSalesRepository implements SalesRepositoryPort {
       code: String(r.code),
       name: String(r.name),
       scopeType: String(r.scope_type),
-      productId: (r.product_id as string | null) ?? null,
       verticalId: (r.vertical_id as string | null) ?? null,
       teamId: (r.team_id as string | null) ?? null,
       marketId: (r.market_id as string | null) ?? null,
@@ -1247,7 +1242,6 @@ export class PgSalesRepository implements SalesRepositoryPort {
       status: String(r.status),
       ownerAdministratorId: (r.owner_administrator_id as string | null) ?? null,
       teamId: (r.team_id as string | null) ?? null,
-      productId: (r.product_id as string | null) ?? null,
       verticalId: (r.vertical_id as string | null) ?? null,
       marketId: (r.market_id as string | null) ?? null,
       needSummary: (r.need_summary as string | null) ?? null,
@@ -1329,7 +1323,6 @@ export class PgSalesRepository implements SalesRepositoryPort {
     stageId: string;
     ownerAdministratorId?: string | null;
     teamId?: string | null;
-    productId?: string | null;
     verticalId?: string | null;
     marketId?: string | null;
     needSummary?: string | null;
@@ -1346,11 +1339,11 @@ export class PgSalesRepository implements SalesRepositoryPort {
     const rows = await this.q(
       `INSERT INTO edge_sales_opportunities (
          opportunity_number, name, account_id, sales_lead_id, pipeline_id, stage_id,
-         owner_administrator_id, team_id, product_id, vertical_id, market_id,
+         owner_administrator_id, team_id, vertical_id, market_id,
          need_summary, scope_summary, estimated_value, currency, probability,
          expected_close_date, source, forecast_category, metadata, created_by
        ) VALUES (
-         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21
+         $1,$2,$3,$4,$5,$6,$7,$8,COALESCE($9::uuid, $10::uuid),$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21
        ) RETURNING *`,
       [
         input.opportunityNumber,
@@ -1361,7 +1354,7 @@ export class PgSalesRepository implements SalesRepositoryPort {
         input.stageId,
         input.ownerAdministratorId ?? null,
         input.teamId ?? null,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.verticalId ?? null,
         input.marketId ?? null,
         input.needSummary ?? null,
@@ -1451,7 +1444,6 @@ export class PgSalesRepository implements SalesRepositoryPort {
       name: string;
       ownerAdministratorId: string | null;
       teamId: string | null;
-      productId: string | null;
       verticalId: string | null;
       needSummary: string | null;
       scopeSummary: string | null;
@@ -1468,7 +1460,7 @@ export class PgSalesRepository implements SalesRepositoryPort {
          name = COALESCE($2, name),
          owner_administrator_id = COALESCE($3, owner_administrator_id),
          team_id = COALESCE($4, team_id),
-         product_id = COALESCE($5, product_id),
+         vertical_id = COALESCE($5, vertical_id),
          vertical_id = COALESCE($6, vertical_id),
          need_summary = COALESCE($7, need_summary),
          scope_summary = COALESCE($8, scope_summary),
@@ -1486,7 +1478,7 @@ export class PgSalesRepository implements SalesRepositoryPort {
         patch.name ?? null,
         patch.ownerAdministratorId === undefined ? null : patch.ownerAdministratorId,
         patch.teamId === undefined ? null : patch.teamId,
-        patch.productId === undefined ? null : patch.productId,
+        patch.verticalId === undefined ? null : patch.verticalId,
         patch.verticalId === undefined ? null : patch.verticalId,
         patch.needSummary === undefined ? null : patch.needSummary,
         patch.scopeSummary === undefined ? null : patch.scopeSummary,

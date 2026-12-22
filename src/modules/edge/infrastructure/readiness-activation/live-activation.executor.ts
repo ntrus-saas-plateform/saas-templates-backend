@@ -6,8 +6,8 @@ import {
   AssignmentStatus,
   EntitlementDeploymentStatus,
 } from '../../domain/configuration-entitlement/configuration.types.js';
-import type { ExperienceRepositoryPort } from '../../domain/product-experience/experience-repository.port.js';
-import { ExperienceAssignmentStatus } from '../../domain/product-experience/experience.types.js';
+import type { ExperienceRepositoryPort } from '../../domain/vertical-experience/experience-repository.port.js';
+import { ExperienceAssignmentStatus } from '../../domain/vertical-experience/experience.types.js';
 import type { InfrastructureRepositoryPort } from '../../domain/infrastructure-provisioning/infrastructure-repository.port.js';
 import {
   ResourcePlanStatus,
@@ -15,8 +15,8 @@ import {
 } from '../../domain/infrastructure-provisioning/infrastructure.types.js';
 import type { KeycloakRepositoryPort } from '../../domain/keycloak-topology/keycloak-repository.port.js';
 import { KeycloakTopologyStatus } from '../../domain/keycloak-topology/keycloak.types.js';
-import type { ProductControlRepositoryPort } from '../../domain/product-control/product-control-repository.port.js';
-import { ProductControlEndpointStatus } from '../../domain/product-control/product-control.types.js';
+import type { VerticalControlRepositoryPort } from '../../domain/vertical-control/vertical-control-repository.port.js';
+import { VerticalControlEndpointStatus } from '../../domain/vertical-control/vertical-control.types.js';
 import type { TenantRuntimeStatusPort } from '../../domain/acquisition/tenant-runtime-status.port.js';
 import type { SubscriptionRepositoryPort } from '../../domain/ports/subscription-repository.port.js';
 import {
@@ -111,7 +111,7 @@ type AuthorizationDecision =
 
 function authorizationEvidence(
   decision: AuthorizationDecision,
-  context: { tenantId: string; productId: string; provisioningRequestId: string | null },
+  context: { tenantId: string; verticalId: string; provisioningRequestId: string | null },
 ): Record<string, unknown> {
   return {
     p71AuthorizationDecision: decision.allowed ? 'ALLOW' : 'DENY',
@@ -120,7 +120,7 @@ function authorizationEvidence(
     p71AuthorizationVersion: decision.version ?? null,
     p71ProvisioningRequestId: context.provisioningRequestId,
     tenantId: context.tenantId,
-    productId: context.productId,
+    verticalId: context.verticalId,
     decidedAt: new Date().toISOString(),
   };
 }
@@ -155,7 +155,7 @@ export function createLiveActivationExecutor(deps: {
   keycloak?: KeycloakRepositoryPort | null;
   configuration?: ConfigurationRepositoryPort | null;
   experience?: ExperienceRepositoryPort | null;
-  productControl?: ProductControlRepositoryPort | null;
+  verticalControl?: VerticalControlRepositoryPort | null;
   subscriptions?: SubscriptionRepositoryPort | null;
   outbox?: ControlPlaneOutboxTransactionService | null;
   tenantRuntimeStatus?: TenantRuntimeStatusPort | null;
@@ -297,7 +297,7 @@ export function createLiveActivationExecutor(deps: {
     input: WorkflowHandlerInput,
     bound: {
       tenantId: string;
-      productId: string;
+      verticalId: string;
       authorizationRowId: string | null;
       authorizationVersion: number | null;
       provisioningRequestId: string | null;
@@ -342,7 +342,7 @@ export function createLiveActivationExecutor(deps: {
     const decision = await deciding;
     const evidence = authorizationEvidence(decision, {
       tenantId: bound.tenantId,
-      productId: bound.productId,
+      verticalId: bound.verticalId,
       provisioningRequestId: bound.provisioningRequestId,
     });
     const errorCode =
@@ -412,7 +412,7 @@ export function createLiveActivationExecutor(deps: {
     return deps.repo.getActivationRecord(id);
   };
 
-  const listInfraResources = async (tenantId: string, productId: string) => {
+  const listInfraResources = async (tenantId: string, verticalId: string) => {
     const infra = deps.infrastructure;
     if (!infra) return null;
     const listFn =
@@ -422,7 +422,7 @@ export function createLiveActivationExecutor(deps: {
           ? infra.listResources.bind(infra)
           : null;
     if (!listFn) return null;
-    return listFn({ tenantId, productId, limit: 100 });
+    return listFn({ tenantId, verticalId, limit: 100 });
   };
 
   return async (input, key: ActivationAllHandlerKey): Promise<WorkflowHandlerOutcome> => {
@@ -442,7 +442,7 @@ export function createLiveActivationExecutor(deps: {
             input,
             {
               tenantId: evaluation.tenantId,
-              productId: evaluation.productId,
+              verticalId: evaluation.verticalId,
               authorizationRowId: evaluation.authorizationRowId,
               authorizationVersion: evaluation.authorizationVersion,
               provisioningRequestId: evaluation.provisioningRequestId,
@@ -486,7 +486,7 @@ export function createLiveActivationExecutor(deps: {
             input,
             {
               tenantId: evaluation.tenantId,
-              productId: evaluation.productId,
+              verticalId: evaluation.verticalId,
               authorizationRowId: evaluation.authorizationRowId,
               authorizationVersion: evaluation.authorizationVersion,
               provisioningRequestId: evaluation.provisioningRequestId,
@@ -509,10 +509,10 @@ export function createLiveActivationExecutor(deps: {
           const [plans, resources] = await Promise.all([
             deps.infrastructure.listPlans({
               tenantId: evaluation.tenantId,
-              productId: evaluation.productId,
+              verticalId: evaluation.verticalId,
               limit: 100,
             }),
-            listInfraResources(evaluation.tenantId, evaluation.productId),
+            listInfraResources(evaluation.tenantId, evaluation.verticalId),
           ]);
 
           const readyResources =
@@ -552,7 +552,7 @@ export function createLiveActivationExecutor(deps: {
             input,
             {
               tenantId: evaluation.tenantId,
-              productId: evaluation.productId,
+              verticalId: evaluation.verticalId,
               authorizationRowId: evaluation.authorizationRowId,
               authorizationVersion: evaluation.authorizationVersion,
               provisioningRequestId: evaluation.provisioningRequestId,
@@ -574,7 +574,7 @@ export function createLiveActivationExecutor(deps: {
 
           const topologies = await deps.keycloak.listTopologies({
             tenantId: evaluation.tenantId,
-            productId: evaluation.productId,
+            verticalId: evaluation.verticalId,
             limit: 50,
           });
           const verified = topologies.filter(
@@ -589,7 +589,7 @@ export function createLiveActivationExecutor(deps: {
             status: passed ? ReadinessCheckStatus.PASSED : ReadinessCheckStatus.FAILED,
             message: passed
               ? 'Keycloak topology READY/verified'
-              : 'No verified/active Keycloak topology for tenant+product',
+              : 'No verified/active Keycloak topology for tenant+vertical',
             details: { topologyCount: topologies.length, verifiedCount: verified.length },
           });
           return ok({ check: passed ? 'PASSED' : 'FAILED' });
@@ -602,7 +602,7 @@ export function createLiveActivationExecutor(deps: {
             input,
             {
               tenantId: evaluation.tenantId,
-              productId: evaluation.productId,
+              verticalId: evaluation.verticalId,
               authorizationRowId: evaluation.authorizationRowId,
               authorizationVersion: evaluation.authorizationVersion,
               provisioningRequestId: evaluation.provisioningRequestId,
@@ -624,7 +624,7 @@ export function createLiveActivationExecutor(deps: {
 
           const assignment = await deps.configuration.getActiveAssignment(
             evaluation.tenantId,
-            evaluation.productId,
+            evaluation.verticalId,
           );
           const passed = !!assignment && assignment.assignmentStatus === AssignmentStatus.DEPLOYED;
           await writeCheck(evaluation, {
@@ -648,7 +648,7 @@ export function createLiveActivationExecutor(deps: {
             input,
             {
               tenantId: evaluation.tenantId,
-              productId: evaluation.productId,
+              verticalId: evaluation.verticalId,
               authorizationRowId: evaluation.authorizationRowId,
               authorizationVersion: evaluation.authorizationVersion,
               provisioningRequestId: evaluation.provisioningRequestId,
@@ -670,7 +670,7 @@ export function createLiveActivationExecutor(deps: {
 
           const assignment = await deps.configuration.getActiveAssignment(
             evaluation.tenantId,
-            evaluation.productId,
+            evaluation.verticalId,
           );
           if (!assignment) {
             await writeCheck(evaluation, {
@@ -706,7 +706,7 @@ export function createLiveActivationExecutor(deps: {
             input,
             {
               tenantId: evaluation.tenantId,
-              productId: evaluation.productId,
+              verticalId: evaluation.verticalId,
               authorizationRowId: evaluation.authorizationRowId,
               authorizationVersion: evaluation.authorizationVersion,
               provisioningRequestId: evaluation.provisioningRequestId,
@@ -728,7 +728,7 @@ export function createLiveActivationExecutor(deps: {
 
           const assignment = await deps.experience.getActiveAssignment(
             evaluation.tenantId,
-            evaluation.productId,
+            evaluation.verticalId,
           );
           const passed =
             !!assignment && assignment.assignmentStatus === ExperienceAssignmentStatus.READY;
@@ -746,14 +746,14 @@ export function createLiveActivationExecutor(deps: {
           return ok({ check: passed ? 'PASSED' : 'FAILED' });
         }
 
-        case 'readiness.check_product_control': {
+        case 'readiness.check_vertical_control': {
           const evaluation = await loadEvaluation(s);
           if (!evaluation) return fail(ActivationErrorCode.VALIDATION, 'evaluationId required');
           const { denied } = await gateMutation(
             input,
             {
               tenantId: evaluation.tenantId,
-              productId: evaluation.productId,
+              verticalId: evaluation.verticalId,
               authorizationRowId: evaluation.authorizationRowId,
               authorizationVersion: evaluation.authorizationVersion,
               provisioningRequestId: evaluation.provisioningRequestId,
@@ -763,30 +763,30 @@ export function createLiveActivationExecutor(deps: {
           );
           if (denied) return denied;
 
-          if (!deps.productControl) {
+          if (!deps.verticalControl) {
             await writeCheck(evaluation, {
-              checkCode: 'product_control.reachable',
+              checkCode: 'vertical_control.reachable',
               status: ReadinessCheckStatus.FAILED,
-              message: 'Product control repository port missing (fail-closed)',
-              details: { reason: 'PRODUCT_CONTROL_PORT_MISSING' },
+              message: 'Vertical control repository port missing (fail-closed)',
+              details: { reason: 'VERTICAL_CONTROL_PORT_MISSING' },
             });
-            return ok({ check: 'FAILED', reason: 'PRODUCT_CONTROL_PORT_MISSING' });
+            return ok({ check: 'FAILED', reason: 'VERTICAL_CONTROL_PORT_MISSING' });
           }
 
-          const endpoints = await deps.productControl.listEndpoints({
-            productId: evaluation.productId,
-            status: ProductControlEndpointStatus.ACTIVE,
+          const endpoints = await deps.verticalControl.listEndpoints({
+            verticalId: evaluation.verticalId,
+            status: VerticalControlEndpointStatus.ACTIVE,
             limit: 50,
           });
           const endpointsActive = endpoints.length > 0;
           await writeCheck(evaluation, {
-            checkCode: 'product_control.reachable',
+            checkCode: 'vertical_control.reachable',
             status: endpointsActive
               ? ReadinessCheckStatus.PASSED
               : ReadinessCheckStatus.FAILED,
             message: endpointsActive
-              ? 'Product control ACTIVE endpoint reachable'
-              : 'No ACTIVE product control endpoint for product',
+              ? 'Vertical control ACTIVE endpoint reachable'
+              : 'No ACTIVE vertical control endpoint for vertical',
             details: { endpointCount: endpoints.length },
           });
 
@@ -796,7 +796,7 @@ export function createLiveActivationExecutor(deps: {
             const unavailable = status.source === 'UNAVAILABLE';
             bbReadyPassed = !unavailable && status.ready === true;
             await writeCheck(evaluation, {
-              checkCode: 'product_control.bb_tenant_ready',
+              checkCode: 'vertical_control.bb_tenant_ready',
               status: bbReadyPassed
                 ? ReadinessCheckStatus.PASSED
                 : ReadinessCheckStatus.FAILED,
@@ -831,7 +831,7 @@ export function createLiveActivationExecutor(deps: {
             input,
             {
               tenantId: evaluation.tenantId,
-              productId: evaluation.productId,
+              verticalId: evaluation.verticalId,
               authorizationRowId: evaluation.authorizationRowId,
               authorizationVersion: evaluation.authorizationVersion,
               provisioningRequestId: evaluation.provisioningRequestId,
@@ -951,7 +951,7 @@ export function createLiveActivationExecutor(deps: {
             input,
             {
               tenantId: record.tenantId,
-              productId: record.productId,
+              verticalId: record.verticalId,
               authorizationRowId: record.authorizationRowId,
               authorizationVersion: record.authorizationVersion,
               provisioningRequestId: record.provisioningRequestId,
@@ -995,7 +995,7 @@ export function createLiveActivationExecutor(deps: {
             input,
             {
               tenantId: record.tenantId,
-              productId: record.productId,
+              verticalId: record.verticalId,
               authorizationRowId: record.authorizationRowId,
               authorizationVersion: record.authorizationVersion,
               provisioningRequestId: record.provisioningRequestId,
@@ -1043,7 +1043,7 @@ export function createLiveActivationExecutor(deps: {
             input,
             {
               tenantId: record.tenantId,
-              productId: record.productId,
+              verticalId: record.verticalId,
               authorizationRowId: record.authorizationRowId,
               authorizationVersion: record.authorizationVersion,
               provisioningRequestId: record.provisioningRequestId,
@@ -1118,7 +1118,7 @@ export function createLiveActivationExecutor(deps: {
             input,
             {
               tenantId: record.tenantId,
-              productId: record.productId,
+              verticalId: record.verticalId,
               authorizationRowId: record.authorizationRowId,
               authorizationVersion: record.authorizationVersion,
               provisioningRequestId: record.provisioningRequestId,
@@ -1233,7 +1233,7 @@ export function createLiveActivationExecutor(deps: {
             input,
             {
               tenantId: record.tenantId,
-              productId: record.productId,
+              verticalId: record.verticalId,
               authorizationRowId: record.authorizationRowId,
               authorizationVersion: record.authorizationVersion,
               provisioningRequestId: record.provisioningRequestId,

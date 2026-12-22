@@ -39,10 +39,10 @@ export interface CapabilityDependency {
   readonly createdAt: Date;
 }
 
-export interface ProductCapabilityMapping {
+export interface VerticalCapabilityMapping {
   readonly id: string;
-  readonly productId: string;
-  readonly productVersionId: string | null;
+  readonly verticalId: string;
+  readonly verticalVersionId: string | null;
   readonly capabilityId: string;
   readonly classification: CapabilityMappingClassification;
   readonly technicalStatus: string | null;

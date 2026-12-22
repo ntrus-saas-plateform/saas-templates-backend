@@ -28,7 +28,7 @@ async function audit(
 
 /**
  * Starts the master provisioning saga for an ACCEPTED P7.1 request.
- * Idempotent per provisioning request (one run, one Product Tenant id).
+ * Idempotent per provisioning request (one run, one Vertical Tenant id).
  */
 export class StartTenantProvisioningRunUseCase {
   constructor(
@@ -46,15 +46,15 @@ export class StartTenantProvisioningRunUseCase {
       throw new DomainError(ErrorCode.INVALID_STATE_TRANSITION, `Provisioning request is ${req.requestStatus}, ACCEPTED required`);
     }
     const r = req as unknown as {
-      id: string; accountId: string; productId: string; subscriptionId: string; authorizationRowId: string;
-      authorizationId: string; authorizationVersion: number; correlationId: string; productTenantId: string | null;
+      id: string; accountId: string; verticalId: string; subscriptionId: string; authorizationRowId: string;
+      authorizationId: string; authorizationVersion: number; correlationId: string; verticalTenantId: string | null;
     };
     const run = await this.runs.create({
       id: randomUUID(),
       provisioningRequestId: r.id,
-      // Conditional reuse decided at P7.1 acceptance; otherwise a new Product Tenant identity.
-      productTenantId: r.productTenantId ?? randomUUID(),
-      productId: r.productId,
+      // Conditional reuse decided at P7.1 acceptance; otherwise a new Vertical Tenant identity.
+      verticalTenantId: r.verticalTenantId ?? randomUUID(),
+      verticalId: r.verticalId,
       accountId: r.accountId,
       subscriptionId: r.subscriptionId,
       authorizationRowId: r.authorizationRowId,
@@ -73,8 +73,8 @@ export class StartTenantProvisioningRunUseCase {
     });
     await audit(this.auditRepo, 'p7.tenant_provisioning.run.created', input.actorId, run.id, {
       provisioningRequestId: r.id,
-      productTenantId: run.productTenantId,
-      productId: run.productId,
+      verticalTenantId: run.verticalTenantId,
+      verticalId: run.verticalId,
     });
     return run;
   }
@@ -176,7 +176,7 @@ export class AdvanceTenantProvisioningRunsUseCase {
       },
     }, { keepLeaseMs: leaseMs && canContinueNow(next) ? leaseMs : undefined });
     if (saved.status === TenantProvisioningRunStatus.SUCCEEDED) {
-      await audit(this.auditRepo, 'p7.tenant_provisioning.run.succeeded', actorId, saved.id, { productTenantId: saved.productTenantId });
+      await audit(this.auditRepo, 'p7.tenant_provisioning.run.succeeded', actorId, saved.id, { verticalTenantId: saved.verticalTenantId });
       await this.options.onSucceeded?.(saved).catch((err: unknown) =>
         audit(this.auditRepo, 'p7.tenant_provisioning.run.registry_sync_failed', actorId, saved.id, {
           errorMessage: err instanceof Error ? err.message : String(err),
@@ -236,7 +236,7 @@ export class CancelTenantProvisioningRunUseCase {
 
 export class ListTenantProvisioningRunsUseCase {
   constructor(private readonly runs: TenantProvisioningRunRepositoryPort) {}
-  execute(filter: { status?: string; productId?: string; provisioningRequestId?: string; limit?: number; offset?: number }) {
+  execute(filter: { status?: string; verticalId?: string; provisioningRequestId?: string; limit?: number; offset?: number }) {
     return this.runs.list(filter);
   }
 }

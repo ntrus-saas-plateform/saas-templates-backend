@@ -6,8 +6,8 @@ import type {
 } from '../readiness/readiness.entity.js';
 
 export interface CreateReadinessEvaluationParams {
-  productId: string;
-  productVersionId: string;
+  verticalId: string;
+  verticalVersionId: string;
   profileId?: string | null;
   result: ReadinessResult;
   checks: readonly ReadinessCheck[];
@@ -23,7 +23,7 @@ export interface ReadinessRepositoryPort {
   listEvaluations(params: {
     page: number;
     limit: number;
-    productId?: string;
+    verticalId?: string;
   }): Promise<{ items: readonly ReadinessEvaluation[]; total: number }>;
 }
 

@@ -253,7 +253,7 @@ export class UploadSiteMediaUseCase {
     mimeType: string;
     buffer: Buffer;
     alt?: Record<string, unknown>;
-    productSlug?: string | null;
+    verticalSlug?: string | null;
     slot?: string | null;
     folder?: string;
     updatedBy?: string | null;
@@ -269,7 +269,7 @@ export class UploadSiteMediaUseCase {
       storageKey: uploaded.storageKey,
       mimeType: input.mimeType,
       alt: input.alt ?? {},
-      productSlug: input.productSlug ?? null,
+      verticalSlug: input.verticalSlug ?? null,
       slot: input.slot ?? null,
       updatedBy: input.updatedBy ?? null,
     });

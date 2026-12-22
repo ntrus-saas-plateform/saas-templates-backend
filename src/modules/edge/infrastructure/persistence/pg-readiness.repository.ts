@@ -17,7 +17,7 @@ interface ProfileRow {
   id: string;
   code: string;
   name: string;
-  product_type: string | null;
+  vertical_type: string | null;
   deployment_mode: string | null;
   release_type: string | null;
   rules: Record<string, unknown>;
@@ -28,8 +28,8 @@ interface ProfileRow {
 
 interface EvalRow {
   id: string;
-  product_id: string;
-  product_version_id: string;
+  vertical_id: string;
+  vertical_version_id: string;
   profile_id: string | null;
   result: ReadinessResult;
   checks: ReadinessCheck[];
@@ -67,13 +67,13 @@ export class PgReadinessRepository implements ReadinessRepositoryPort {
     const id = randomUUID();
     const result = await this.pool.query<EvalRow>(
       `INSERT INTO edge_readiness_evaluations (
-         id, product_id, product_version_id, profile_id, result, checks, blockers, warnings, triggered_by
+         id, vertical_id, vertical_version_id, profile_id, result, checks, blockers, warnings, triggered_by
        ) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8::jsonb,$9)
        RETURNING *`,
       [
         id,
-        params.productId,
-        params.productVersionId,
+        params.verticalId,
+        params.verticalVersionId,
         params.profileId ?? null,
         params.result,
         JSON.stringify(params.checks),
@@ -88,14 +88,14 @@ export class PgReadinessRepository implements ReadinessRepositoryPort {
   async listEvaluations(params: {
     page: number;
     limit: number;
-    productId?: string;
+    verticalId?: string;
   }): Promise<{ items: readonly ReadinessEvaluation[]; total: number }> {
     const offset = (params.page - 1) * params.limit;
     const clauses: string[] = [];
     const values: unknown[] = [];
-    if (params.productId) {
-      values.push(params.productId);
-      clauses.push(`product_id = $${values.length}`);
+    if (params.verticalId) {
+      values.push(params.verticalId);
+      clauses.push(`vertical_id = $${values.length}`);
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const count = await this.pool.query<{ count: string }>(
@@ -120,7 +120,7 @@ export class PgReadinessRepository implements ReadinessRepositoryPort {
       id: row.id,
       code: row.code,
       name: row.name,
-      productType: row.product_type,
+      verticalType: row.vertical_type,
       deploymentMode: row.deployment_mode,
       releaseType: row.release_type,
       rules: row.rules ?? {},
@@ -133,8 +133,8 @@ export class PgReadinessRepository implements ReadinessRepositoryPort {
   private mapEval(row: EvalRow): ReadinessEvaluation {
     return {
       id: row.id,
-      productId: row.product_id,
-      productVersionId: row.product_version_id,
+      verticalId: row.vertical_id,
+      verticalVersionId: row.vertical_version_id,
       profileId: row.profile_id,
       result: row.result,
       checks: row.checks ?? [],

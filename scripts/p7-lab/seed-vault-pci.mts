@@ -10,7 +10,7 @@ const write = async (path: string, data: unknown) => {
   if (!r.ok) throw new Error(`vault ${r.status}`);
 };
 // Edge side (console) — credential_ref "pci-okapi-retail-bb"
-await write('okapi-edge/p7/product-control/pci-okapi-retail-bb', { authProfile: 'HMAC_SIGNED', accessToken: token, hmacSecret: hmac });
+await write('okapi-edge/p7/vertical-control/pci-okapi-retail-bb', { authProfile: 'HMAC_SIGNED', accessToken: token, hmacSecret: hmac });
 // BB side runtime secret (read at BB start, never in a file)
-await write('okapi-bb/product-control', { hmacSecret: hmac });
+await write('okapi-bb/vertical-control', { hmacSecret: hmac });
 console.log('vault seeded (values not printed)');

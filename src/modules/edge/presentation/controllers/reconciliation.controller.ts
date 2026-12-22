@@ -109,7 +109,7 @@ export class EdgeReconciliationController {
   async listRuns(@Query() query: ReconciliationPaginationQueryDto) {
     return this.lists.runs({
       tenantId: query.tenantId,
-      productId: query.productId,
+      verticalId: query.verticalId,
       status: query.status,
       policyId: query.policyId,
       providerCode: query.providerCode,
@@ -144,7 +144,7 @@ export class EdgeReconciliationController {
     return this.createRun.execute({
       actorId: actorId(req),
       tenantId: body.tenantId,
-      productId: body.productId,
+      verticalId: body.verticalId,
       providerCode: body.providerCode,
       policyId: body.policyId,
       triggerKind: body.triggerKind,
@@ -271,7 +271,7 @@ export class EdgeReconciliationController {
       actorId: actorId(req),
       findingId: body.findingId,
       tenantId: body.tenantId,
-      productId: body.productId,
+      verticalId: body.verticalId,
       waiverCode: body.waiverCode,
       reason: body.reason,
       expiresAt: body.expiresAt,

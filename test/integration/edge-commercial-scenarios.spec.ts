@@ -16,7 +16,7 @@ import {
   OfferConfiguratorMode,
 } from '../../src/modules/edge/domain/commercial/offer-configurator.js';
 import { DomainError, ErrorCode } from '../../src/core/domain/errors/domain-error.js';
-import { assertProductVerticalAccess } from '../../src/modules/edge/domain/product/product-vertical-access.js';
+import { assertVerticalAccess } from '../../src/modules/edge/domain/vertical/vertical-access.js';
 
 /**
  * P2 scenarios A–F — domain + DB integrity (no Keycloak).
@@ -26,7 +26,6 @@ describe.skipIf(!runTestcontainers)('P2 commercial scenarios A–F (DB+domain)',
   let container: StartedPostgreSqlContainer;
   let pool: pg.Pool;
   let verticalId: string;
-  let productId: string;
   let capabilityId: string;
   let planId: string;
   let packageId: string;
@@ -53,13 +52,7 @@ describe.skipIf(!runTestcontainers)('P2 commercial scenarios A–F (DB+domain)',
     );
     verticalId = vertical.rows[0].id;
 
-    const product = await pool.query<{ id: string }>(
-      `INSERT INTO edge_products (code, slug, name, vertical_id, lifecycle_status, commercial_availability)
-       VALUES ('p2sc-prod', 'p2sc-prod', 'P2 Scenario Product', $1, 'PUBLISHED', 'AVAILABLE')
-       RETURNING id`,
-      [verticalId],
-    );
-    productId = product.rows[0].id;
+    verticalId = vertical.rows[0].id;
 
     const cap = await pool.query<{ id: string }>(
       `INSERT INTO edge_technical_capabilities (code, name, technical_status, commercial_availability)
@@ -75,9 +68,9 @@ describe.skipIf(!runTestcontainers)('P2 commercial scenarios A–F (DB+domain)',
 
   it('Scenario A — build commercial offer composition', async () => {
     const pkg = await pool.query<{ id: string }>(
-      `INSERT INTO edge_solution_packages (code, name, product_id, vertical_id, status)
-       VALUES ('p2sc-pkg', 'Core Package', $1, $2, 'DRAFT') RETURNING id`,
-      [productId, verticalId],
+      `INSERT INTO edge_solution_packages (code, name, vertical_id, status)
+       VALUES ('p2sc-pkg', 'Core Package', COALESCE($1::uuid, $2::uuid), 'DRAFT') RETURNING id`,
+      [verticalId, verticalId],
     );
     packageId = pkg.rows[0].id;
 
@@ -88,9 +81,9 @@ describe.skipIf(!runTestcontainers)('P2 commercial scenarios A–F (DB+domain)',
     );
 
     const plan = await pool.query<{ id: string }>(
-      `INSERT INTO edge_commercial_plans (code, name, product_id, vertical_id, plan_tier, solution_package_id, status)
-       VALUES ('p2sc-pro', 'Professional', $1, $2, 'PROFESSIONAL', $3, 'DRAFT') RETURNING id`,
-      [productId, verticalId, packageId],
+      `INSERT INTO edge_commercial_plans (code, name, vertical_id, plan_tier, solution_package_id, status)
+       VALUES ('p2sc-pro', 'Professional', COALESCE($1::uuid, $2::uuid), 'PROFESSIONAL', $3, 'DRAFT') RETURNING id`,
+      [verticalId, verticalId, packageId],
     );
     planId = plan.rows[0].id;
 
@@ -101,9 +94,9 @@ describe.skipIf(!runTestcontainers)('P2 commercial scenarios A–F (DB+domain)',
     );
 
     const book = await pool.query<{ id: string }>(
-      `INSERT INTO edge_price_books (code, name, product_id, currency, geographic_scope, status)
+      `INSERT INTO edge_price_books (code, name, vertical_id, currency, geographic_scope, status)
        VALUES ('p2sc-usd', 'USD Book', $1, 'USD', 'US', 'DRAFT') RETURNING id`,
-      [productId],
+      [verticalId],
     );
     priceBookId = book.rows[0].id;
 
@@ -114,7 +107,7 @@ describe.skipIf(!runTestcontainers)('P2 commercial scenarios A–F (DB+domain)',
     );
 
     const readiness = evaluateCommercialReadiness({
-      productLifecycleStatus: 'PUBLISHED',
+      verticalLifecycleStatus: 'PUBLISHED',
       hasPlanTier: true,
       capabilityRefs: [
         {
@@ -137,9 +130,9 @@ describe.skipIf(!runTestcontainers)('P2 commercial scenarios A–F (DB+domain)',
       [planId],
     );
     const snap = await pool.query(
-      `INSERT INTO edge_commercial_publication_snapshots (offer_type, offer_id, product_id, snapshot)
+      `INSERT INTO edge_commercial_publication_snapshots (offer_type, offer_id, vertical_id, snapshot)
        VALUES ('PLAN', $1, $2, $3::jsonb) RETURNING id`,
-      [planId, productId, JSON.stringify({ planId, priceBookId, readiness })],
+      [planId, verticalId, JSON.stringify({ planId, priceBookId, readiness })],
     );
     expect(snap.rows[0].id).toBeTruthy();
 
@@ -154,7 +147,7 @@ describe.skipIf(!runTestcontainers)('P2 commercial scenarios A–F (DB+domain)',
 
   it('Scenario B — invalid commercial offer is blocked', () => {
     const readiness = evaluateCommercialReadiness({
-      productLifecycleStatus: 'DRAFT',
+      verticalLifecycleStatus: 'DRAFT',
       hasPlanTier: true,
       capabilityRefs: [
         {
@@ -174,10 +167,10 @@ describe.skipIf(!runTestcontainers)('P2 commercial scenarios A–F (DB+domain)',
 
     const config = configureCommercialOffer({
       mode: OfferConfiguratorMode.MANUAL_CONFIGURATION,
-      productId: 'p1',
-      productLifecycleStatus: 'PUBLISHED',
+      verticalId: 'p1',
+      verticalLifecycleStatus: 'PUBLISHED',
       planId: 'plan-x',
-      planProductId: 'p2',
+      planVerticalId: 'p2',
       planStatus: 'DRAFT',
       capabilityRefs: [],
       inclusions: [],
@@ -189,9 +182,9 @@ describe.skipIf(!runTestcontainers)('P2 commercial scenarios A–F (DB+domain)',
 
   it('Scenario C — geographic price books with distinct currencies', async () => {
     const eu = await pool.query<{ id: string }>(
-      `INSERT INTO edge_price_books (code, name, product_id, currency, geographic_scope, status)
+      `INSERT INTO edge_price_books (code, name, vertical_id, currency, geographic_scope, status)
        VALUES ('p2sc-eur', 'EUR Book', $1, 'EUR', 'EU', 'DRAFT') RETURNING id`,
-      [productId],
+      [verticalId],
     );
     await pool.query(
       `INSERT INTO edge_price_book_entries (price_book_id, commercial_item_type, commercial_item_id, currency, amount)
@@ -201,8 +194,8 @@ describe.skipIf(!runTestcontainers)('P2 commercial scenarios A–F (DB+domain)',
 
     const books = await pool.query(
       `SELECT code, currency, geographic_scope FROM edge_price_books
-       WHERE product_id = $1 ORDER BY code`,
-      [productId],
+       WHERE vertical_id = $1 ORDER BY code`,
+      [verticalId],
     );
     expect(books.rows.map((r) => r.currency).sort()).toEqual(['EUR', 'USD']);
     expect(books.rows.find((r) => r.currency === 'USD')?.geographic_scope).toBe('US');
@@ -211,7 +204,7 @@ describe.skipIf(!runTestcontainers)('P2 commercial scenarios A–F (DB+domain)',
 
   it('Scenario D — enterprise template requires deployment profile', async () => {
     const blocked = evaluateCommercialReadiness({
-      productLifecycleStatus: 'PUBLISHED',
+      verticalLifecycleStatus: 'PUBLISHED',
       hasPlanTier: false,
       requirePlanTier: false,
       capabilityRefs: [],
@@ -222,7 +215,7 @@ describe.skipIf(!runTestcontainers)('P2 commercial scenarios A–F (DB+domain)',
     expect(blocked.blockers).toContain('deployment_profile_missing');
 
     const ready = evaluateCommercialReadiness({
-      productLifecycleStatus: 'PUBLISHED',
+      verticalLifecycleStatus: 'PUBLISHED',
       hasPlanTier: false,
       requirePlanTier: false,
       capabilityRefs: [],
@@ -234,12 +227,12 @@ describe.skipIf(!runTestcontainers)('P2 commercial scenarios A–F (DB+domain)',
 
     const ent = await pool.query<{ id: string }>(
       `INSERT INTO edge_enterprise_offer_templates (
-         code, name, product_id, vertical_id, solution_package_id, deployment_profile, status
+         code, name, vertical_id, solution_package_id, deployment_profile, status
        ) VALUES (
-         'p2sc-ent', 'Enterprise Template', $1, $2, $3,
+         'p2sc-ent', 'Enterprise Template', COALESCE($1::uuid, $2::uuid), $3,
          '{"mode":"DEDICATED","region":"EU"}'::jsonb, 'DRAFT'
        ) RETURNING id`,
-      [productId, verticalId, packageId],
+      [verticalId, verticalId, packageId],
     );
     expect(ent.rows[0].id).toBeTruthy();
   });
@@ -250,24 +243,24 @@ describe.skipIf(!runTestcontainers)('P2 commercial scenarios A–F (DB+domain)',
        VALUES ('p2sc-other', 'p2sc-other', 'Other Vertical', 'ACTIVE') RETURNING id`,
     );
     expect(() =>
-      assertProductVerticalAccess({
+      assertVerticalAccess({
         scopeVerticalId: other.rows[0].id,
-        productVerticalId: verticalId,
+        verticalId: verticalId,
         action: 'update',
       }),
     ).toThrow(DomainError);
 
     try {
-      assertProductVerticalAccess({
+      assertVerticalAccess({
         scopeVerticalId: other.rows[0].id,
-        productVerticalId: verticalId,
+        verticalId: verticalId,
         action: 'update',
       });
     } catch (err) {
       expect((err as DomainError).code).toBe(ErrorCode.FORBIDDEN);
     }
 
-    // Product belongs to verticalId — ICP for other vertical must not match
+    // Vertical belongs to verticalId — ICP for other vertical must not match
     expect(verticalId).not.toBe(other.rows[0].id);
   });
 

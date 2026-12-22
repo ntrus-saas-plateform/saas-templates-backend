@@ -11,20 +11,20 @@ import {
   TechnicalVersionStatus,
   type CompatibilityEvaluation,
   type DeploymentProfile,
-  type ProductControlContract,
-  type ProductPlatform,
-  type ProductRegistryRecord,
-  type ProductTechnicalVersion,
+  type VerticalControlContract,
+  type VerticalPlatform,
+  type VerticalRegistryRecord,
+  type VerticalTechnicalVersion,
   type RuntimeEnvironment,
 } from './registry.types.js';
 
 export type CompatibilityEvaluationInput = {
-  product: ProductRegistryRecord;
-  technicalVersion: ProductTechnicalVersion;
-  platform: ProductPlatform;
+  vertical: VerticalRegistryRecord;
+  technicalVersion: VerticalTechnicalVersion;
+  platform: VerticalPlatform;
   environment: RuntimeEnvironment;
   profile: DeploymentProfile;
-  contract: ProductControlContract;
+  contract: VerticalControlContract;
   evaluatedBy?: string | null;
   correlationId?: string;
   now?: Date;
@@ -68,13 +68,13 @@ export function evaluateRegistryCompatibility(
     rule(name, items.includes(value), mismatchReason);
   };
 
-  // 1. PRODUCT_CERTIFIED / provisionable
+  // 1. VERTICAL_CERTIFIED / provisionable
   rule(
-    'PRODUCT_CERTIFIED',
-    input.product.registryStatus === RegistryLifecycleStatus.CERTIFIED &&
-      input.product.certificationStatus === CertificationStatus.CERTIFIED &&
-      input.product.provisionable,
-    'Product is not certified/provisionable',
+    'VERTICAL_CERTIFIED',
+    input.vertical.registryStatus === RegistryLifecycleStatus.CERTIFIED &&
+      input.vertical.certificationStatus === CertificationStatus.CERTIFIED &&
+      input.vertical.provisionable,
+    'Vertical is not certified/provisionable',
   );
 
   // 2. TECHNICAL_VERSION PUBLISHED
@@ -102,25 +102,25 @@ export function evaluateRegistryCompatibility(
     'Platform is not ACTIVE and CERTIFIED',
   );
 
-  // 5. PRODUCT↔PLATFORM mutual allowlists (both required; empty → review)
+  // 5. VERTICAL↔PLATFORM mutual allowlists (both required; empty → review)
   {
-    const platformAllows = asStringArray(input.platform.allowedProductIds);
-    const productAllows = asStringArray(input.product.compatiblePlatformIds);
-    if (platformAllows.length === 0 || productAllows.length === 0) {
+    const platformAllows = asStringArray(input.platform.allowedVerticalIds);
+    const verticalAllows = asStringArray(input.vertical.compatiblePlatformIds);
+    if (platformAllows.length === 0 || verticalAllows.length === 0) {
       rule(
-        'PRODUCT_PLATFORM_MUTUAL_ALLOWLIST',
+        'VERTICAL_PLATFORM_MUTUAL_ALLOWLIST',
         false,
-        'Product↔platform allowlist declaration missing (empty list is not implicit authorization)',
+        'Vertical↔platform allowlist declaration missing (empty list is not implicit authorization)',
         true,
       );
     } else {
       const mutual =
-        platformAllows.includes(input.product.productId) &&
-        productAllows.includes(input.platform.id);
+        platformAllows.includes(input.vertical.verticalId) &&
+        verticalAllows.includes(input.platform.id);
       rule(
-        'PRODUCT_PLATFORM_MUTUAL_ALLOWLIST',
+        'VERTICAL_PLATFORM_MUTUAL_ALLOWLIST',
         mutual,
-        'Product and platform are not mutually allowlisted',
+        'Vertical and platform are not mutually allowlisted',
       );
     }
   }
@@ -171,31 +171,31 @@ export function evaluateRegistryCompatibility(
     }
   }
 
-  // 10. product.compatibleProfileIds
+  // 10. vertical.compatibleProfileIds
   requireAllowlist(
-    'PRODUCT_PROFILE_ALLOWLIST',
-    input.product.compatibleProfileIds,
+    'VERTICAL_PROFILE_ALLOWLIST',
+    input.vertical.compatibleProfileIds,
     input.profile.id,
-    'Product compatibleProfileIds is undeclared (empty)',
-    `Product does not list profile ${input.profile.id}`,
+    'Vertical compatibleProfileIds is undeclared (empty)',
+    `Vertical does not list profile ${input.profile.id}`,
   );
 
-  // 11. product.compatibleEnvironmentIds
+  // 11. vertical.compatibleEnvironmentIds
   requireAllowlist(
-    'PRODUCT_ENVIRONMENT_ALLOWLIST',
-    input.product.compatibleEnvironmentIds,
+    'VERTICAL_ENVIRONMENT_ALLOWLIST',
+    input.vertical.compatibleEnvironmentIds,
     input.environment.id,
-    'Product compatibleEnvironmentIds is undeclared (empty)',
-    `Product does not list environment ${input.environment.id}`,
+    'Vertical compatibleEnvironmentIds is undeclared (empty)',
+    `Vertical does not list environment ${input.environment.id}`,
   );
 
-  // 12. product.compatibleContractIds
+  // 12. vertical.compatibleContractIds
   requireAllowlist(
-    'PRODUCT_CONTRACT_ALLOWLIST',
-    input.product.compatibleContractIds,
+    'VERTICAL_CONTRACT_ALLOWLIST',
+    input.vertical.compatibleContractIds,
     input.contract.id,
-    'Product compatibleContractIds is undeclared (empty)',
-    `Product does not list contract ${input.contract.id}`,
+    'Vertical compatibleContractIds is undeclared (empty)',
+    `Vertical does not list contract ${input.contract.id}`,
   );
 
   // 13. platform.supportedProfileCodes
@@ -243,13 +243,13 @@ export function evaluateRegistryCompatibility(
     'Technical version does not list this contract version',
   );
 
-  // 18. profile.compatibleProductIds
+  // 18. profile.compatibleVerticalIds
   requireAllowlist(
-    'PROFILE_PRODUCT_ALLOWLIST',
-    input.profile.compatibleProductIds,
-    input.product.productId,
-    'Profile compatibleProductIds is undeclared (empty)',
-    `Profile does not list product ${input.product.productId}`,
+    'PROFILE_VERTICAL_ALLOWLIST',
+    input.profile.compatibleVerticalIds,
+    input.vertical.verticalId,
+    'Profile compatibleVerticalIds is undeclared (empty)',
+    `Profile does not list vertical ${input.vertical.verticalId}`,
   );
 
   // 19. profile.compatiblePlatformTypes
@@ -270,11 +270,11 @@ export function evaluateRegistryCompatibility(
     `Profile ${input.profile.code} incompatible with environment type`,
   );
 
-  // 21. contract product/platform match
+  // 21. contract vertical/platform match
   rule(
-    'CONTRACT_PRODUCT_MATCH',
-    input.contract.productId === input.product.productId,
-    'Control contract product mismatch',
+    'CONTRACT_VERTICAL_MATCH',
+    input.contract.verticalId === input.vertical.verticalId,
+    'Control contract vertical mismatch',
   );
   rule(
     'CONTRACT_PLATFORM_MATCH',
@@ -326,19 +326,19 @@ export function evaluateRegistryCompatibility(
 
   // 24. Required capabilities
   {
-    const productCaps = asStringArray(input.product.declaredCapabilities);
-    if (productCaps.length > 0) {
+    const verticalCaps = asStringArray(input.vertical.declaredCapabilities);
+    if (verticalCaps.length > 0) {
       const platformCaps = asStringArray(input.platform.declaredCapabilities);
       const envCaps = asStringArray(input.environment.availableCapabilities);
       if (platformCaps.length === 0 || envCaps.length === 0) {
         rule(
           'REQUIRED_CAPABILITIES',
           false,
-          'Product declares capabilities but platform/environment capability lists are empty',
+          'Vertical declares capabilities but platform/environment capability lists are empty',
           true,
         );
       } else {
-        const missing = productCaps.filter(
+        const missing = verticalCaps.filter(
           (cap) => !platformCaps.includes(cap) || !envCaps.includes(cap),
         );
         rule(
@@ -377,7 +377,7 @@ export function evaluateRegistryCompatibility(
 
   return {
     correlationId: input.correlationId ?? randomUUID(),
-    productRegistryId: input.product.id,
+    verticalRegistryId: input.vertical.id,
     technicalVersionId: input.technicalVersion.id,
     platformId: input.platform.id,
     environmentId: input.environment.id,
@@ -387,8 +387,8 @@ export function evaluateRegistryCompatibility(
     rulesApplied,
     reasons,
     examinedRefs: {
-      productId: input.product.productId,
-      productRegistryVersion: input.product.version,
+      verticalId: input.vertical.verticalId,
+      verticalRegistryVersion: input.vertical.version,
       technicalVersion: input.technicalVersion.technicalVersion,
       platformCode: input.platform.code,
       platformVersion: input.platform.version,

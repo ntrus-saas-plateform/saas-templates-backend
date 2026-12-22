@@ -1,6 +1,6 @@
 /**
- * D-CARD-01 / RGOM-E7 — Subscription ↔ Product Tenant association (cardinality B).
- * Temporal commercial binding; Product Tenant is durable per account+product.
+ * D-CARD-01 / RGOM-E7 — Subscription ↔ Vertical Tenant association (cardinality B).
+ * Temporal commercial binding; Vertical Tenant is durable per account+vertical.
  */
 
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
@@ -25,9 +25,9 @@ export const DEFAULT_ENVIRONMENT_SLOT = 'DEFAULT';
 export type SubscriptionTenantAssociation = {
   readonly id: string;
   readonly accountId: string;
-  readonly productId: string;
-  readonly productTenantId: string;
-  readonly productTenantRef: string;
+  readonly verticalId: string;
+  readonly verticalTenantId: string;
+  readonly verticalTenantRef: string;
   readonly subscriptionId: string;
   readonly associationType: AssociationType | string;
   readonly associationStatus: AssociationStatus | string;
@@ -45,9 +45,9 @@ export type SubscriptionTenantAssociation = {
 
 export type CreateAssociationInput = {
   accountId: string;
-  productId: string;
-  productTenantId: string;
-  productTenantRef: string;
+  verticalId: string;
+  verticalTenantId: string;
+  verticalTenantRef: string;
   subscriptionId: string;
   associationType: AssociationType | string;
   associationStatus?: AssociationStatus | string;
@@ -61,7 +61,7 @@ export type CreateAssociationInput = {
 };
 
 /** Parse BB/Edge tenant key into UUID when possible. */
-export function resolveProductTenantId(tenantRef: string): string | null {
+export function resolveVerticalTenantId(tenantRef: string): string | null {
   const raw = tenantRef.trim();
   if (!raw) return null;
   const stripped = raw.toLowerCase().startsWith('edge:') ? raw.slice(5) : raw;
@@ -72,10 +72,10 @@ export function resolveProductTenantId(tenantRef: string): string | null {
 
 export function assertAssociationIntegrity(input: {
   subscriptionAccountId: string;
-  subscriptionProductId: string;
+  subscriptionVerticalId: string;
   associationAccountId: string;
-  associationProductId: string;
-  productTenantProductId?: string | null;
+  associationVerticalId: string;
+  verticalTenantVerticalId?: string | null;
 }): void {
   if (input.subscriptionAccountId !== input.associationAccountId) {
     throw new DomainError(
@@ -84,21 +84,21 @@ export function assertAssociationIntegrity(input: {
       [{ code: 'ASSOCIATION_ACCOUNT_MISMATCH' }],
     );
   }
-  if (input.subscriptionProductId !== input.associationProductId) {
+  if (input.subscriptionVerticalId !== input.associationVerticalId) {
     throw new DomainError(
       ErrorCode.VALIDATION_ERROR,
-      'Association product_id must match subscription product_id (D-CARD-01)',
-      [{ code: 'ASSOCIATION_PRODUCT_MISMATCH' }],
+      'Association vertical_id must match subscription vertical_id (D-CARD-01)',
+      [{ code: 'ASSOCIATION_VERTICAL_MISMATCH' }],
     );
   }
   if (
-    input.productTenantProductId &&
-    input.productTenantProductId !== input.associationProductId
+    input.verticalTenantVerticalId &&
+    input.verticalTenantVerticalId !== input.associationVerticalId
   ) {
     throw new DomainError(
       ErrorCode.VALIDATION_ERROR,
-      'Product tenant product_id must match association product_id (D-CARD-01)',
-      [{ code: 'TENANT_PRODUCT_MISMATCH' }],
+      'Vertical tenant vertical_id must match association vertical_id (D-CARD-01)',
+      [{ code: 'TENANT_VERTICAL_MISMATCH' }],
     );
   }
 }
@@ -107,7 +107,7 @@ export function assertCanActivateAssociation(input: {
   existingActiveForSubscription: SubscriptionTenantAssociation | null;
   existingActiveForTenantSlot: SubscriptionTenantAssociation | null;
   subscriptionId: string;
-  productTenantId: string;
+  verticalTenantId: string;
   allowReplace?: boolean;
 }): void {
   if (
@@ -128,7 +128,7 @@ export function assertCanActivateAssociation(input: {
   ) {
     throw new DomainError(
       ErrorCode.CONFLICT,
-      `Product tenant ${input.productTenantId} already has an ACTIVE association for another subscription`,
+      `Vertical tenant ${input.verticalTenantId} already has an ACTIVE association for another subscription`,
       [
         {
           code: 'TENANT_ACTIVE_ASSOCIATION_EXISTS',
@@ -141,12 +141,12 @@ export function assertCanActivateAssociation(input: {
 }
 
 /**
- * RGOM-E7 — plan/addon changes must keep the durable Product Tenant (cardinality B).
+ * RGOM-E7 — plan/addon changes must keep the durable Vertical Tenant (cardinality B).
  */
-export function assertPlanChangeKeepsProductTenant(input: {
+export function assertPlanChangeKeepsVerticalTenant(input: {
   readonly changeType: string;
   readonly activeAssociation: SubscriptionTenantAssociation | null;
-  readonly proposedProductTenantId?: string | null;
+  readonly proposedVerticalTenantId?: string | null;
 }): void {
   const t = String(input.changeType);
   if (
@@ -166,17 +166,17 @@ export function assertPlanChangeKeepsProductTenant(input: {
     );
   }
   if (
-    input.proposedProductTenantId &&
-    input.proposedProductTenantId !== input.activeAssociation.productTenantId
+    input.proposedVerticalTenantId &&
+    input.proposedVerticalTenantId !== input.activeAssociation.verticalTenantId
   ) {
     throw new DomainError(
       ErrorCode.VALIDATION_ERROR,
-      'Upgrade/downgrade/add-on must keep the same product tenant (D-CARD-01 cardinality B)',
+      'Upgrade/downgrade/add-on must keep the same vertical tenant (D-CARD-01 cardinality B)',
       [
         {
           code: 'TENANT_REUSE_REQUIRED',
-          activeProductTenantId: input.activeAssociation.productTenantId,
-          proposedProductTenantId: input.proposedProductTenantId,
+          activeVerticalTenantId: input.activeAssociation.verticalTenantId,
+          proposedVerticalTenantId: input.proposedVerticalTenantId,
         },
       ],
     );

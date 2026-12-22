@@ -6,7 +6,7 @@ export type BillingCoordinationRequestInput = {
   readonly subscriptionId: string;
   readonly subscriptionNumber: string;
   readonly accountId: string;
-  readonly productId: string;
+  readonly verticalId: string;
   readonly correlationId: string;
   readonly billingAccountRef?: string | null;
   readonly payload?: Record<string, unknown>;

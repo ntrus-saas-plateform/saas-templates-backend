@@ -547,7 +547,7 @@ export class CreateKeycloakTopologyUseCase {
       input.placementDecisionId
         ? this.placement.getWorkflowReadyPlacement(input.placementDecisionId)
         : null,
-      this.repo.getActiveTopologyByKey(input.tenantId, input.productId, input.serverId),
+      this.repo.getActiveTopologyByKey(input.tenantId, input.verticalId, input.serverId),
     ]);
     if (!provider) {
       throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Keycloak provider not found', [
@@ -571,13 +571,13 @@ export class CreateKeycloakTopologyUseCase {
           [{ code: KeycloakErrorCode.AUTHORIZATION_FAILED, reason: 'AUTHORIZATION_INVALID' }],
         );
       }
-      // The authorization must belong to THIS tenant and product.
-      if (view.productId && view.productId !== input.productId) {
-        throw new DomainError(ErrorCode.FORBIDDEN, 'P7.1 authorization product mismatch', [
-          { code: KeycloakErrorCode.AUTHORIZATION_FAILED, reason: 'AUTHORIZATION_PRODUCT_MISMATCH' },
+      // The authorization must belong to THIS tenant and vertical.
+      if (view.verticalId && view.verticalId !== input.verticalId) {
+        throw new DomainError(ErrorCode.FORBIDDEN, 'P7.1 authorization vertical mismatch', [
+          { code: KeycloakErrorCode.AUTHORIZATION_FAILED, reason: 'AUTHORIZATION_VERTICAL_MISMATCH' },
         ]);
       }
-      if (view.productTenantId && view.productTenantId !== input.tenantId) {
+      if (view.verticalTenantId && view.verticalTenantId !== input.tenantId) {
         throw new DomainError(ErrorCode.FORBIDDEN, 'P7.1 authorization tenant mismatch', [
           { code: KeycloakErrorCode.AUTHORIZATION_FAILED, reason: 'AUTHORIZATION_TENANT_MISMATCH' },
         ]);
@@ -617,11 +617,11 @@ export class CreateKeycloakTopologyUseCase {
     const validation: KeycloakPlanValidationResult = validateResourcePlan(input, ctx);
     const fingerprint = computePlanFingerprint(input);
 
-    // Collision check: one active topology per tenant+product+server.
+    // Collision check: one active topology per tenant+vertical+server.
     if (existing) {
       throw new DomainError(
         ErrorCode.CONFLICT,
-        `Active Keycloak topology already exists for tenant/product/server (${existing.id})`,
+        `Active Keycloak topology already exists for tenant/vertical/server (${existing.id})`,
         [{ code: KeycloakErrorCode.TOPOLOGY_COLLISION, topologyId: existing.id }],
       );
     }
@@ -631,7 +631,7 @@ export class CreateKeycloakTopologyUseCase {
         {
           id: randomUUID(),
           tenantId: input.tenantId,
-          productId: input.productId,
+          verticalId: input.verticalId,
           subscriptionId: input.subscriptionId ?? null,
           authorizationId:
             boundAuthorization?.authorizationId ?? input.authorizationId ?? null,
@@ -680,7 +680,7 @@ export class CreateKeycloakTopologyUseCase {
           fingerprint,
           snapshot: redactSecrets({
             tenantId: input.tenantId,
-            productId: input.productId,
+            verticalId: input.verticalId,
             topologyType: input.topologyType,
             resolvedRealmName: validation.resolvedRealmName,
             resolvedOrgAlias: validation.resolvedOrgAlias,
@@ -723,7 +723,7 @@ export class CreateKeycloakTopologyUseCase {
           subjectId: topology.id,
           details: {
             tenantId: input.tenantId,
-            productId: input.productId,
+            verticalId: input.verticalId,
             topologyType: input.topologyType,
             valid: validation.valid,
           },
@@ -734,7 +734,7 @@ export class CreateKeycloakTopologyUseCase {
         createKeycloakTopologyRequestedEvent(
           topology.id,
           input.tenantId,
-          input.productId,
+          input.verticalId,
           String(input.topologyType),
           input.correlationId,
           input.actorId,
@@ -975,7 +975,7 @@ export class RequestKeycloakProvisioningUseCase {
       inputSnapshot: {
         topologyId: topology.id,
         tenantId: topology.tenantId,
-        productId: topology.productId,
+        verticalId: topology.verticalId,
         providerId: topology.providerId,
         serverId: topology.serverId,
         topologyType: topology.topologyType,
@@ -1011,9 +1011,9 @@ export class RequestKeycloakProvisioningUseCase {
     return { workflow: started ?? instance, topology: bound };
   }
 
-  /** Same tenant/product/server/type, not READY, and no live workflow — anything else stays a collision. */
+  /** Same tenant/vertical/server/type, not READY, and no live workflow — anything else stays a collision. */
   private async findResumableTopology(plan: KeycloakPlanInput) {
-    const existing = await this.repo.getActiveTopologyByKey(plan.tenantId, plan.productId, plan.serverId);
+    const existing = await this.repo.getActiveTopologyByKey(plan.tenantId, plan.verticalId, plan.serverId);
     if (!existing || existing.topologyType !== plan.topologyType) return null;
     if (existing.status === KeycloakTopologyStatus.READY) return null;
     if (existing.workflowId) {
@@ -1420,7 +1420,7 @@ export class LaunchTopologyWorkflowUseCase {
       inputSnapshot: {
         topologyId: topology.id,
         tenantId: topology.tenantId,
-        productId: topology.productId,
+        verticalId: topology.verticalId,
         providerId: topology.providerId,
         serverId: topology.serverId,
         topologyType: topology.topologyType,

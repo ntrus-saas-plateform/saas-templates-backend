@@ -53,7 +53,7 @@ export class IssueProvisioningAuthorizationUseCase {
       status: string;
       version?: number | null;
       accountId: string;
-      productId: string;
+      verticalId: string;
       contractId?: string | null;
     };
     const unsigned = buildUnsignedProvisioningAuthorization({
@@ -62,7 +62,7 @@ export class IssueProvisioningAuthorizationUseCase {
         subscriptionStatus: s.status,
         subscriptionVersion: s.version ?? null,
         accountId: s.accountId,
-        productId: s.productId,
+        verticalId: s.verticalId,
         contractReference: s.contractId ?? null,
         entitlementSnapshotReference: snapshot.id,
         entitlementVersion: String(snapshot.version),

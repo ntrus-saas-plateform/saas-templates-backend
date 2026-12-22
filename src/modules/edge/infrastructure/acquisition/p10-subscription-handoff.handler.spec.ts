@@ -77,7 +77,7 @@ describe('P10SubscriptionHandoffHandler', () => {
       }),
       getApplication: vi.fn().mockResolvedValue({
         id: 'app-1',
-        productId: 'prod-1',
+        verticalId: 'prod-1',
         commercialPlanId: 'plan-1',
         metadata: {},
       }),
@@ -105,7 +105,7 @@ describe('P10SubscriptionHandoffHandler', () => {
     expect(createSubscription.execute).toHaveBeenCalledWith({
       actorId: 'actor-1',
       accountId: 'acc-1',
-      productId: 'prod-1',
+      verticalId: 'prod-1',
       planId: 'plan-1',
       correlationId: 'corr-1',
     });
@@ -144,7 +144,7 @@ describe('P10SubscriptionHandoffHandler', () => {
       }),
       getApplication: vi.fn().mockResolvedValue({
         id: 'app-1',
-        productId: 'prod-1',
+        verticalId: 'prod-1',
         commercialPlanId: 'plan-1',
         metadata: {},
       }),
@@ -181,7 +181,7 @@ describe('P10SubscriptionHandoffHandler', () => {
         commercialPlanId: 'plan-1',
         applicationId: null,
         prospectId: 'prospect-1',
-        metadata: { productId: 'prod-1' },
+        metadata: { verticalId: 'prod-1' },
       }),
       getProspect: vi.fn(),
       transitionSubscriptionHandoff: vi.fn().mockResolvedValue({}),
@@ -226,11 +226,11 @@ describe('P10SubscriptionHandoffHandler', () => {
         commercialPlanId: 'plan-1',
         applicationId: null,
         prospectId: 'prospect-1',
-        metadata: { productId: 'prod-1' },
+        metadata: { verticalId: 'prod-1' },
       }),
       getProspect: vi.fn().mockResolvedValue({
         id: 'prospect-1',
-        productId: 'prod-1',
+        verticalId: 'prod-1',
         commercialAccountId: null,
         commercialPlanId: 'plan-1',
       }),

@@ -37,8 +37,8 @@ import {
   assertFormSchemaDefinitionPublishable,
 } from '../../domain/acquisition/form-validation.js';
 import {
-  getProductAcquisitionContract,
-} from '../../domain/acquisition/product-acquisition-contracts.js';
+  getVerticalAcquisitionContract,
+} from '../../domain/acquisition/vertical-acquisition-contracts.js';
 import type { TenantRuntimeStatusPort } from '../../domain/acquisition/tenant-runtime-status.port.js';
 import {
   parseRequiredConsents,
@@ -46,11 +46,11 @@ import {
   type SubmittedConsent,
 } from '../../domain/marketing/marketing-consent.js';
 import type { CommercialRepositoryPort } from '../../domain/ports/commercial-repository.port.js';
-import type { ProductRepositoryPort } from '../../domain/ports/product-repository.port.js';
-import { CommercialAvailability } from '../../domain/product/product.entity.js';
+import type { VerticalCatalogRepositoryPort } from '../../domain/ports/vertical-catalog-repository.port.js';
+import { CommercialAvailability } from '../../domain/vertical/vertical-catalog.entity.js';
 import { CreatePaymentIntentUseCase } from '../billing/billing.use-cases.js';
 
-/** Commercial availability values that may appear on a public product presentation. */
+/** Commercial availability values that may appear on a public vertical presentation. */
 const PRESENTABLE_COMMERCIAL_AVAILABILITY = new Set<string>([
   CommercialAvailability.AVAILABLE,
   CommercialAvailability.BETA,
@@ -298,7 +298,7 @@ async function withOutbox<T>(
 // P10.1 Presentations
 // ---------------------------------------------------------------------------
 
-export class CreateProductPresentationUseCase {
+export class CreateVerticalPresentationUseCase {
   constructor(
     private readonly repo: AcquisitionRepositoryPort,
     private readonly outbox?: ControlPlaneOutboxTransactionService,
@@ -306,7 +306,7 @@ export class CreateProductPresentationUseCase {
 
   async execute(input: {
     actorId: string;
-    productId: string;
+    verticalId: string;
     code: string;
     slug: string;
     title: string;
@@ -315,14 +315,14 @@ export class CreateProductPresentationUseCase {
     metadata?: Record<string, unknown>;
     correlationId?: string | null;
   }) {
-    if (!input.productId?.trim() || !input.code?.trim() || !input.slug?.trim() || !input.title?.trim()) {
-      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'productId, code, slug, title required');
+    if (!input.verticalId?.trim() || !input.code?.trim() || !input.slug?.trim() || !input.title?.trim()) {
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'verticalId, code, slug, title required');
     }
     const correlationId = input.correlationId?.trim() || randomUUID();
     return withOutbox(this.outbox, async (client, enqueue) => {
-      const row = await this.repo.createProductPresentation(
+      const row = await this.repo.createVerticalPresentation(
         {
-          productId: input.productId,
+          verticalId: input.verticalId,
           code: input.code.trim(),
           slug: input.slug.trim(),
           title: input.title.trim(),
@@ -336,22 +336,22 @@ export class CreateProductPresentationUseCase {
       );
       await enqueue(
         buildAcquisitionOutboxEvent({
-          eventType: AcquisitionEventTypes.PRODUCT_PRESENTATION_CREATED,
+          eventType: AcquisitionEventTypes.VERTICAL_PRESENTATION_CREATED,
           aggregateId: row.id,
-          aggregateType: 'product_presentation',
+          aggregateType: 'vertical_presentation',
           correlationId,
           actorId: input.actorId,
-          payload: { productId: row.productId, slug: row.slug, status: row.status },
+          payload: { verticalId: row.verticalId, slug: row.slug, status: row.status },
         }),
       );
       await addAuditEvent(
         this.repo,
         {
-          aggregateType: 'product_presentation',
+          aggregateType: 'vertical_presentation',
           aggregateId: row.id,
-          action: AcquisitionEventTypes.PRODUCT_PRESENTATION_CREATED,
+          action: AcquisitionEventTypes.VERTICAL_PRESENTATION_CREATED,
           actorId: input.actorId,
-          afterState: { productId: row.productId, slug: row.slug },
+          afterState: { verticalId: row.verticalId, slug: row.slug },
           correlationId,
         },
         client,
@@ -361,7 +361,7 @@ export class CreateProductPresentationUseCase {
   }
 }
 
-export class CreateProductContentVersionUseCase {
+export class CreateVerticalContentVersionUseCase {
   constructor(
     private readonly repo: AcquisitionRepositoryPort,
     private readonly outbox?: ControlPlaneOutboxTransactionService,
@@ -375,16 +375,16 @@ export class CreateProductContentVersionUseCase {
     metadata?: Record<string, unknown>;
     correlationId?: string | null;
   }) {
-    const presentation = await this.repo.getProductPresentation(input.presentationId);
+    const presentation = await this.repo.getVerticalPresentation(input.presentationId);
     if (!presentation) {
-      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product presentation not found');
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical presentation not found');
     }
     if (!input.content || typeof input.content !== 'object') {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'content required');
     }
     const correlationId = input.correlationId?.trim() || randomUUID();
     return withOutbox(this.outbox, async (client, enqueue) => {
-      const draft = await this.repo.createProductContentVersion(
+      const draft = await this.repo.createVerticalContentVersion(
         {
           presentationId: input.presentationId,
           versionNumber: input.versionNumber ?? 1,
@@ -398,9 +398,9 @@ export class CreateProductContentVersionUseCase {
       );
       await enqueue(
         buildAcquisitionOutboxEvent({
-          eventType: AcquisitionEventTypes.PRODUCT_PRESENTATION_CREATED,
+          eventType: AcquisitionEventTypes.VERTICAL_PRESENTATION_CREATED,
           aggregateId: draft.id,
-          aggregateType: 'product_content_version',
+          aggregateType: 'vertical_content_version',
           correlationId,
           actorId: input.actorId,
           payload: {
@@ -413,9 +413,9 @@ export class CreateProductContentVersionUseCase {
       await addAuditEvent(
         this.repo,
         {
-          aggregateType: 'product_content_version',
+          aggregateType: 'vertical_content_version',
           aggregateId: draft.id,
-          action: 'edge.p10.product_content.draft_created',
+          action: 'edge.p10.vertical_content.draft_created',
           actorId: input.actorId,
           afterState: { presentationId: draft.presentationId, status: draft.status },
           correlationId,
@@ -427,7 +427,7 @@ export class CreateProductContentVersionUseCase {
   }
 }
 
-export class PublishProductContentUseCase {
+export class PublishVerticalContentUseCase {
   constructor(
     private readonly repo: AcquisitionRepositoryPort,
     private readonly outbox?: ControlPlaneOutboxTransactionService,
@@ -442,9 +442,9 @@ export class PublishProductContentUseCase {
     metadata?: Record<string, unknown>;
     correlationId?: string | null;
   }) {
-    const presentation = await this.repo.getProductPresentation(input.presentationId);
+    const presentation = await this.repo.getVerticalPresentation(input.presentationId);
     if (!presentation) {
-      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product presentation not found');
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical presentation not found');
     }
     const correlationId = input.correlationId?.trim() || randomUUID();
     return withOutbox(this.outbox, async (client, enqueue) => {
@@ -456,7 +456,7 @@ export class PublishProductContentUseCase {
             'content or contentVersionId required to publish',
           );
         }
-        const draft = await this.repo.createProductContentVersion(
+        const draft = await this.repo.createVerticalContentVersion(
           {
             presentationId: input.presentationId,
             versionNumber: input.versionNumber ?? 1,
@@ -470,16 +470,16 @@ export class PublishProductContentUseCase {
         );
         versionId = draft.id;
       }
-      const published = await this.repo.publishProductContentVersion(
+      const published = await this.repo.publishVerticalContentVersion(
         versionId,
         input.actorId,
         client,
       );
       await enqueue(
         buildAcquisitionOutboxEvent({
-          eventType: AcquisitionEventTypes.PRODUCT_CONTENT_PUBLISHED,
+          eventType: AcquisitionEventTypes.VERTICAL_CONTENT_PUBLISHED,
           aggregateId: published.id,
-          aggregateType: 'product_content_version',
+          aggregateType: 'vertical_content_version',
           correlationId,
           actorId: input.actorId,
           payload: {
@@ -491,9 +491,9 @@ export class PublishProductContentUseCase {
       await addAuditEvent(
         this.repo,
         {
-          aggregateType: 'product_content_version',
+          aggregateType: 'vertical_content_version',
           aggregateId: published.id,
-          action: AcquisitionEventTypes.PRODUCT_CONTENT_PUBLISHED,
+          action: AcquisitionEventTypes.VERTICAL_CONTENT_PUBLISHED,
           actorId: input.actorId,
           afterState: { presentationId: published.presentationId, status: published.status },
           correlationId,
@@ -505,22 +505,22 @@ export class PublishProductContentUseCase {
   }
 }
 
-export class ListPublicProductDiscoveryUseCase {
+export class ListPublicVerticalDiscoveryUseCase {
   constructor(
     private readonly repo: AcquisitionRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly verticals: VerticalCatalogRepositoryPort,
   ) {}
 
   async execute(filter?: AcquisitionListFilter) {
-    const listed = await this.repo.listProductPresentations({
+    const listed = await this.repo.listVerticalPresentations({
       ...filter,
       status: 'PUBLISHED',
     });
     const items = [];
     for (const presentation of listed.items) {
       if (presentation.status !== 'PUBLISHED') continue;
-      const product = await this.products.findById(presentation.productId);
-      if (!product || !isCommerciallyPresentable(product.commercialAvailability)) {
+      const vertical = await this.verticals.findById(presentation.verticalId);
+      if (!vertical || !isCommerciallyPresentable(vertical.commercialAvailability)) {
         continue;
       }
       items.push(presentation);
@@ -529,34 +529,34 @@ export class ListPublicProductDiscoveryUseCase {
   }
 }
 
-export class GetPublicProductPageUseCase {
+export class GetPublicVerticalPageUseCase {
   constructor(
     private readonly repo: AcquisitionRepositoryPort,
-    private readonly products: ProductRepositoryPort,
+    private readonly verticals: VerticalCatalogRepositoryPort,
   ) {}
 
   async execute(input: { slug: string } | { presentationId: string }) {
     const presentation =
       'slug' in input
-        ? await this.repo.getProductPresentationBySlug(input.slug)
-        : await this.repo.getProductPresentation(input.presentationId);
+        ? await this.repo.getVerticalPresentationBySlug(input.slug)
+        : await this.repo.getVerticalPresentation(input.presentationId);
     if (!presentation) {
-      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product presentation not found');
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical presentation not found');
     }
     if (presentation.status !== 'PUBLISHED') {
-      throw new DomainError(ErrorCode.FORBIDDEN, 'Product presentation is not published', [
+      throw new DomainError(ErrorCode.FORBIDDEN, 'Vertical presentation is not published', [
         { code: 'PRESENTATION_NOT_PUBLISHED', status: presentation.status },
       ]);
     }
-    const product = await this.products.findById(presentation.productId);
-    if (!product || !isCommerciallyPresentable(product.commercialAvailability)) {
+    const vertical = await this.verticals.findById(presentation.verticalId);
+    if (!vertical || !isCommerciallyPresentable(vertical.commercialAvailability)) {
       throw new DomainError(
         ErrorCode.FORBIDDEN,
-        'Product is not commercially presentable for public discovery',
+        'Vertical is not commercially presentable for public discovery',
         [
           {
-            code: 'PRODUCT_NOT_COMMERCIALLY_PRESENTABLE',
-            commercialAvailability: product?.commercialAvailability ?? null,
+            code: 'VERTICAL_NOT_COMMERCIALLY_PRESENTABLE',
+            commercialAvailability: vertical?.commercialAvailability ?? null,
           },
         ],
       );
@@ -569,7 +569,7 @@ export class GetPublicProductPageUseCase {
     let defaultFormSlug = configuredSlug;
     if (!defaultFormSlug) {
       const forms = await this.repo.listFormSchemas({
-        productId: presentation.productId,
+        verticalId: presentation.verticalId,
         limit: 5,
       });
       for (const schema of forms.items) {
@@ -584,7 +584,7 @@ export class GetPublicProductPageUseCase {
         }
       }
     }
-    return { presentation, product, defaultFormSlug };
+    return { presentation, vertical, defaultFormSlug };
   }
 }
 
@@ -599,7 +599,7 @@ export class CreateSegmentPresentationUseCase {
     code: string;
     name: string;
     description?: string | null;
-    productPresentationId?: string | null;
+    verticalPresentationId?: string | null;
     targetingRules?: Record<string, unknown>;
     metadata?: Record<string, unknown>;
     correlationId?: string | null;
@@ -614,7 +614,7 @@ export class CreateSegmentPresentationUseCase {
           code: input.code.trim(),
           name: input.name.trim(),
           description: input.description ?? null,
-          productPresentationId: input.productPresentationId ?? null,
+          verticalPresentationId: input.verticalPresentationId ?? null,
           status: 'DRAFT',
           targetingRules: input.targetingRules ?? {},
           metadata: input.metadata ?? {},
@@ -624,7 +624,7 @@ export class CreateSegmentPresentationUseCase {
       );
       await enqueue(
         buildAcquisitionOutboxEvent({
-          eventType: AcquisitionEventTypes.PRODUCT_PRESENTATION_CREATED,
+          eventType: AcquisitionEventTypes.VERTICAL_PRESENTATION_CREATED,
           aggregateId: row.id,
           aggregateType: 'segment_presentation',
           correlationId,
@@ -658,7 +658,7 @@ export class CreatePlanPresentationUseCase {
   async execute(input: {
     actorId: string;
     commercialPlanId: string;
-    productPresentationId?: string | null;
+    verticalPresentationId?: string | null;
     code: string;
     title: string;
     summary?: string | null;
@@ -679,7 +679,7 @@ export class CreatePlanPresentationUseCase {
       const row = await this.repo.createPlanPresentation(
         {
           commercialPlanId: input.commercialPlanId,
-          productPresentationId: input.productPresentationId ?? null,
+          verticalPresentationId: input.verticalPresentationId ?? null,
           code: input.code.trim(),
           title: input.title.trim(),
           summary: input.summary ?? null,
@@ -774,21 +774,21 @@ export class PublishPlanPresentationUseCase {
       );
     }
 
-    if (presentation.productPresentationId) {
-      const productPresentation = await this.repo.getProductPresentation(
-        presentation.productPresentationId,
+    if (presentation.verticalPresentationId) {
+      const verticalPresentation = await this.repo.getVerticalPresentation(
+        presentation.verticalPresentationId,
       );
-      if (!productPresentation) {
-        throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product presentation not found');
+      if (!verticalPresentation) {
+        throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical presentation not found');
       }
-      if (String(productPresentation.status) !== 'PUBLISHED') {
+      if (String(verticalPresentation.status) !== 'PUBLISHED') {
         throw new DomainError(
           ErrorCode.VALIDATION_ERROR,
-          'Linked product presentation must be PUBLISHED',
+          'Linked vertical presentation must be PUBLISHED',
           [
             {
-              code: 'PRODUCT_PRESENTATION_NOT_PUBLISHED',
-              status: productPresentation.status,
+              code: 'VERTICAL_PRESENTATION_NOT_PUBLISHED',
+              status: verticalPresentation.status,
             },
           ],
         );
@@ -834,11 +834,11 @@ export class PublishPlanPresentationUseCase {
   }
 }
 
-export class ListProductPresentationsUseCase {
+export class ListVerticalPresentationsUseCase {
   constructor(private readonly repo: AcquisitionRepositoryPort) {}
 
   execute(filter?: AcquisitionListFilter) {
-    return this.repo.listProductPresentations(filter);
+    return this.repo.listVerticalPresentations(filter);
   }
 }
 
@@ -1026,7 +1026,7 @@ export class CreateProspectUseCase {
     email: string;
     displayName?: string | null;
     companyName?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     commercialPlanId?: string | null;
     planPresentationId?: string | null;
     commercialAccountId?: string | null;
@@ -1056,7 +1056,7 @@ export class CreateProspectUseCase {
           companyName: input.companyName ?? null,
           status: 'NEW',
           commercialAccountId: input.commercialAccountId ?? null,
-          productId: input.productId ?? null,
+          verticalId: input.verticalId ?? null,
           commercialPlanId: input.commercialPlanId ?? null,
           planPresentationId: input.planPresentationId ?? null,
           locale: input.locale ?? null,
@@ -1354,7 +1354,7 @@ export class PromoteLeadUseCase {
             companyName: leadText(lead.metadata, 'companyName'),
             status: 'NEW',
             commercialAccountId: null,
-            productId: null,
+            verticalId: null,
             commercialPlanId: null,
             planPresentationId: null,
             locale: null,
@@ -1413,45 +1413,45 @@ export class PromoteLeadUseCase {
 // P10.3 Forms
 // ---------------------------------------------------------------------------
 
-export class InstantiateProductAcquisitionFormUseCase {
+export class InstantiateVerticalAcquisitionFormUseCase {
   constructor(
     private readonly repo: AcquisitionRepositoryPort,
     private readonly outbox?: ControlPlaneOutboxTransactionService,
-    private readonly products?: ProductRepositoryPort,
+    private readonly verticals?: VerticalCatalogRepositoryPort,
   ) {}
 
   async execute(input: {
     actorId: string;
-    productId: string;
+    verticalId: string;
     contractCode: string;
     code: string;
     name: string;
     description?: string | null;
     correlationId?: string | null;
   }) {
-    if (!input.actorId?.trim() || !input.productId?.trim() || !input.contractCode?.trim()) {
+    if (!input.actorId?.trim() || !input.verticalId?.trim() || !input.contractCode?.trim()) {
       throw new DomainError(
         ErrorCode.VALIDATION_ERROR,
-        'actorId, productId and contractCode required',
+        'actorId, verticalId and contractCode required',
       );
     }
     if (!input.code?.trim() || !input.name?.trim()) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'code and name required');
     }
-    const contract = getProductAcquisitionContract(input.contractCode);
+    const contract = getVerticalAcquisitionContract(input.contractCode);
     if (!contract) {
-      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Unknown product acquisition contractCode', [
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Unknown vertical acquisition contractCode', [
         { code: 'UNKNOWN_ACQUISITION_CONTRACT', contractCode: input.contractCode.trim() },
       ]);
     }
-    if (!this.products) {
-      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Product repository is required');
+    if (!this.verticals) {
+      throw new DomainError(ErrorCode.VALIDATION_ERROR, 'Vertical repository is required');
     }
-    const product = await this.products.findById(input.productId.trim());
-    if (!product) {
+    const vertical = await this.verticals.findById(input.verticalId.trim());
+    if (!vertical) {
       throw new DomainError(
         ErrorCode.VALIDATION_ERROR,
-        'productId does not reference an existing product',
+        'verticalId does not reference an existing vertical',
       );
     }
 
@@ -1465,11 +1465,11 @@ export class InstantiateProductAcquisitionFormUseCase {
           name: input.name.trim(),
           description: input.description ?? contract.description,
           status: 'DRAFT',
-          productId: input.productId.trim(),
+          verticalId: input.verticalId.trim(),
           commercialPlanId: null,
           metadata: {
             contractCode: contract.contractCode,
-            productOwnedAcquisitionContract: true,
+            verticalOwnedAcquisitionContract: true,
             requiredDocumentTypes: contract.requiredDocumentTypes,
           },
           createdBy: input.actorId,
@@ -1531,7 +1531,7 @@ export class InstantiateProductAcquisitionFormUseCase {
           actorId: input.actorId,
           payload: {
             code: formSchema.code,
-            productId: formSchema.productId,
+            verticalId: formSchema.verticalId,
             contractCode: contract.contractCode,
             formVersionId: formVersion.id,
             published: false,
@@ -1586,7 +1586,7 @@ export class CreateFormSchemaUseCase {
   constructor(
     private readonly repo: AcquisitionRepositoryPort,
     private readonly outbox?: ControlPlaneOutboxTransactionService,
-    private readonly products?: ProductRepositoryPort,
+    private readonly verticals?: VerticalCatalogRepositoryPort,
   ) {}
 
   async execute(input: {
@@ -1594,7 +1594,7 @@ export class CreateFormSchemaUseCase {
     code: string;
     name: string;
     description?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     commercialPlanId?: string | null;
     metadata?: Record<string, unknown>;
     correlationId?: string | null;
@@ -1602,10 +1602,10 @@ export class CreateFormSchemaUseCase {
     if (!input.code?.trim() || !input.name?.trim()) {
       throw new DomainError(ErrorCode.VALIDATION_ERROR, 'code and name required');
     }
-    if (input.productId?.trim() && this.products) {
-      const product = await this.products.findById(input.productId.trim());
-      if (!product) {
-        throw new DomainError(ErrorCode.VALIDATION_ERROR, 'productId does not reference an existing product');
+    if (input.verticalId?.trim() && this.verticals) {
+      const vertical = await this.verticals.findById(input.verticalId.trim());
+      if (!vertical) {
+        throw new DomainError(ErrorCode.VALIDATION_ERROR, 'verticalId does not reference an existing vertical');
       }
     }
     const correlationId = input.correlationId?.trim() || randomUUID();
@@ -1616,7 +1616,7 @@ export class CreateFormSchemaUseCase {
           name: input.name.trim(),
           description: input.description ?? null,
           status: 'DRAFT',
-          productId: input.productId ?? null,
+          verticalId: input.verticalId ?? null,
           commercialPlanId: input.commercialPlanId ?? null,
           metadata: input.metadata ?? {},
           createdBy: input.actorId,
@@ -1630,7 +1630,7 @@ export class CreateFormSchemaUseCase {
           aggregateType: 'form_schema',
           correlationId,
           actorId: input.actorId,
-          payload: { code: row.code, productId: row.productId },
+          payload: { code: row.code, verticalId: row.verticalId },
         }),
       );
       await addAuditEvent(
@@ -1716,7 +1716,7 @@ export class PublishFormVersionUseCase {
   constructor(
     private readonly repo: AcquisitionRepositoryPort,
     private readonly outbox?: ControlPlaneOutboxTransactionService,
-    private readonly products?: ProductRepositoryPort,
+    private readonly verticals?: VerticalCatalogRepositoryPort,
   ) {}
 
   async execute(input: {
@@ -1735,10 +1735,10 @@ export class PublishFormVersionUseCase {
     assertFormSchemaDefinitionPublishable(version.schemaDefinition, version.conditionRules);
     const formSchema = await this.repo.getFormSchema(version.formSchemaId);
     if (!formSchema) throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Form schema not found');
-    if (formSchema.productId?.trim() && this.products) {
-      const product = await this.products.findById(formSchema.productId.trim());
-      if (!product) {
-        throw new DomainError(ErrorCode.VALIDATION_ERROR, 'productId does not reference an existing product');
+    if (formSchema.verticalId?.trim() && this.verticals) {
+      const vertical = await this.verticals.findById(formSchema.verticalId.trim());
+      if (!vertical) {
+        throw new DomainError(ErrorCode.VALIDATION_ERROR, 'verticalId does not reference an existing vertical');
       }
     }
     const correlationId = input.correlationId?.trim() || randomUUID();
@@ -1813,18 +1813,18 @@ export class PublishFormVersionUseCase {
   }
 }
 
-export class GetPublishedFormForProductUseCase {
+export class GetPublishedFormForVerticalUseCase {
   constructor(private readonly repo: AcquisitionRepositoryPort) {}
 
   async execute(input: {
-    productId?: string | null;
+    verticalId?: string | null;
     vertical?: string | null;
     segment?: string | null;
     channel?: string;
   }) {
     const schemas = await this.repo.listFormSchemas({ limit: 200 });
     const matched = schemas.items.filter((s) => {
-      if (input.productId && s.productId !== input.productId) return false;
+      if (input.verticalId && s.verticalId !== input.verticalId) return false;
       const meta = s.metadata ?? {};
       if (input.vertical && meta.vertical !== input.vertical && meta.verticalId !== input.vertical) {
         return false;
@@ -1835,7 +1835,7 @@ export class GetPublishedFormForProductUseCase {
       return s.status === 'ACTIVE' || s.currentPublishedVersionId != null;
     });
     if (matched.length === 0) {
-      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'No published form for product criteria');
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'No published form for vertical criteria');
     }
     const schema = matched[0]!;
     if (!schema.currentPublishedVersionId) {
@@ -2495,7 +2495,7 @@ export class CreateApplicationDraftUseCase {
     formSchemaId?: string;
     formPublicationId?: string | null;
     leadId?: string | null;
-    productId?: string | null;
+    verticalId?: string | null;
     commercialPlanId?: string | null;
     planPresentationId?: string | null;
     metadata?: Record<string, unknown>;
@@ -2535,7 +2535,7 @@ export class CreateApplicationDraftUseCase {
           formSchemaId,
           formVersionId: formVersion.id,
           formPublicationId: input.formPublicationId ?? null,
-          productId: input.productId ?? null,
+          verticalId: input.verticalId ?? null,
           commercialPlanId: input.commercialPlanId ?? null,
           planPresentationId: input.planPresentationId ?? null,
           status: 'DRAFT',

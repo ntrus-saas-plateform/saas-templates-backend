@@ -28,8 +28,8 @@ import type {
   JourneyEvent,
   JourneyInstance,
   PlanPresentation,
-  ProductContentVersion,
-  ProductPresentation,
+  VerticalContentVersion,
+  VerticalPresentation,
   Prospect,
   QualificationRecord,
   QuoteReference,
@@ -109,21 +109,21 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     };
   }
 
-  /** Workspace scope: rows whose product_id belongs to the active vertical. */
-  private pushProductVerticalScope(
+  /** Workspace scope: rows whose vertical_id belongs to the active vertical. */
+  private pushVerticalScope(
     where: string[],
     params: unknown[],
     verticalId: string | undefined,
-    column = 'product_id',
+    column = 'vertical_id',
   ): void {
     if (!verticalId) return;
     params.push(verticalId);
     where.push(
-      `${column} IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length})`,
+      `${column} IN (SELECT id FROM edge_verticals WHERE id = $${params.length})`,
     );
   }
 
-  /** Workspace scope via prospect → product → vertical. */
+  /** Workspace scope via prospect → vertical → vertical. */
   private pushProspectVerticalScope(
     where: string[],
     params: unknown[],
@@ -135,12 +135,12 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     where.push(
       `${column} IN (
          SELECT id FROM edge_p10_prospects
-         WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length})
+         WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = $${params.length})
        )`,
     );
   }
 
-  /** Workspace scope via application → product → vertical. */
+  /** Workspace scope via application → vertical → vertical. */
   private pushApplicationVerticalScope(
     where: string[],
     params: unknown[],
@@ -152,7 +152,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     where.push(
       `${column} IN (
          SELECT id FROM edge_p10_applications
-         WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length})
+         WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = $${params.length})
        )`,
     );
   }
@@ -176,10 +176,10 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
 
   // --- Mappers ---
 
-  private mapProductPresentation(row: Row): ProductPresentation {
+  private mapVerticalPresentation(row: Row): VerticalPresentation {
     return {
       id: str(row.id),
-      productId: str(row.product_id),
+      verticalId: str(row.vertical_id),
       code: str(row.code),
       slug: str(row.slug),
       title: str(row.title),
@@ -196,7 +196,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     };
   }
 
-  private mapProductContentVersion(row: Row): ProductContentVersion {
+  private mapVerticalContentVersion(row: Row): VerticalContentVersion {
     return {
       id: str(row.id),
       presentationId: str(row.presentation_id),
@@ -218,7 +218,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       code: str(row.code),
       name: str(row.name),
       description: strOrNull(row.description),
-      productPresentationId: strOrNull(row.product_presentation_id),
+      verticalPresentationId: strOrNull(row.vertical_presentation_id),
       status: str(row.status),
       targetingRules: asJson(row.targeting_rules, {}),
       metadata: asJson(row.metadata, {}),
@@ -234,7 +234,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     return {
       id: str(row.id),
       commercialPlanId: str(row.commercial_plan_id),
-      productPresentationId: strOrNull(row.product_presentation_id),
+      verticalPresentationId: strOrNull(row.vertical_presentation_id),
       code: str(row.code),
       title: str(row.title),
       summary: strOrNull(row.summary),
@@ -261,7 +261,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       companyName: strOrNull(row.company_name),
       status: str(row.status),
       commercialAccountId: strOrNull(row.commercial_account_id),
-      productId: strOrNull(row.product_id),
+      verticalId: strOrNull(row.vertical_id),
       commercialPlanId: strOrNull(row.commercial_plan_id),
       planPresentationId: strOrNull(row.plan_presentation_id),
       locale: strOrNull(row.locale),
@@ -315,7 +315,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       name: str(row.name),
       description: strOrNull(row.description),
       status: str(row.status),
-      productId: strOrNull(row.product_id),
+      verticalId: strOrNull(row.vertical_id),
       commercialPlanId: strOrNull(row.commercial_plan_id),
       currentPublishedVersionId: strOrNull(row.current_published_version_id),
       metadata: asJson(row.metadata, {}),
@@ -386,7 +386,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       formSchemaId: str(row.form_schema_id),
       formVersionId: str(row.form_version_id),
       formPublicationId: strOrNull(row.form_publication_id),
-      productId: strOrNull(row.product_id),
+      verticalId: strOrNull(row.vertical_id),
       commercialPlanId: strOrNull(row.commercial_plan_id),
       planPresentationId: strOrNull(row.plan_presentation_id),
       status: str(row.status),
@@ -703,13 +703,13 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
 
   // --- Presentations ---
 
-  async createProductPresentation(
-    input: Parameters<AcquisitionRepositoryPort['createProductPresentation']>[0],
+  async createVerticalPresentation(
+    input: Parameters<AcquisitionRepositoryPort['createVerticalPresentation']>[0],
     client?: unknown,
-  ): Promise<ProductPresentation> {
+  ): Promise<VerticalPresentation> {
     const rows = await this.q(
-      `INSERT INTO edge_p10_product_presentations (
-         id, product_id, code, slug, title, summary, status, locale,
+      `INSERT INTO edge_p10_vertical_presentations (
+         id, vertical_id, code, slug, title, summary, status, locale,
          current_published_version_id, metadata, created_by, updated_by, version
        ) VALUES (
          COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, COALESCE($7, 'DRAFT'), COALESCE($8, 'en'),
@@ -717,7 +717,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
        ) RETURNING *`,
       [
         input.id ?? null,
-        input.productId,
+        input.verticalId,
         input.code,
         input.slug,
         input.title,
@@ -732,25 +732,25 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       ],
       client,
     );
-    return this.mapProductPresentation(rows[0]!);
+    return this.mapVerticalPresentation(rows[0]!);
   }
 
-  async getProductPresentation(id: string): Promise<ProductPresentation | null> {
-    const rows = await this.q(`SELECT * FROM edge_p10_product_presentations WHERE id = $1`, [id]);
-    return rows[0] ? this.mapProductPresentation(rows[0]) : null;
+  async getVerticalPresentation(id: string): Promise<VerticalPresentation | null> {
+    const rows = await this.q(`SELECT * FROM edge_p10_vertical_presentations WHERE id = $1`, [id]);
+    return rows[0] ? this.mapVerticalPresentation(rows[0]) : null;
   }
 
-  async getProductPresentationBySlug(slug: string): Promise<ProductPresentation | null> {
+  async getVerticalPresentationBySlug(slug: string): Promise<VerticalPresentation | null> {
     const rows = await this.q(
-      `SELECT * FROM edge_p10_product_presentations WHERE slug = $1`,
+      `SELECT * FROM edge_p10_vertical_presentations WHERE slug = $1`,
       [slug],
     );
-    return rows[0] ? this.mapProductPresentation(rows[0]) : null;
+    return rows[0] ? this.mapVerticalPresentation(rows[0]) : null;
   }
 
-  async listProductPresentations(
+  async listVerticalPresentations(
     filter?: AcquisitionListFilter,
-  ): Promise<{ items: ProductPresentation[]; total: number }> {
+  ): Promise<{ items: VerticalPresentation[]; total: number }> {
     const { limit, offset } = this.bounds(filter);
     const where: string[] = [];
     const params: unknown[] = [];
@@ -758,39 +758,39 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       params.push(filter.status);
       where.push(`status = $${params.length}`);
     }
-    if (filter?.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
-    this.pushProductVerticalScope(where, params, filter?.verticalId);
+    this.pushVerticalScope(where, params, filter?.verticalId);
     if (filter?.q?.trim()) {
       params.push(`%${filter.q.trim()}%`);
       where.push(`(title ILIKE $${params.length} OR code ILIKE $${params.length} OR slug ILIKE $${params.length})`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p10_product_presentations ${clause}`,
+      `SELECT COUNT(*)::int AS c FROM edge_p10_vertical_presentations ${clause}`,
       params,
     );
     params.push(limit, offset);
     const rows = await this.q(
-      `SELECT * FROM edge_p10_product_presentations ${clause}
+      `SELECT * FROM edge_p10_vertical_presentations ${clause}
        ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
-    return { items: rows.map((r) => this.mapProductPresentation(r)), total: num(countRows[0]?.c) };
+    return { items: rows.map((r) => this.mapVerticalPresentation(r)), total: num(countRows[0]?.c) };
   }
 
-  /** Public catalog: PUBLISHED presentations only (display rows — never invent products). */
+  /** Public catalog: PUBLISHED presentations only (display rows — never invent verticals). */
   async getPublicDiscoveryCatalog(
     filter?: AcquisitionListFilter,
-  ): Promise<{ items: ProductPresentation[]; total: number }> {
+  ): Promise<{ items: VerticalPresentation[]; total: number }> {
     const { limit, offset } = this.bounds(filter);
     const where: string[] = [`p.status = 'PUBLISHED'`, `cv.status = 'PUBLISHED'`];
     const params: unknown[] = [];
-    if (filter?.productId) {
-      params.push(filter.productId);
-      where.push(`p.product_id = $${params.length}`);
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`p.vertical_id = $${params.length}`);
     }
     if (filter?.q?.trim()) {
       params.push(`%${filter.q.trim()}%`);
@@ -801,8 +801,8 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     const clause = `WHERE ${where.join(' AND ')}`;
     const countRows = await this.q(
       `SELECT COUNT(*)::int AS c
-       FROM edge_p10_product_presentations p
-       INNER JOIN edge_p10_product_content_versions cv
+       FROM edge_p10_vertical_presentations p
+       INNER JOIN edge_p10_vertical_content_versions cv
          ON cv.id = p.current_published_version_id
        ${clause}`,
       params,
@@ -810,23 +810,23 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     params.push(limit, offset);
     const rows = await this.q(
       `SELECT p.*
-       FROM edge_p10_product_presentations p
-       INNER JOIN edge_p10_product_content_versions cv
+       FROM edge_p10_vertical_presentations p
+       INNER JOIN edge_p10_vertical_content_versions cv
          ON cv.id = p.current_published_version_id
        ${clause}
        ORDER BY p.title ASC
        LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
-    return { items: rows.map((r) => this.mapProductPresentation(r)), total: num(countRows[0]?.c) };
+    return { items: rows.map((r) => this.mapVerticalPresentation(r)), total: num(countRows[0]?.c) };
   }
 
-  async createProductContentVersion(
-    input: Parameters<AcquisitionRepositoryPort['createProductContentVersion']>[0],
+  async createVerticalContentVersion(
+    input: Parameters<AcquisitionRepositoryPort['createVerticalContentVersion']>[0],
     client?: unknown,
-  ): Promise<ProductContentVersion> {
+  ): Promise<VerticalContentVersion> {
     const rows = await this.q(
-      `INSERT INTO edge_p10_product_content_versions (
+      `INSERT INTO edge_p10_vertical_content_versions (
          id, presentation_id, version_number, content, status, published_at, published_by,
          immutable_after_publish, metadata, created_by
        ) VALUES (
@@ -847,39 +847,39 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       ],
       client,
     );
-    return this.mapProductContentVersion(rows[0]!);
+    return this.mapVerticalContentVersion(rows[0]!);
   }
 
-  async publishProductContentVersion(
+  async publishVerticalContentVersion(
     id: string,
     publishedBy: string,
     client?: unknown,
-  ): Promise<ProductContentVersion> {
+  ): Promise<VerticalContentVersion> {
     const existing = await this.q(
-      `SELECT * FROM edge_p10_product_content_versions WHERE id = $1`,
+      `SELECT * FROM edge_p10_vertical_content_versions WHERE id = $1`,
       [id],
       client,
     );
     if (!existing[0]) {
-      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Product content version not found');
+      throw new DomainError(ErrorCode.RESOURCE_NOT_FOUND, 'Vertical content version not found');
     }
-    const current = this.mapProductContentVersion(existing[0]);
+    const current = this.mapVerticalContentVersion(existing[0]);
     if (current.status !== 'DRAFT') {
       throw new DomainError(
         ErrorCode.CONFLICT,
-        `Product content version status ${current.status} cannot be published`,
+        `Vertical content version status ${current.status} cannot be published`,
       );
     }
 
     await this.q(
-      `UPDATE edge_p10_product_content_versions SET status = 'SUPERSEDED'
+      `UPDATE edge_p10_vertical_content_versions SET status = 'SUPERSEDED'
        WHERE presentation_id = $1 AND status = 'PUBLISHED' AND id <> $2`,
       [current.presentationId, id],
       client,
     );
 
     const rows = await this.q(
-      `UPDATE edge_p10_product_content_versions SET
+      `UPDATE edge_p10_vertical_content_versions SET
          status = 'PUBLISHED',
          published_at = NOW(),
          published_by = $2
@@ -889,11 +889,11 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       client,
     );
     if (!rows[0]) {
-      throw new DomainError(ErrorCode.CONFLICT, 'Product content version publish conflict');
+      throw new DomainError(ErrorCode.CONFLICT, 'Vertical content version publish conflict');
     }
 
     await this.q(
-      `UPDATE edge_p10_product_presentations SET
+      `UPDATE edge_p10_vertical_presentations SET
          current_published_version_id = $2,
          status = CASE WHEN status = 'DRAFT' THEN 'PUBLISHED' ELSE status END,
          updated_at = NOW(),
@@ -903,7 +903,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       client,
     );
 
-    return this.mapProductContentVersion(rows[0]);
+    return this.mapVerticalContentVersion(rows[0]);
   }
 
   async createSegmentPresentation(
@@ -912,7 +912,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
   ): Promise<SegmentPresentation> {
     const rows = await this.q(
       `INSERT INTO edge_p10_segment_presentations (
-         id, code, name, description, product_presentation_id, status,
+         id, code, name, description, vertical_presentation_id, status,
          targeting_rules, metadata, created_by, updated_by, version
        ) VALUES (
          COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5::uuid, COALESCE($6, 'DRAFT'),
@@ -923,7 +923,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
         input.code,
         input.name,
         input.description ?? null,
-        input.productPresentationId ?? null,
+        input.verticalPresentationId ?? null,
         input.status ?? null,
         JSON.stringify(input.targetingRules ?? {}),
         JSON.stringify(input.metadata ?? {}),
@@ -946,9 +946,9 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       params.push(filter.status);
       where.push(`status = $${params.length}`);
     }
-    if (filter?.productPresentationId) {
-      params.push(filter.productPresentationId);
-      where.push(`product_presentation_id = $${params.length}`);
+    if (filter?.verticalPresentationId) {
+      params.push(filter.verticalPresentationId);
+      where.push(`vertical_presentation_id = $${params.length}`);
     }
     if (filter?.q?.trim()) {
       params.push(`%${filter.q.trim()}%`);
@@ -974,7 +974,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
   ): Promise<PlanPresentation> {
     const rows = await this.q(
       `INSERT INTO edge_p10_plan_presentations (
-         id, commercial_plan_id, product_presentation_id, code, title, summary, status,
+         id, commercial_plan_id, vertical_presentation_id, code, title, summary, status,
          price_display_mode, price_display_ref, currency_hint, features_display, cta_label,
          metadata, created_by, updated_by, version
        ) VALUES (
@@ -985,7 +985,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       [
         input.id ?? null,
         input.commercialPlanId,
-        input.productPresentationId ?? null,
+        input.verticalPresentationId ?? null,
         input.code,
         input.title,
         input.summary ?? null,
@@ -1059,16 +1059,16 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       params.push(filter.status);
       where.push(`status = $${params.length}`);
     }
-    if (filter?.productPresentationId) {
-      params.push(filter.productPresentationId);
-      where.push(`product_presentation_id = $${params.length}`);
+    if (filter?.verticalPresentationId) {
+      params.push(filter.verticalPresentationId);
+      where.push(`vertical_presentation_id = $${params.length}`);
     }
     if (filter?.verticalId) {
       params.push(filter.verticalId);
       where.push(
-        `product_presentation_id IN (
-           SELECT id FROM edge_p10_product_presentations
-           WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length})
+        `vertical_presentation_id IN (
+           SELECT id FROM edge_p10_vertical_presentations
+           WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = $${params.length})
          )`,
       );
     }
@@ -1099,7 +1099,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     const rows = await this.q(
       `INSERT INTO edge_p10_prospects (
          id, email_normalized, display_name, company_name, status, commercial_account_id,
-         product_id, commercial_plan_id, plan_presentation_id, locale, country, source_channel,
+         vertical_id, commercial_plan_id, plan_presentation_id, locale, country, source_channel,
          metadata, created_by, updated_by, version
        ) VALUES (
          COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, COALESCE($5, 'NEW'), $6::uuid,
@@ -1113,7 +1113,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
         input.companyName ?? null,
         input.status ?? null,
         input.commercialAccountId ?? null,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.commercialPlanId ?? null,
         input.planPresentationId ?? null,
         input.locale ?? null,
@@ -1144,11 +1144,11 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       params.push(filter.status);
       where.push(`status = $${params.length}`);
     }
-    if (filter?.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
-    this.pushProductVerticalScope(where, params, filter?.verticalId);
+    this.pushVerticalScope(where, params, filter?.verticalId);
     if (filter?.emailNormalized) {
       params.push(filter.emailNormalized);
       where.push(`email_normalized = $${params.length}`);
@@ -1185,7 +1185,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       patch?.displayName ?? null,
       patch?.companyName ?? null,
       patch?.commercialAccountId ?? null,
-      patch?.productId ?? null,
+      patch?.verticalId ?? null,
       patch?.commercialPlanId ?? null,
       patch?.planPresentationId ?? null,
       patch?.locale ?? null,
@@ -1205,7 +1205,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
          display_name = COALESCE($3, display_name),
          company_name = COALESCE($4, company_name),
          commercial_account_id = COALESCE($5::uuid, commercial_account_id),
-         product_id = COALESCE($6::uuid, product_id),
+         vertical_id = COALESCE($6::uuid, vertical_id),
          commercial_plan_id = COALESCE($7::uuid, commercial_plan_id),
          plan_presentation_id = COALESCE($8::uuid, plan_presentation_id),
          locale = COALESCE($9, locale),
@@ -1418,7 +1418,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
   ): Promise<FormSchema> {
     const rows = await this.q(
       `INSERT INTO edge_p10_form_schemas (
-         id, code, name, description, status, product_id, commercial_plan_id,
+         id, code, name, description, status, vertical_id, commercial_plan_id,
          current_published_version_id, metadata, created_by, updated_by, version
        ) VALUES (
          COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, COALESCE($5, 'DRAFT'), $6::uuid, $7::uuid,
@@ -1430,7 +1430,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
         input.name,
         input.description ?? null,
         input.status ?? null,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.commercialPlanId ?? null,
         input.currentPublishedVersionId ?? null,
         JSON.stringify(input.metadata ?? {}),
@@ -1458,11 +1458,11 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       params.push(filter.status);
       where.push(`status = $${params.length}`);
     }
-    if (filter?.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
-    this.pushProductVerticalScope(where, params, filter?.verticalId);
+    this.pushVerticalScope(where, params, filter?.verticalId);
     if (filter?.q?.trim()) {
       params.push(`%${filter.q.trim()}%`);
       where.push(`(name ILIKE $${params.length} OR code ILIKE $${params.length})`);
@@ -1731,7 +1731,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     const rows = await this.q(
       `INSERT INTO edge_p10_applications (
          id, application_number, prospect_id, lead_id, form_schema_id, form_version_id,
-         form_publication_id, product_id, commercial_plan_id, plan_presentation_id, status,
+         form_publication_id, vertical_id, commercial_plan_id, plan_presentation_id, status,
          submitted_at, metadata, created_by, version
        ) VALUES (
          COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4::uuid, $5, $6,
@@ -1746,7 +1746,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
         input.formSchemaId,
         input.formVersionId,
         input.formPublicationId ?? null,
-        input.productId ?? null,
+        input.verticalId ?? null,
         input.commercialPlanId ?? null,
         input.planPresentationId ?? null,
         input.status ?? null,
@@ -1779,11 +1779,11 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       params.push(filter.prospectId);
       where.push(`prospect_id = $${params.length}`);
     }
-    if (filter?.productId) {
-      params.push(filter.productId);
-      where.push(`product_id = $${params.length}`);
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      where.push(`vertical_id = $${params.length}`);
     }
-    this.pushProductVerticalScope(where, params, filter?.verticalId);
+    this.pushVerticalScope(where, params, filter?.verticalId);
     if (filter?.q?.trim()) {
       params.push(`%${filter.q.trim()}%`);
       where.push(`application_number ILIKE $${params.length}`);
@@ -1818,7 +1818,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       patch?.decidedAt ?? null,
       patch?.submittedAt ?? null,
       patch?.metadata != null ? JSON.stringify(patch.metadata) : null,
-      patch?.productId ?? null,
+      patch?.verticalId ?? null,
       patch?.commercialPlanId ?? null,
       patch?.planPresentationId ?? null,
     ];
@@ -1845,7 +1845,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
            ELSE COALESCE($7, submitted_at)
          END,
          metadata = COALESCE($8::jsonb, metadata),
-         product_id = COALESCE($9::uuid, product_id),
+         vertical_id = COALESCE($9::uuid, vertical_id),
          commercial_plan_id = COALESCE($10::uuid, commercial_plan_id),
          plan_presentation_id = COALESCE($11::uuid, plan_presentation_id),
          updated_at = NOW(),
@@ -2958,7 +2958,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       // Workspace switch scope — événements des prospects de la verticale (produit → verticale).
       params.push(filter.verticalId);
       where.push(
-        `prospect_id IN (SELECT id FROM edge_p10_prospects WHERE product_id IN (SELECT id FROM edge_products WHERE vertical_id = $${params.length}))`,
+        `prospect_id IN (SELECT id FROM edge_p10_prospects WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = $${params.length}))`,
       );
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
@@ -2985,12 +2985,12 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
   }> {
     // Workspace switch scope — sans filtre = plateforme.
     const vProsp = verticalId
-      ? `product_id IN (SELECT id FROM edge_products WHERE vertical_id = '${verticalId.replace(/'/g, "''")}')`
+      ? `vertical_id IN (SELECT id FROM edge_verticals WHERE id = '${verticalId.replace(/'/g, "''")}')`
       : null;
     const vViaProsp = verticalId ? `prospect_id IN (SELECT id FROM edge_p10_prospects WHERE ${vProsp})` : null;
     const [presentations, prospects, leads, applications, checkouts, handoffs] = await Promise.all([
       this.q(
-        `SELECT COUNT(*)::int AS c FROM edge_p10_product_presentations
+        `SELECT COUNT(*)::int AS c FROM edge_p10_vertical_presentations
          WHERE status = 'PUBLISHED'${verticalId ? ` AND ${vProsp}` : ''}`,
       ),
       this.q(

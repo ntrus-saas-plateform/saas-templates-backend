@@ -19,7 +19,7 @@ export interface ActivationRepositoryPort {
   getEvaluation(id: string): Promise<TenantReadinessEvaluationRecord | null>;
   listEvaluations(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     status?: string;
     provisioningRequestId?: string;
     limit?: number;
@@ -53,11 +53,11 @@ export interface ActivationRepositoryPort {
   getActivationRecord(id: string): Promise<ActivationRecordRecord | null>;
   getActiveActivationRecord(
     tenantId: string,
-    productId: string,
+    verticalId: string,
   ): Promise<ActivationRecordRecord | null>;
   listActivationRecords(filter: {
     tenantId?: string;
-    productId?: string;
+    verticalId?: string;
     status?: string;
     provisioningRequestId?: string;
     limit?: number;

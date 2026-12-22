@@ -1,12 +1,12 @@
 import type {
   CompatibilityStatus,
   CompatibilityTargetType,
-  ProductCompatibility,
-} from '../product/product-compatibility.entity.js';
+  VerticalCompatibility,
+} from '../vertical/vertical-compatibility.entity.js';
 
 export interface UpsertCompatibilityParams {
-  productId: string;
-  productVersionId?: string | null;
+  verticalId: string;
+  verticalVersionId?: string | null;
   targetType: CompatibilityTargetType;
   targetId: string;
   status: CompatibilityStatus;
@@ -18,8 +18,8 @@ export interface UpsertCompatibilityParams {
 }
 
 export interface CompatibilityRepositoryPort {
-  listByProduct(productId: string): Promise<readonly ProductCompatibility[]>;
-  upsert(params: UpsertCompatibilityParams): Promise<ProductCompatibility>;
+  listByVertical(verticalId: string): Promise<readonly VerticalCompatibility[]>;
+  upsert(params: UpsertCompatibilityParams): Promise<VerticalCompatibility>;
 }
 
 export const COMPATIBILITY_REPOSITORY_PORT = Symbol('COMPATIBILITY_REPOSITORY_PORT');

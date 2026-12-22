@@ -27,10 +27,10 @@ import {
   CreateDocumentRequirementUseCase,
   CreateFormSchemaUseCase,
   CreateFormVersionUseCase,
-  InstantiateProductAcquisitionFormUseCase,
+  InstantiateVerticalAcquisitionFormUseCase,
   CreatePlanPresentationUseCase,
-  CreateProductContentVersionUseCase,
-  CreateProductPresentationUseCase,
+  CreateVerticalContentVersionUseCase,
+  CreateVerticalPresentationUseCase,
   CreateProspectUseCase,
   CreateQuoteRequestUseCase,
   CreateSegmentPresentationUseCase,
@@ -46,7 +46,7 @@ import {
   ListLeadsUseCase,
   UpdateFormPublicationUseCase,
   ListPlanPresentationsUseCase,
-  ListProductPresentationsUseCase,
+  ListVerticalPresentationsUseCase,
   ListProspectsUseCase,
   ListQuoteRequestsUseCase,
   ListSegmentPresentationsUseCase,
@@ -58,7 +58,7 @@ import {
   PromoteLeadUseCase,
   PublishFormVersionUseCase,
   PublishPlanPresentationUseCase,
-  PublishProductContentUseCase,
+  PublishVerticalContentUseCase,
   QueueAcquisitionCommunicationUseCase,
   RecordAnalyticsEventUseCase,
   RecordPaymentResultUseCase,
@@ -85,10 +85,10 @@ import {
   CreateDocumentRequirementDto,
   CreateFormSchemaDto,
   CreateFormVersionDto,
-  InstantiateProductAcquisitionFormDto,
+  InstantiateVerticalAcquisitionFormDto,
   SubmitApplicationDto,
   CreatePlanPresentationDto,
-  CreateProductPresentationDto,
+  CreateVerticalPresentationDto,
   CreateProspectDto,
   CreateQuoteRequestDto,
   PublishFormVersionDto,
@@ -127,10 +127,10 @@ function actorId(req: EdgeRequest): string {
 export class AcquisitionController {
   constructor(
     private readonly overview: GetAcquisitionOverviewUseCase,
-    private readonly listProducts: ListProductPresentationsUseCase,
-    private readonly createProduct: CreateProductPresentationUseCase,
-    private readonly createContent: CreateProductContentVersionUseCase,
-    private readonly publishContent: PublishProductContentUseCase,
+    private readonly listVerticals: ListVerticalPresentationsUseCase,
+    private readonly createVertical: CreateVerticalPresentationUseCase,
+    private readonly createContent: CreateVerticalContentVersionUseCase,
+    private readonly publishContent: PublishVerticalContentUseCase,
     private readonly listPlans: ListPlanPresentationsUseCase,
     private readonly createPlan: CreatePlanPresentationUseCase,
     private readonly publishPlan: PublishPlanPresentationUseCase,
@@ -146,7 +146,7 @@ export class AcquisitionController {
     private readonly listFormPublications: ListFormPublicationsUseCase,
     private readonly updateFormPublication: UpdateFormPublicationUseCase,
     private readonly createForm: CreateFormSchemaUseCase,
-    private readonly instantiateFromContract: InstantiateProductAcquisitionFormUseCase,
+    private readonly instantiateFromContract: InstantiateVerticalAcquisitionFormUseCase,
     private readonly createFormVersion: CreateFormVersionUseCase,
     private readonly publishFormVersion: PublishFormVersionUseCase,
     private readonly listApplications: ListApplicationsUseCase,
@@ -191,25 +191,25 @@ export class AcquisitionController {
     return this.overview.execute(verticalId);
   }
 
-  @Get('edge/acquisition/products')
+  @Get('edge/acquisition/verticals')
   @RequireEdgePermissions('platform:acquisition:read')
-  async getProducts(@Query() query: AcquisitionListQueryDto) {
-    return this.listProducts.execute(query);
+  async getVerticals(@Query() query: AcquisitionListQueryDto) {
+    return this.listVerticals.execute(query);
   }
 
-  @Post('edge/acquisition/products')
+  @Post('edge/acquisition/verticals')
   @RequireEdgePermissions('platform:acquisition:manage')
-  async postProduct(@Body() body: CreateProductPresentationDto, @Req() req: EdgeRequest) {
-    return this.createProduct.execute({
+  async postVertical(@Body() body: CreateVerticalPresentationDto, @Req() req: EdgeRequest) {
+    return this.createVertical.execute({
       actorId: actorId(req),
       ...body,
       correlationId: body.correlationId?.trim() || randomUUID(),
     });
   }
 
-  @Post('edge/acquisition/products/:id/content')
+  @Post('edge/acquisition/verticals/:id/content')
   @RequireEdgePermissions('platform:acquisition:manage')
-  async postProductContent(
+  async postVerticalContent(
     @Param('id') id: string,
     @Body() body: PublishContentDto,
     @Req() req: EdgeRequest,
@@ -224,9 +224,9 @@ export class AcquisitionController {
     });
   }
 
-  @Post('edge/acquisition/products/:id/content/:versionId/publish')
+  @Post('edge/acquisition/verticals/:id/content/:versionId/publish')
   @RequireEdgePermissions('platform:acquisition:manage')
-  async postPublishProductContent(
+  async postPublishVerticalContent(
     @Param('id') id: string,
     @Param('versionId') versionId: string,
     @Body() body: PublishContentDto,
@@ -381,15 +381,15 @@ export class AcquisitionController {
   @RequireEdgePermissions('platform:acquisition:forms:manage')
   @ApiOperation({
     summary:
-      'Instantiate a DRAFT form schema + version from a product-owned acquisition contract template (does not publish)',
+      'Instantiate a DRAFT form schema + version from a vertical-owned acquisition contract template (does not publish)',
   })
   async postFormFromContract(
-    @Body() body: InstantiateProductAcquisitionFormDto,
+    @Body() body: InstantiateVerticalAcquisitionFormDto,
     @Req() req: EdgeRequest,
   ) {
     return this.instantiateFromContract.execute({
       actorId: actorId(req),
-      productId: body.productId,
+      verticalId: body.verticalId,
       contractCode: body.contractCode,
       code: body.code,
       name: body.name,
