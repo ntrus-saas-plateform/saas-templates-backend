@@ -164,6 +164,7 @@ import {
   ListMarketingMessageTemplatesUseCase,
   ListMarketingPerformanceSnapshotsUseCase,
   ListMarketingSuppressionsUseCase,
+  ListMarketingDeliveriesUseCase,
   PublishMarketingContentUseCase,
   PublishMarketingLandingPageUseCase,
   RequestMarketingDeliveryUseCase,
@@ -666,6 +667,7 @@ import {
   GetRetentionOverviewUseCase,
   GetRevenueOverviewUseCase,
   ListBusinessAlertsUseCase,
+  ListCommissionPlansUseCase,
   ListBusinessReportsUseCase,
   ListMetricDefinitionsUseCase,
   ListRevenueForecastsUseCase,
@@ -723,6 +725,7 @@ import {
   ListServiceRequestsUseCase,
   ListSlosUseCase,
   ListStatusComponentsUseCase,
+  ListStatusPublicationsUseCase,
   ListTasksUseCase,
   PublishStatusUpdateUseCase,
   RecordCapacityMeasurementUseCase,
@@ -993,6 +996,7 @@ import {
   ListBillingPoliciesUseCase,
   ListBillingProfilesUseCase,
   ListBillingSchedulesUseCase,
+  ListBillingPeriodsUseCase,
   ListCollectionCasesUseCase,
   ListCreditNotesUseCase,
   ListDisputesUseCase,
@@ -1297,7 +1301,8 @@ import {
   ValidateConfigurationUseCase,
 } from '../application/configuration/configuration.use-cases.js';
 
-export const edgeApplicationProviders: Provider[] = [
+// In two lists: a single literal this long is too large a union for TypeScript to infer.
+const firstProviders: Provider[] = [
   {
     provide: IamGovernanceUseCases,
     useFactory: (iam, audit, transactions, identityAdmin, secrets, config) =>
@@ -3040,6 +3045,11 @@ export const edgeApplicationProviders: Provider[] = [
     provide: ListMarketingPerformanceSnapshotsUseCase,
     useFactory: (marketing) =>
       new ListMarketingPerformanceSnapshotsUseCase(marketing),
+    inject: [MARKETING_REPOSITORY_PORT],
+  },
+  {
+    provide: ListMarketingDeliveriesUseCase,
+    useFactory: (repo) => new ListMarketingDeliveriesUseCase(repo),
     inject: [MARKETING_REPOSITORY_PORT],
   },
   {
@@ -4853,6 +4863,11 @@ export const edgeApplicationProviders: Provider[] = [
     inject: [BILLING_REPOSITORY_PORT],
   },
   {
+    provide: ListBillingPeriodsUseCase,
+    useFactory: (repo) => new ListBillingPeriodsUseCase(repo),
+    inject: [BILLING_REPOSITORY_PORT],
+  },
+  {
     provide: ListBillingSchedulesUseCase,
     useFactory: (b) => new ListBillingSchedulesUseCase(b),
     inject: [BILLING_REPOSITORY_PORT],
@@ -5160,6 +5175,9 @@ export const edgeApplicationProviders: Provider[] = [
       AUDIT_EVENT_REPOSITORY_PORT,
     ],
   },
+];
+
+const otherProviders: Provider[] = [
   {
     provide: HealthCheckProductControlEndpointUseCase,
     useFactory: (repo, client, outbox, audit) =>
@@ -7677,6 +7695,11 @@ export const edgeApplicationProviders: Provider[] = [
     inject: [SERVICE_OPERATIONS_REPOSITORY_PORT],
   },
   {
+    provide: ListStatusPublicationsUseCase,
+    useFactory: (repo) => new ListStatusPublicationsUseCase(repo),
+    inject: [SERVICE_OPERATIONS_REPOSITORY_PORT],
+  },
+  {
     provide: ListStatusComponentsUseCase,
     useFactory: (repo) => new ListStatusComponentsUseCase(repo),
     inject: [SERVICE_OPERATIONS_REPOSITORY_PORT],
@@ -8786,6 +8809,11 @@ export const edgeApplicationProviders: Provider[] = [
     ],
   },
   {
+    provide: ListCommissionPlansUseCase,
+    useFactory: (repo) => new ListCommissionPlansUseCase(repo),
+    inject: [REVENUE_OPERATIONS_REPOSITORY_PORT],
+  },
+  {
     provide: ListBusinessAlertsUseCase,
     useFactory: (repo) => new ListBusinessAlertsUseCase(repo),
     inject: [REVENUE_OPERATIONS_REPOSITORY_PORT],
@@ -9203,3 +9231,5 @@ export const edgeApplicationProviders: Provider[] = [
   },
   TenantProvisioningWorkerBootstrap,
 ];
+
+export const edgeApplicationProviders: Provider[] = [...firstProviders, ...otherProviders];

@@ -2155,6 +2155,25 @@ export class ListStatusComponentsUseCase {
   }
 }
 
+/** Says which publications the caller wrote: separation of duties bars approving those. */
+export class ListStatusPublicationsUseCase {
+  constructor(private readonly repo: ServiceOperationsRepositoryPort) {}
+  async execute(input: {
+    actorId: string;
+    status?: string;
+    verticalId?: string;
+    limit?: number;
+    offset?: number;
+  }) {
+    const { actorId, ...filter } = input;
+    const { items, total } = await this.repo.listStatusPublications(filter);
+    return {
+      items: items.map((p) => ({ ...p, authoredByMe: p.authorId === actorId })),
+      total,
+    };
+  }
+}
+
 export class ListRisksUseCase {
   constructor(private readonly repo: ServiceOperationsRepositoryPort) {}
   execute(filter?: { status?: string; serviceId?: string; limit?: number; offset?: number }) {

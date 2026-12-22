@@ -454,6 +454,7 @@ export interface BillingRepositoryPort {
   }): Promise<BillingSchedule>;
   listBillingSchedules(subscriptionId: string): Promise<BillingSchedule[]>;
 
+  listBillingPeriods(subscriptionId: string): Promise<BillingPeriod[]>;
   createBillingPeriod(input: {
     subscriptionId: string;
     billingAccountId: string;

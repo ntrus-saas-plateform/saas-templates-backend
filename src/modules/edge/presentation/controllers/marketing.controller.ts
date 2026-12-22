@@ -65,6 +65,7 @@ import {
   ListMarketingLandingPagesUseCase,
   ListMarketingMessageTemplatesUseCase,
   ListMarketingPerformanceSnapshotsUseCase,
+  ListMarketingDeliveriesUseCase,
   ListMarketingSuppressionsUseCase,
   PublishMarketingContentUseCase,
   PublishMarketingLandingPageUseCase,
@@ -124,6 +125,7 @@ export class EdgeMarketingController {
     private readonly createTemplate: CreateMarketingMessageTemplateUseCase,
     private readonly listTemplates: ListMarketingMessageTemplatesUseCase,
     private readonly requestDelivery: RequestMarketingDeliveryUseCase,
+    private readonly listDeliveries: ListMarketingDeliveriesUseCase,
     private readonly ingestReceipt: IngestMarketingDeliveryReceiptUseCase,
     private readonly processResendWebhook: ProcessResendMarketingWebhookUseCase,
     private readonly processWhatsAppWebhook: ProcessMetaWhatsAppMarketingWebhookUseCase,
@@ -643,6 +645,18 @@ export class EdgeMarketingController {
         locale: payload.locale,
         subject: payload.subject,
         body: payload.body,
+      }),
+    };
+  }
+
+  /** Lead contact details are left out: they need the lead permission. */
+  @Get('deliveries')
+  @RequireEdgePermissions('platform:marketing:integrations:manage')
+  async deliveries(@Query('limit') limit?: string, @Query('offset') offset?: string) {
+    return {
+      data: await this.listDeliveries.execute({
+        limit: limit ? Number(limit) : undefined,
+        offset: offset ? Number(offset) : undefined,
       }),
     };
   }

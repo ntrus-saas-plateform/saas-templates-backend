@@ -328,6 +328,11 @@ export interface ServiceOperationsRepositoryPort {
 
   getStatusPublication(id: string): Promise<StatusPublication | null>;
 
+  listStatusPublications(filter?: ListFilter): Promise<{
+    items: (StatusPublication & { componentName: string })[];
+    total: number;
+  }>;
+
   approveStatusPublication(
     id: string,
     approverId: string,

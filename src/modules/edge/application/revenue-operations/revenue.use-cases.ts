@@ -2367,6 +2367,14 @@ export class EvaluateBusinessAlertUseCase {
   }
 }
 
+export class ListCommissionPlansUseCase {
+  constructor(private readonly repo: RevenueOperationsRepositoryPort) {}
+
+  execute(filter?: { status?: string; limit?: number; offset?: number }) {
+    return this.repo.listCommissionPlans(filter);
+  }
+}
+
 export class ListBusinessAlertsUseCase {
   constructor(private readonly repo: RevenueOperationsRepositoryPort) {}
 

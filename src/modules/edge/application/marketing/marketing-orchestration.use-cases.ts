@@ -742,6 +742,18 @@ export class SummarizeMarketingAnalyticsUseCase {
   }
 }
 
+export class ListMarketingDeliveriesUseCase {
+  constructor(private readonly marketing: MarketingRepositoryPort) {}
+  execute(input: { limit?: number; offset?: number } = {}) {
+    const whole = (value: number | undefined, fallback: number) =>
+      Number.isFinite(value) ? Math.trunc(value as number) : fallback;
+    return this.marketing.listDeliveryAttempts({
+      limit: Math.min(Math.max(whole(input.limit, 50), 1), 200),
+      offset: Math.max(whole(input.offset, 0), 0),
+    });
+  }
+}
+
 export class ListMarketingSuppressionsUseCase {
   constructor(private readonly marketing: MarketingRepositoryPort) {}
   execute(opts?: { activeOnly?: boolean }) {

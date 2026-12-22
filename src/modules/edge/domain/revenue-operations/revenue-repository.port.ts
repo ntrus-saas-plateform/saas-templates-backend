@@ -229,6 +229,12 @@ export interface RevenueOperationsRepositoryPort {
 
   getCommissionPlan(id: string): Promise<CommissionPlan | null>;
 
+  listCommissionPlans(filter?: {
+    status?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ items: CommissionPlan[]; total: number }>;
+
   listCommissionRules(planId: string): Promise<CommissionRule[]>;
 
   createCommissionCalculation(

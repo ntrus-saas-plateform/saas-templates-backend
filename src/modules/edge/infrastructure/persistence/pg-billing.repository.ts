@@ -435,7 +435,10 @@ export class PgBillingRepository implements BillingRepositoryPort {
         JSON.stringify(input.snapshot ?? {}),
       ],
     );
-    const r = rows[0];
+    return this.mapPeriod(rows[0]);
+  }
+
+  private mapPeriod(r: Record<string, unknown>): BillingPeriod {
     return {
       id: String(r.id),
       subscriptionId: String(r.subscription_id),
@@ -449,6 +452,14 @@ export class PgBillingRepository implements BillingRepositoryPort {
       status: String(r.status),
       snapshot: (r.snapshot as Record<string, unknown>) ?? {},
     };
+  }
+
+  async listBillingPeriods(subscriptionId: string): Promise<BillingPeriod[]> {
+    const rows = await this.q<Record<string, unknown>>(
+      `SELECT * FROM edge_billing_periods WHERE subscription_id = $1 ORDER BY period_number DESC`,
+      [subscriptionId],
+    );
+    return rows.map((r) => this.mapPeriod(r));
   }
 
   async createInvoice(input: {

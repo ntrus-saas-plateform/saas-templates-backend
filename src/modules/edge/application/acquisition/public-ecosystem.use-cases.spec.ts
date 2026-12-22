@@ -247,6 +247,39 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
     );
   });
 
+  it('uses only the latest compatibility decision per profile', async () => {
+    const boutique = profile({ id: 'prof-boutique', code: 'BOUTIQUE', name: 'Boutique' });
+    const shared = product({ id: 'prod-retail', code: 'OKAPI_RETAIL', slug: 'okapi-retail', name: 'Okapi Retail' });
+    const own = product({ id: 'prod-boutique', code: 'OKAPI_BOUTIQUE', slug: 'okapi-boutique', name: 'Okapi Boutique' });
+    const row = (id: string, productId: string, status: CompatibilityStatus, at: string) => ({
+      id,
+      productId,
+      productVersionId: null,
+      targetType: CompatibilityTargetType.PROFILE,
+      targetId: boutique.id,
+      status,
+      justification: null,
+      restrictions: {},
+      evidence: {},
+      validatedBy: null,
+      validatedAt: null,
+      createdAt: new Date(at),
+    });
+    const { ecosystem } = buildUseCases({
+      profiles: [boutique],
+      products: [shared, own],
+      compat: [
+        row('old', shared.id, CompatibilityStatus.COMPATIBLE, '2026-12-01T00:00:00Z'),
+        row('new', shared.id, CompatibilityStatus.DEPRECATED, '2026-12-22T00:00:00Z'),
+        row('own', own.id, CompatibilityStatus.COMPATIBLE, '2026-12-22T00:00:00Z'),
+      ],
+    });
+    const bundle = await ecosystem.execute();
+    expect(
+      bundle.relationships.filter((r) => r.type === 'profile_product').map((r) => r.toSlug),
+    ).toEqual(['okapi-boutique']);
+  });
+
   it('offers every active profile when no getStarted metadata exists', async () => {
     const { getStarted } = buildUseCases({
       profiles: [

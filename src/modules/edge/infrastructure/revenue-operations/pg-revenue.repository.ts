@@ -925,6 +925,30 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
     return rows[0] ? this.mapPlan(rows[0]) : null;
   }
 
+  async listCommissionPlans(filter?: {
+    status?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ items: CommissionPlan[]; total: number }> {
+    const params: unknown[] = [];
+    let where = '';
+    if (filter?.status) {
+      params.push(filter.status);
+      where = 'WHERE status = $1';
+    }
+    const countRows = await this.q(
+      `SELECT COUNT(*)::int AS total FROM edge_p11_commission_plans ${where}`,
+      params,
+    );
+    params.push(filter?.limit ?? 50, filter?.offset ?? 0);
+    const rows = await this.q(
+      `SELECT * FROM edge_p11_commission_plans ${where}
+       ORDER BY created_at DESC, id LIMIT $${params.length - 1} OFFSET $${params.length}`,
+      params,
+    );
+    return { items: rows.map((r) => this.mapPlan(r)), total: num(countRows[0]?.total) };
+  }
+
   async listCommissionRules(planId: string): Promise<CommissionRule[]> {
     const rows = await this.q(
       `SELECT * FROM edge_p11_commission_rules WHERE plan_id = $1 ORDER BY code`,

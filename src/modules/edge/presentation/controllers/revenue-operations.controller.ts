@@ -28,6 +28,7 @@ import {
   GetRevenueOverviewUseCase,
   ListBusinessAlertsUseCase,
   ListBusinessReportsUseCase,
+  ListCommissionPlansUseCase,
   ListMetricDefinitionsUseCase,
   ListRevenueForecastsUseCase,
   ListRevenueTargetsUseCase,
@@ -105,6 +106,7 @@ export class EdgeRevenueOperationsController {
     private readonly createLeakage: CreateLeakageCaseUseCase,
     private readonly transitionLeakage: TransitionLeakageCaseUseCase,
     private readonly createCommissionPlan: CreateCommissionPlanUseCase,
+    private readonly listCommissionPlans: ListCommissionPlansUseCase,
     private readonly calculateCommission: CalculateCommissionUseCase,
     private readonly approveCommission: ApproveCommissionUseCase,
     private readonly getRetentionOverview: GetRetentionOverviewUseCase,
@@ -426,12 +428,13 @@ export class EdgeRevenueOperationsController {
 
   @Get('edge/revenue/commission/plans')
   @RequireEdgePermissions('platform:commission:read')
-  @ApiOperation({ summary: 'Commission read placeholder — use plan id endpoints later' })
-  commissionReadPlaceholder() {
-    return {
-      availability: 'PARTIAL',
-      note: 'List endpoint deferred; create + calculate + approve available. No fabricated commission totals.',
-    };
+  @ApiOperation({ summary: 'List commission plans' })
+  getCommissionPlans(@Query() query: RevenueListQueryDto) {
+    return this.listCommissionPlans.execute({
+      status: query.status,
+      limit: query.limit,
+      offset: query.offset,
+    });
   }
 
   // --- Business alerts ----------------------------------------------------

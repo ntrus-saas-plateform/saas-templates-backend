@@ -528,6 +528,14 @@ export interface MarketingRepositoryPort {
     providerMessageId: string,
   ): Promise<MarketingDeliveryAttempt | null>;
   getDeliveryAttempt(id: string): Promise<MarketingDeliveryAttempt | null>;
+  listDeliveryAttempts(filter: { limit: number; offset: number }): Promise<{
+    items: (MarketingDeliveryAttempt & {
+      campaignName: string | null;
+      templateName: string | null;
+      channelType: string | null;
+    })[];
+    total: number;
+  }>;
   updateDeliveryAttemptStatus(input: {
     id: string;
     status: string;

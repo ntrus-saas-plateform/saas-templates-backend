@@ -32,7 +32,7 @@ describe('EdgeRevenueOperationsController auth matrix', () => {
     { method: 'postCommissionPlan', permission: 'platform:commission:calculate' },
     { method: 'postCommissionCalculation', permission: 'platform:commission:calculate' },
     { method: 'approveCommissionCalculation', permission: 'platform:commission:approve' },
-    { method: 'commissionReadPlaceholder', permission: 'platform:commission:read' },
+    { method: 'getCommissionPlans', permission: 'platform:commission:read' },
     { method: 'createBusinessAlertPolicy', permission: 'platform:business:manage' },
     { method: 'listBusinessAlerts', permission: 'platform:business:read' },
     { method: 'acknowledgeBusinessAlert', permission: 'platform:business:manage' },

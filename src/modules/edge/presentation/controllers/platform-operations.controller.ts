@@ -60,6 +60,7 @@ import {
   ListServiceRequestsUseCase,
   ListSlosUseCase,
   ListStatusComponentsUseCase,
+  ListStatusPublicationsUseCase,
   ListTasksUseCase,
   PublishStatusUpdateUseCase,
   RecordCapacityMeasurementUseCase,
@@ -187,6 +188,7 @@ export class EdgePlatformOperationsController {
     private readonly publishStatus: PublishStatusUpdateUseCase,
     private readonly approveStatus: ApproveStatusPublicationUseCase,
     private readonly listStatusComponents: ListStatusComponentsUseCase,
+    private readonly listStatusPublications: ListStatusPublicationsUseCase,
     private readonly createRisk: CreateOperationalRiskUseCase,
     private readonly listRisks: ListRisksUseCase,
     private readonly createException: CreateOperationalExceptionUseCase,
@@ -738,6 +740,19 @@ export class EdgePlatformOperationsController {
   @ApiOperation({ summary: 'Alias of status/components' })
   async getStatusPages(@Query() query: OperationsListQueryDto) {
     return this.listStatusComponents.execute(query);
+  }
+
+  @Get('edge/operations/status/publications')
+  @RequireEdgePermissions('platform:operations:status:read')
+  @ApiOperation({ summary: 'List status publications (filter by status to find those to approve)' })
+  async getStatusPublications(@Query() query: OperationsListQueryDto, @Req() req: EdgeRequest) {
+    return this.listStatusPublications.execute({
+      actorId: actorId(req),
+      status: query.status,
+      verticalId: query.verticalId,
+      limit: query.limit,
+      offset: query.offset,
+    });
   }
 
   @Post('edge/operations/status/publications')

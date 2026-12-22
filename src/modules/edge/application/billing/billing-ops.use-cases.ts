@@ -49,6 +49,13 @@ export class ListBillingPartiesUseCase {
   }
 }
 
+export class ListBillingPeriodsUseCase {
+  constructor(private readonly billing: BillingRepositoryPort) {}
+  execute(subscriptionId: string) {
+    return this.billing.listBillingPeriods(subscriptionId);
+  }
+}
+
 export class ListBillingSchedulesUseCase {
   constructor(private readonly billing: BillingRepositoryPort) {}
   execute(subscriptionId: string) {

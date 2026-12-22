@@ -1748,6 +1748,40 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
     return rows[0] ? this.mapPublication(rows[0]) : null;
   }
 
+  async listStatusPublications(
+    filter?: ListFilter,
+  ): Promise<{ items: (StatusPublication & { componentName: string })[]; total: number }> {
+    const params: unknown[] = [];
+    const where: string[] = [];
+    if (filter?.status) {
+      params.push(filter.status);
+      where.push(`p.status = $${params.length}`);
+    }
+    if (filter?.verticalId) {
+      params.push(filter.verticalId);
+      where.push(
+        `c.service_id IN (SELECT id FROM edge_p9_services WHERE vertical_id = $${params.length})`,
+      );
+    }
+    const from = `FROM edge_p9_status_publications p
+       JOIN edge_p9_status_components c ON c.id = p.component_id
+       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`;
+    const countRows = await this.q(`SELECT COUNT(*)::int AS c ${from}`, params);
+    params.push(filter?.limit ?? 50, filter?.offset ?? 0);
+    const rows = await this.q(
+      `SELECT p.*, c.display_name AS component_name ${from}
+       ORDER BY p.created_at DESC, p.id LIMIT $${params.length - 1} OFFSET $${params.length}`,
+      params,
+    );
+    return {
+      items: rows.map((r) => ({
+        ...this.mapPublication(r),
+        componentName: str(r.component_name),
+      })),
+      total: num(countRows[0]?.c),
+    };
+  }
+
   async approveStatusPublication(
     id: string,
     approverId: string,

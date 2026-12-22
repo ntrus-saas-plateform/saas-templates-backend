@@ -370,8 +370,14 @@ export class GetPublicEcosystemBundleUseCase {
       const publicProduct = publicProductById.get(product.id);
       const productSlug = publicProduct?.slug ?? product.slug;
       const comps = await this.compatibilities.listByProduct(product.id);
-      for (const comp of comps) {
+      // Compatibility rows are history: only the latest decision per profile counts.
+      const seenTargets = new Set<string>();
+      for (const comp of [...comps].sort(
+        (x, y) => new Date(y.createdAt).getTime() - new Date(x.createdAt).getTime(),
+      )) {
         if (comp.targetType !== CompatibilityTargetType.PROFILE) continue;
+        if (seenTargets.has(comp.targetId)) continue;
+        seenTargets.add(comp.targetId);
         if (!COMPATIBLE_STATUSES.has(comp.status)) continue;
         const profile = profileById.get(comp.targetId);
         if (!profile) continue;

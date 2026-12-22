@@ -57,6 +57,7 @@ import {
   ListBillingPartiesUseCase,
   ListBillingPoliciesUseCase,
   ListBillingProfilesUseCase,
+  ListBillingPeriodsUseCase,
   ListBillingSchedulesUseCase,
   ListCollectionCasesUseCase,
   ListCreditNotesUseCase,
@@ -119,6 +120,7 @@ export class EdgeBillingController {
     private readonly linkSubscription: LinkSubscriptionToBillingAccountUseCase,
     private readonly createSchedule: CreateBillingScheduleUseCase,
     private readonly listSchedules: ListBillingSchedulesUseCase,
+    private readonly listPeriods: ListBillingPeriodsUseCase,
     private readonly previewInvoice: PreviewInvoiceUseCase,
     private readonly draftInvoice: CreateDraftInvoiceFromSubscriptionUseCase,
     private readonly listInvoicesUseCase: ListInvoicesUseCase,
@@ -386,6 +388,12 @@ export class EdgeBillingController {
   @RequireEdgePermissions('platform:billing:schedules:manage')
   listSchedulesHandler(@Query('subscriptionId', ParseUUIDPipe) subscriptionId: string) {
     return this.listSchedules.execute(subscriptionId);
+  }
+
+  @Get('periods')
+  @RequireEdgePermissions('platform:billing:invoices:read')
+  listPeriodsHandler(@Query('subscriptionId', ParseUUIDPipe) subscriptionId: string) {
+    return this.listPeriods.execute(subscriptionId);
   }
 
   @Post('invoices/preview')

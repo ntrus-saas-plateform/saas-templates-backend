@@ -1259,6 +1259,29 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     return rows[0] ? this.mapDelivery(rows[0]) : null;
   }
 
+  async listDeliveryAttempts(filter: { limit: number; offset: number }) {
+    const countRows = await this.q(
+      `SELECT COUNT(*)::int AS total FROM edge_marketing_delivery_attempts`,
+    );
+    const rows = await this.q(
+      `SELECT d.*, c.name AS campaign_name, t.name AS template_name, t.channel_type
+       FROM edge_marketing_delivery_attempts d
+       LEFT JOIN edge_marketing_campaigns c ON c.id = d.campaign_id
+       LEFT JOIN edge_marketing_message_templates t ON t.id = d.template_id
+       ORDER BY d.requested_at DESC, d.id LIMIT $1 OFFSET $2`,
+      [filter.limit, filter.offset],
+    );
+    return {
+      items: rows.map((r) => ({
+        ...this.mapDelivery(r),
+        campaignName: (r.campaign_name as string | null) ?? null,
+        templateName: (r.template_name as string | null) ?? null,
+        channelType: (r.channel_type as string | null) ?? null,
+      })),
+      total: Number(countRows[0]?.total ?? 0),
+    };
+  }
+
   async updateDeliveryAttemptStatus(input: {
     id: string;
     status: string;
