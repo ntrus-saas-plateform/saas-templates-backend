@@ -532,7 +532,35 @@ export class GetPublicGetStartedCatalogUseCase {
       })
       .filter((row): row is NonNullable<typeof row> => Boolean(row));
 
-    const entries = [...fromMeta].sort((a, b) => a.sortOrder - b.sortOrder);
+    // No profile flagged for the wizard yet: every active business profile is
+    // offered as an activity, so the public wizard never starts empty.
+    const fallback =
+      fromMeta.length > 0
+        ? []
+        : bundle.profiles
+            .filter((profile) => isActiveProfile(profile.status))
+            .map((profile) => {
+              const meta = asRecord(profile.metadata);
+              return {
+                id: profile.slug,
+                profileSlug: profile.slug,
+                labels: {
+                  en: profile.labels.en || profile.name,
+                  fr: profile.labels.fr || profile.name,
+                  sw: profile.labels.sw || profile.name,
+                },
+                sortOrder: typeof meta.sortOrder === 'number' ? meta.sortOrder : 1000,
+              };
+            });
+
+    const entries = [...fromMeta, ...fallback].sort(
+      (a, b) =>
+        a.sortOrder - b.sortOrder ||
+        pickLocale(a.labels, locale, a.labels.en).localeCompare(
+          pickLocale(b.labels, locale, b.labels.en),
+          locale,
+        ),
+    );
 
     const activities: PublicGetStartedActivityCard[] = entries.map((seed) => {
       const profile = profileBySlug.get(seed.profileSlug);

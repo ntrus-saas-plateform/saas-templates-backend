@@ -236,19 +236,33 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
     );
   });
 
-  it('offers no activity when no getStarted metadata exists', async () => {
+  it('offers every active profile when no getStarted metadata exists', async () => {
     const { getStarted } = buildUseCases({
       profiles: [
+        profile({ id: 'p1', code: 'SOME_PROFILE', name: 'Some profile', metadata: {} }),
         profile({
-          id: 'p1',
-          code: 'SOME_PROFILE',
-          name: 'Some profile',
+          id: 'p2',
+          code: 'RETIRED_PROFILE',
+          name: 'Retired profile',
+          status: 'ARCHIVED',
           metadata: {},
         }),
       ],
       products: [],
     });
     const catalog = await getStarted.execute({ locale: 'en' });
-    expect(catalog.activities).toEqual([]);
+    expect(catalog.activities.map((a) => a.label)).toEqual(['Some profile']);
+  });
+
+  it('keeps only flagged profiles once at least one is flagged', async () => {
+    const { getStarted } = buildUseCases({
+      profiles: [
+        profile({ id: 'p1', code: 'FLAGGED', name: 'Flagged', metadata: { getStarted: true } }),
+        profile({ id: 'p2', code: 'NOT_FLAGGED', name: 'Not flagged', metadata: {} }),
+      ],
+      products: [],
+    });
+    const catalog = await getStarted.execute({ locale: 'en' });
+    expect(catalog.activities.map((a) => a.label)).toEqual(['Flagged']);
   });
 });
