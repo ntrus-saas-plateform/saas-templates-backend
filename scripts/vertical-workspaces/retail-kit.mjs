@@ -70,6 +70,12 @@ const PHOTOS = {
   clientele: ['/media/commerce/supermarche-cliente.webp', FOOD, 'Cliente avec son chariot dans une allée de supermarché | Customer with a trolley in a supermarket aisle | Mteja na toroli kwenye njia ya supermarket'],
   legumes: ['/media/commerce/supermarche-legumes.webp', FOOD, 'Rayon de légumes frais bien rempli | Well-stocked fresh vegetable shelves | Rafu za mboga mbichi zilizojaa'],
   grandesurface: ['/media/commerce/supermarche-rayons.webp', FOOD, 'Intérieur d’un supermarché moderne et ses rayons | Inside a modern supermarket and its departments | Ndani ya supermarket ya kisasa na rafu zake'],
+  controle: ['/media/industry/industry.webp', GENERATED, 'Technicien casqué qui contrôle sur tablette dans un atelier | Technician in a hard hat checking a tablet in a workshop | Fundi mwenye kofia ngumu akikagua kompyuta kibao kwenye karakana'],
+  cheffe: ['/media/people/industriel-atelier.webp', GENERATED, 'Cheffe d’atelier souriante devant ses machines | Smiling workshop manager in front of the machines | Mkuu wa karakana mwenye tabasamu mbele ya mashine'],
+  technicien: ['/media/people/technicien-service.webp', GENERATED, 'Technicien en ville, son téléphone à la main | Technician in town with a phone in hand | Fundi mjini akiwa na simu mkononi'],
+  responsable: ['/media/people/chef-operations.webp', GENERATED, 'Responsable des opérations dans son bureau | Operations manager in the office | Meneja wa shughuli ofisini kwake'],
+  bureau: ['/media/people/developpeur-applications.webp', GENERATED, 'Homme souriant qui travaille sur son ordinateur | Smiling man working on a computer | Mwanaume mwenye tabasamu akifanya kazi kwenye kompyuta'],
+  automobile: ['/media/industry/automotive.webp', GENERATED, 'Remise des clés d’une voiture entre un professionnel et son client | Car keys handed over between a professional and a customer | Mtaalamu akimkabidhi mteja funguo za gari'],
 };
 /** The visuals of a product, chosen by code in the site's own library. */
 export const photos = (...codes) =>
@@ -129,8 +135,8 @@ export const PRICE_DRIVERS = [
 export const drivers = (extra = PRICE_DRIVERS) =>
   benefits('tarif', 'Ce qui détermine votre tarif | What determines your price | Kinachoamua bei yako', 'Votre tarif est confirmé dans une proposition. | Your price is confirmed in a proposal. | Bei yako huthibitishwa katika pendekezo.', extra);
 
-export const notice = (body) =>
-  s('limites', 'LEGAL_NOTICE', { title: t('Vous gardez la décision | You keep the decision | Uamuzi ni wako'), body: t(body) }, { spacing: 'COMPACT' });
+export const notice = (body, title = 'Vous gardez la décision | You keep the decision | Uamuzi ni wako') =>
+  s('limites', 'LEGAL_NOTICE', { title: t(title), body: t(body) }, { spacing: 'COMPACT' });
 
 /** `« Subject — Product »` in the three languages. */
 export const seoOf = (name) => (text) => text.split('|').map((x) => `${x.trim()} — ${name}`).join(' | ');
