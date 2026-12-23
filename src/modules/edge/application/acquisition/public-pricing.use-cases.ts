@@ -16,6 +16,7 @@ import type {
   BillingRepositoryPort,
   FxRate,
 } from '../../domain/ports/billing-repository.port.js';
+import { readPlanContent, type PlanContent } from '../../domain/acquisition/plan-content.js';
 
 export const PUBLIC_PRICING_BASE_CURRENCY = 'USD';
 
@@ -32,6 +33,8 @@ export type PublicPricingPlan = {
   tier: string;
   verticalId: string;
   prices: PublicPlanPrice[];
+  /** Segment and capabilities; null while nothing is written for the plan. */
+  content: PlanContent | null;
 };
 
 export type PublicFxRate = {
@@ -114,9 +117,10 @@ export class GetPublicPricingUseCase {
   ) {}
 
   async execute(input?: { verticalId?: string }): Promise<PublicPricing> {
-    const [plans, prices, fx] = await Promise.all([
+    const [plans, prices, contents, fx] = await Promise.all([
       this.commercial.listPlans(input?.verticalId),
       this.commercial.listPublishedPlanPrices(input?.verticalId),
+      this.commercial.listPublishedPlanContents(input?.verticalId),
       this.billing.listFxRates(),
     ]);
 
@@ -128,6 +132,8 @@ export class GetPublicPricingUseCase {
       pricesByPlan.set(planId, list);
     }
 
+    const contentByPlan = new Map(contents.map((c) => [c.planId, readPlanContent(c.content)]));
+
     return {
       baseCurrency: PUBLIC_PRICING_BASE_CURRENCY,
       rates: resolvePublicRates(fx, PUBLIC_PRICING_BASE_CURRENCY),
@@ -138,6 +144,7 @@ export class GetPublicPricingUseCase {
         tier: String(plan.planTier),
         verticalId: plan.verticalId,
         prices: pricesByPlan.get(plan.id) ?? [],
+        content: contentByPlan.get(plan.id) ?? null,
       })),
     };
   }

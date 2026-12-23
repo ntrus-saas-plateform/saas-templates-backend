@@ -32,6 +32,7 @@ import type {
   SegmentPresentation,
   SubscriptionHandoff,
 } from './acquisition.types.js';
+import type { PlanContent } from './plan-content.js';
 
 export const ACQUISITION_REPOSITORY_PORT = Symbol('ACQUISITION_REPOSITORY_PORT');
 
@@ -100,6 +101,19 @@ export interface AcquisitionRepositoryPort {
   ): Promise<PlanPresentation>;
 
   getPlanPresentation(id: string): Promise<PlanPresentation | null>;
+
+  /** The presentation shown for a commercial plan: the published one, else the latest draft. */
+  getPlanPresentationOfPlan(commercialPlanId: string): Promise<PlanPresentation | null>;
+
+  /** Creates or updates the published presentation holding the content of a plan. */
+  savePlanContent(input: {
+    presentationId: string | null;
+    commercialPlanId: string;
+    code: string;
+    title: string;
+    content: PlanContent;
+    actorId: string;
+  }): Promise<PlanPresentation>;
 
   listPlanPresentations(
     filter?: AcquisitionListFilter,

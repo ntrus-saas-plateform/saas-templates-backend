@@ -72,6 +72,14 @@ describe('GetPublicPricingUseCase', () => {
         },
       ],
     };
+    const content = {
+      segment: { fr: 'Boutique', en: 'Shop', sw: 'Duka' },
+      summary: { fr: '', en: '', sw: '' },
+      capabilities: [{ fr: 'Stocks', en: 'Stock', sw: 'Akiba' }],
+    };
+    Object.assign(commercial, {
+      listPublishedPlanContents: async () => [{ planId: 'lite', content }],
+    });
     const billing = { listFxRates: async () => [fx('USD', 'CDF', '2850', 1)] };
     const result = await new GetPublicPricingUseCase(
       commercial as never,
@@ -81,6 +89,7 @@ describe('GetPublicPricingUseCase', () => {
     expect(result.baseCurrency).toBe('USD');
     expect(result.rates.map((r) => r.currency)).toEqual(['CDF']);
     expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].content).toEqual(content);
     expect(result.plans[0].prices).toEqual([
       { currency: 'USD', amount: '25.00', billingFrequency: 'MONTHLY' },
     ]);

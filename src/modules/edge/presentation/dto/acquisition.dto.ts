@@ -219,6 +219,21 @@ export class CreatePlanPresentationDto {
   correlationId?: string;
 }
 
+export class SavePlanContentDto {
+  @ApiProperty({ description: 'Who the plan is for: { fr, en, sw }' })
+  @IsObject()
+  segment!: Record<string, unknown>;
+
+  @ApiPropertyOptional({ description: 'One sentence: { fr, en, sw }' })
+  @IsOptional()
+  @IsObject()
+  summary?: Record<string, unknown>;
+
+  @ApiProperty({ type: [Object], description: 'What the plan adds: [{ fr, en, sw }]' })
+  @IsArray()
+  capabilities!: unknown[];
+}
+
 export class CreateProspectDto {
   @ApiProperty()
   @IsString()

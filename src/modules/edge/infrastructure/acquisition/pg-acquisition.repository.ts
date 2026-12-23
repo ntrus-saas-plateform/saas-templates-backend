@@ -1019,6 +1019,40 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     return rows[0] ? this.mapPlanPresentation(rows[0]) : null;
   }
 
+  async getPlanPresentationOfPlan(commercialPlanId: string): Promise<PlanPresentation | null> {
+    const rows = await this.q(
+      `SELECT * FROM edge_p10_plan_presentations
+        WHERE commercial_plan_id = $1 AND status IN ('PUBLISHED', 'DRAFT', 'REVIEW')
+        ORDER BY (status = 'PUBLISHED') DESC, updated_at DESC LIMIT 1`,
+      [commercialPlanId],
+    );
+    return rows[0] ? this.mapPlanPresentation(rows[0]) : null;
+  }
+
+  async savePlanContent(
+    input: Parameters<AcquisitionRepositoryPort['savePlanContent']>[0],
+  ): Promise<PlanPresentation> {
+    // The plain columns keep the French text: they are what the older screens read.
+    const summary = input.content.summary.fr || null;
+    const features = JSON.stringify(input.content.capabilities.map((c) => c.fr));
+    const metadata = JSON.stringify({ content: input.content });
+    const rows = input.presentationId
+      ? await this.q(
+          `UPDATE edge_p10_plan_presentations
+              SET summary = $2, features_display = $3::jsonb, metadata = metadata || $4::jsonb,
+                  status = 'PUBLISHED', updated_by = $5, updated_at = NOW(), version = version + 1
+            WHERE id = $1 RETURNING *`,
+          [input.presentationId, summary, features, metadata, input.actorId],
+        )
+      : await this.q(
+          `INSERT INTO edge_p10_plan_presentations
+             (commercial_plan_id, code, title, summary, features_display, metadata, status, created_by)
+           VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, 'PUBLISHED', $7) RETURNING *`,
+          [input.commercialPlanId, input.code, input.title, summary, features, metadata, input.actorId],
+        );
+    return this.mapPlanPresentation(rows[0]!);
+  }
+
   async publishPlanPresentation(
     id: string,
     actorId: string,

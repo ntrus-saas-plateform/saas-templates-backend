@@ -338,6 +338,10 @@ export interface CommercialRepositoryPort {
   listPriceBookEntries(priceBookId: string): Promise<readonly PriceBookEntry[]>;
   /** Plan amounts a visitor may see: published price books of published plans, in one read. */
   listPublishedPlanPrices(verticalId?: string): Promise<readonly PublishedPlanPrice[]>;
+  /** What each published plan contains, as written in the console. */
+  listPublishedPlanContents(
+    verticalId?: string,
+  ): Promise<readonly { planId: string; content: unknown }[]>;
 
   createReadinessEvaluation(input: {
     offerType: string;

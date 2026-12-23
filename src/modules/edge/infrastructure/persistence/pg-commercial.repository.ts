@@ -732,6 +732,20 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
     }));
   }
 
+  async listPublishedPlanContents(
+    verticalId?: string,
+  ): Promise<readonly { planId: string; content: unknown }[]> {
+    const result = await this.pool.query(
+      `SELECT DISTINCT ON (p.id) p.id AS plan_id, q.metadata->'content' AS content
+         FROM edge_p10_plan_presentations q
+         JOIN edge_commercial_plans p ON p.id = q.commercial_plan_id AND UPPER(p.status) = 'PUBLISHED'
+        WHERE q.status = 'PUBLISHED' AND ($1::uuid IS NULL OR p.vertical_id = $1::uuid)
+        ORDER BY p.id, q.updated_at DESC`,
+      [verticalId ?? null],
+    );
+    return result.rows.map((r) => ({ planId: r.plan_id, content: r.content }));
+  }
+
   async createReadinessEvaluation(input: {
     offerType: string;
     offerId: string;

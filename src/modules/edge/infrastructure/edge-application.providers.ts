@@ -629,6 +629,10 @@ import {
   TransitionProspectUseCase,
 } from '../application/acquisition/acquisition.use-cases.js';
 import {
+  GetPlanContentUseCase,
+  SavePlanContentUseCase,
+} from '../application/acquisition/plan-content.use-cases.js';
+import {
   ListPublicSegmentPresentationsUseCase,
   PublicCreateCheckoutUseCase,
   PublicSubmitApplicationUseCase,
@@ -8161,6 +8165,16 @@ const otherProviders: Provider[] = [
     useFactory: (repo, outbox) =>
       new CreateSegmentPresentationUseCase(repo, outbox),
     inject: [ACQUISITION_REPOSITORY_PORT, ControlPlaneOutboxTransactionService],
+  },
+  {
+    provide: GetPlanContentUseCase,
+    useFactory: (repo, commercial) => new GetPlanContentUseCase(repo, commercial),
+    inject: [ACQUISITION_REPOSITORY_PORT, COMMERCIAL_REPOSITORY_PORT],
+  },
+  {
+    provide: SavePlanContentUseCase,
+    useFactory: (repo, commercial) => new SavePlanContentUseCase(repo, commercial),
+    inject: [ACQUISITION_REPOSITORY_PORT, COMMERCIAL_REPOSITORY_PORT],
   },
   {
     provide: CreatePlanPresentationUseCase,

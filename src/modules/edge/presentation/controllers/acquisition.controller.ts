@@ -3,8 +3,10 @@ import {
   Controller,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   UseGuards,
@@ -74,6 +76,10 @@ import {
   TransitionProspectUseCase,
 } from '../../application/acquisition/acquisition.use-cases.js';
 import {
+  GetPlanContentUseCase,
+  SavePlanContentUseCase,
+} from '../../application/acquisition/plan-content.use-cases.js';
+import {
   AcquisitionListQueryDto,
   AdvanceJourneyDto,
   AttachPaymentDto,
@@ -88,6 +94,7 @@ import {
   InstantiateVerticalAcquisitionFormDto,
   SubmitApplicationDto,
   CreatePlanPresentationDto,
+  SavePlanContentDto,
   CreateVerticalPresentationDto,
   CreateProspectDto,
   CreateQuoteRequestDto,
@@ -134,6 +141,8 @@ export class AcquisitionController {
     private readonly listPlans: ListPlanPresentationsUseCase,
     private readonly createPlan: CreatePlanPresentationUseCase,
     private readonly publishPlan: PublishPlanPresentationUseCase,
+    private readonly getPlanContent: GetPlanContentUseCase,
+    private readonly savePlanContent: SavePlanContentUseCase,
     private readonly listSegments: ListSegmentPresentationsUseCase,
     private readonly createSegment: CreateSegmentPresentationUseCase,
     private readonly listProspects: ListProspectsUseCase,
@@ -274,6 +283,30 @@ export class AcquisitionController {
         actorId: actorId(req),
         planPresentationId: id,
         correlationId: body?.correlationId?.trim() || randomUUID(),
+      }),
+    };
+  }
+
+  @Get('edge/acquisition/plan-contents/:commercialPlanId')
+  @RequireEdgePermissions('platform:acquisition:read')
+  @ApiOperation({ summary: 'Segment and capabilities the site shows for a commercial plan' })
+  async planContent(@Param('commercialPlanId', ParseUUIDPipe) id: string) {
+    return { data: await this.getPlanContent.execute(id) };
+  }
+
+  @Put('edge/acquisition/plan-contents/:commercialPlanId')
+  @RequireEdgePermissions('platform:acquisition:manage')
+  @ApiOperation({ summary: 'Save the segment and capabilities of a commercial plan (online at once)' })
+  async putPlanContent(
+    @Param('commercialPlanId', ParseUUIDPipe) id: string,
+    @Body() body: SavePlanContentDto,
+    @Req() req: EdgeRequest,
+  ) {
+    return {
+      data: await this.savePlanContent.execute({
+        actorId: actorId(req),
+        commercialPlanId: id,
+        ...body,
       }),
     };
   }
