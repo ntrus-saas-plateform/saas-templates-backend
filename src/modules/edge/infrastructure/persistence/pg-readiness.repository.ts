@@ -98,17 +98,20 @@ export class PgReadinessRepository implements ReadinessRepositoryPort {
       clauses.push(`vertical_id = $${values.length}`);
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-    const count = await this.pool.query<{ count: string }>(
-      `SELECT COUNT(*)::text AS count FROM edge_readiness_evaluations ${where}`,
-      values,
-    );
+    const countParams = [...values];
     values.push(params.limit, offset);
-    const result = await this.pool.query<EvalRow>(
-      `SELECT * FROM edge_readiness_evaluations ${where}
-       ORDER BY created_at DESC
-       LIMIT $${values.length - 1} OFFSET $${values.length}`,
-      values,
-    );
+    const [count, result] = await Promise.all([
+      this.pool.query<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM edge_readiness_evaluations ${where}`,
+        countParams,
+      ),
+      this.pool.query<EvalRow>(
+        `SELECT * FROM edge_readiness_evaluations ${where}
+         ORDER BY created_at DESC
+         LIMIT $${values.length - 1} OFFSET $${values.length}`,
+        values,
+      ),
+    ]);
     return {
       items: result.rows.map((r) => this.mapEval(r)),
       total: Number(count.rows[0]?.count ?? 0),

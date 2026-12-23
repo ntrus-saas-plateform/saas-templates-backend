@@ -379,16 +379,19 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
       where.push(`(code ILIKE $${params.length} OR name ILIKE $${params.length})`);
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const totalRows = await this.q(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_workflow_definitions ${wh}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_workflow_definitions ${wh}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [totalRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_workflow_definitions ${wh}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_workflow_definitions ${wh}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return {
       items: rows.map((r) => this.mapDefinition(r)),
       total: num(totalRows[0]?.c),
@@ -546,16 +549,19 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
       where.push(`created_at >= $${params.length}::timestamptz`);
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const totalRows = await this.q(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_workflow_instances ${wh}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_workflow_instances ${wh}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [totalRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_workflow_instances ${wh}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_workflow_instances ${wh}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return {
       items: rows.map((r) => this.mapInstance(r)),
       total: num(totalRows[0]?.c),
@@ -1180,16 +1186,19 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
       where.push(`due_at IS NOT NULL AND due_at <= $${params.length}::timestamptz`);
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const totalRows = await this.q(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_workflow_human_tasks ${wh}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_workflow_human_tasks ${wh}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [totalRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_workflow_human_tasks ${wh}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_workflow_human_tasks ${wh}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return {
       items: rows.map((r) => this.mapTask(r)),
       total: num(totalRows[0]?.c),
@@ -1276,16 +1285,19 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
       where.push(`resource_id = $${params.length}`);
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const totalRows = await this.q(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_workflow_history ${wh}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_workflow_history ${wh}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [totalRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_workflow_history ${wh}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_workflow_history ${wh}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return {
       items: rows.map((r) => this.mapHistory(r)),
       total: num(totalRows[0]?.c),
@@ -1313,16 +1325,19 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
       where.push(`status = $${params.length}`);
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const totalRows = await this.q(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_workflow_dead_letters ${wh}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_workflow_dead_letters ${wh}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [totalRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_workflow_dead_letters ${wh}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_workflow_dead_letters ${wh}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return {
       items: rows.map((r) => this.mapDeadLetter(r)),
       total: num(totalRows[0]?.c),
@@ -1393,16 +1408,19 @@ export class PgWorkflowRepository implements WorkflowRepositoryPort {
       where.push(`(worker_id ILIKE $${params.length} OR identity ILIKE $${params.length})`);
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const totalRows = await this.q(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_workflow_worker_registry ${wh}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_workflow_worker_registry ${wh}
-       ORDER BY last_heartbeat_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [totalRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_workflow_worker_registry ${wh}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_workflow_worker_registry ${wh}
+         ORDER BY last_heartbeat_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return {
       items: rows.map((r) => this.mapWorker(r)),
       total: num(totalRows[0]?.c),

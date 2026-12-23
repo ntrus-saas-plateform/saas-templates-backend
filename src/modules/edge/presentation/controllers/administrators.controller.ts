@@ -190,6 +190,15 @@ export class EdgeAdministratorsController {
     private readonly exportDirectory: ExportAdministratorDirectoryUseCase,
   ) {}
 
+  @Get('me/effective-permissions')
+  @RequireEdgePermissions('authorization:roles:read')
+  async myEffectivePermissions(@Query('verticalId') verticalId?: string) {
+    return this.effectivePermissions(
+      this.edgeContext.getOrThrow().administratorId!,
+      verticalId,
+    );
+  }
+
   @Get('me')
   @RequireEdgePermissions('platform:administrators:read', 'workspace:read')
   @ApiOperation({ summary: 'Get current Edge administrator' })

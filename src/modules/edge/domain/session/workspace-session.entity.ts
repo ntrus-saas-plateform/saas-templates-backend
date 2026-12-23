@@ -115,3 +115,19 @@ export function assertWorkspaceSessionValid(input: {
     throw new DomainError(ErrorCode.FORBIDDEN, 'Membership vertical mismatch');
   }
 }
+
+const ACTIVITY_INTERVAL_MS = 5 * 60 * 1000;
+
+/** Same rule as the repository's UPDATE: every five minutes, or when the address or browser changes. */
+export function isSessionActivityDue(
+  session: WorkspaceSession,
+  activity: { ipAddress: string | null; userAgent: string | null },
+  now = Date.now(),
+): boolean {
+  return (
+    !session.lastSeenAt ||
+    now - session.lastSeenAt.getTime() >= ACTIVITY_INTERVAL_MS ||
+    (activity.ipAddress !== null && activity.ipAddress !== session.ipAddress) ||
+    (activity.userAgent !== null && activity.userAgent !== session.userAgent)
+  );
+}

@@ -96,21 +96,24 @@ export class PgInvitationRepository implements InvitationRepositoryPort {
       clauses.push(`status = $${values.length}`);
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-    const countResult = await this.pool.query<{ count: string }>(
-      `SELECT COUNT(*)::text AS count FROM edge_invitations ${where}`,
-      values,
-    );
+    const countParams = [...values];
     values.push(params.limit, offset);
-    const result = await this.pool.query<Row>(
-      `SELECT *, CASE
-         WHEN status = 'PENDING' AND expires_at <= NOW() THEN 'EXPIRED'
-         ELSE status
-       END AS effective_status
-       FROM edge_invitations ${where}
-       ORDER BY created_at DESC, id DESC
-       LIMIT $${values.length - 1} OFFSET $${values.length}`,
-      values,
-    );
+    const [countResult, result] = await Promise.all([
+      this.pool.query<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM edge_invitations ${where}`,
+        countParams,
+      ),
+      this.pool.query<Row>(
+        `SELECT *, CASE
+           WHEN status = 'PENDING' AND expires_at <= NOW() THEN 'EXPIRED'
+           ELSE status
+         END AS effective_status
+         FROM edge_invitations ${where}
+         ORDER BY created_at DESC, id DESC
+         LIMIT $${values.length - 1} OFFSET $${values.length}`,
+        values,
+      ),
+    ]);
     return {
       items: result.rows.map((row) => this.map(row)),
       total: Number(countResult.rows[0]?.count ?? 0),

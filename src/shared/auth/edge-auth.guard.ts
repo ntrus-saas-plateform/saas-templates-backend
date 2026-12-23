@@ -70,12 +70,17 @@ export class EdgeAuthGuard implements CanActivate {
     }
 
     // Independent reads run together: this guard precedes every request of the console.
-    const [serviceIdentity, activePolicies] = await Promise.all([
-      user.clientId
-        ? this.iam.serviceIdentityFindActiveByClientId(user.clientId)
-        : null,
-      this.iam.iamPolicyActiveList(),
-    ]);
+    // The administrator and permissions are used only once the checks below have passed.
+    const [serviceIdentity, activePolicies, administrator, effectivePermissions] =
+      await Promise.all([
+        user.clientId
+          ? this.iam.serviceIdentityFindActiveByClientId(user.clientId)
+          : null,
+        this.iam.iamPolicyActiveList(),
+        this.administrators.findByExternalIdentityId(user.subjectId),
+        // Global roles only — vertical permissions resolve in EdgeWorkspaceGuard (ADR-005/006).
+        this.roles.findGlobalPermissionCodesBySubject(user.subjectId),
+      ]);
     this.enforceActiveSecurityBaseline(
       user,
       Boolean(serviceIdentity),
@@ -115,9 +120,6 @@ export class EdgeAuthGuard implements CanActivate {
     }
 
     this.assertStepUp(context, user.authenticationAcr);
-    const administrator = await this.administrators.findByExternalIdentityId(
-      user.subjectId,
-    );
     if (!administrator) {
       throw new ForbiddenException(
         'No Edge administrator is provisioned for this Keycloak identity',
@@ -135,24 +137,7 @@ export class EdgeAuthGuard implements CanActivate {
       throw new ForbiddenException('Edge administrator account is expired');
     }
 
-    // Global roles only — vertical permissions resolve in EdgeWorkspaceGuard (ADR-005/006).
-    const [assignments, groupRoles, privileged] = await Promise.all([
-      this.roles.listActiveAssignmentsForAdministrator(administrator.id, null),
-      this.roles.listActiveGroupRoleIdsForAdministrator?.(administrator.id),
-      this.administrators.listActivePrivilegedPermissions?.(administrator.id),
-      this.recordSuccessfulAccess(administrator.id),
-    ]);
-    const groupRoleIds = groupRoles ?? [];
-    const roleIds = [
-      ...new Set([...assignments.map((a) => a.roleId), ...groupRoleIds]),
-    ];
-    const permissions = roleIds.length
-      ? await this.roles.findPermissionCodesByRoleIds(roleIds)
-      : [];
-    const privilegedPermissions = privileged ?? [];
-    const effectivePermissions = [
-      ...new Set([...permissions, ...privilegedPermissions]),
-    ];
+    await this.recordSuccessfulAccess(administrator.id);
 
     (request as Request & { edgeUser: unknown }).edgeUser = user;
 

@@ -257,16 +257,19 @@ export class PgLifecycleRepository implements LifecycleRepositoryPort {
       where.push(`provisioning_request_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p7_tenant_lifecycle_records ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_tenant_lifecycle_records ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p7_tenant_lifecycle_records ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_tenant_lifecycle_records ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapRecord(r)), total: num(countRows[0]?.c) };
   }
 

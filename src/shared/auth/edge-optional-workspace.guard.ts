@@ -21,6 +21,7 @@ import type { VerticalRepositoryPort } from '../../modules/edge/domain/ports/ver
 import {
   assertWorkspaceSessionValid,
   hashWorkspaceSessionToken,
+  isSessionActivityDue,
 } from '../../modules/edge/domain/session/workspace-session.entity.js';
 import { ROLE_REPOSITORY_PORT } from '../../modules/edge/domain/ports/role-repository.port.js';
 import type { RoleRepositoryPort } from '../../modules/edge/domain/ports/role-repository.port.js';
@@ -81,17 +82,14 @@ export class EdgeOptionalWorkspaceGuard implements CanActivate {
 
     // Read together, used only once the session is proven valid below.
     // Roles: GLOBAL (scope_vertical_id NULL) + this vertical only — never other verticals.
-    const [administrator, membership, vertical, assignments, groupRoles] =
+    const [administrator, membership, vertical, permissions] =
       await Promise.all([
         this.administrators.findById(edgeCtx.administratorId),
         this.memberships.findById(session.membershipId),
         this.verticals.findById(session.verticalId),
-        this.roles.listActiveAssignmentsForAdministrator(
+        this.roles.findWorkspacePermissionCodes(
           edgeCtx.administratorId,
           session.verticalId,
-        ),
-        this.roles.listActiveGroupRoleIdsForAdministrator?.(
-          edgeCtx.administratorId,
         ),
       ]);
 
@@ -121,23 +119,20 @@ export class EdgeOptionalWorkspaceGuard implements CanActivate {
       );
     }
 
-    const userAgent = request.headers['user-agent'];
-    const roleIds = [
-      ...new Set([...assignments.map((a) => a.roleId), ...(groupRoles ?? [])]),
-    ];
-    const [permissions] = await Promise.all([
-      roleIds.length ? this.roles.findPermissionCodesByRoleIds(roleIds) : [],
-      this.sessions.recordActivity(session.id, {
-        ipAddress: request.ip?.slice(0, 64) ?? null,
-        userAgent:
-          typeof userAgent === 'string'
-            ? userAgent
-                .replace(/[\u0000-\u001f\u007f]/g, ' ')
-                .trim()
-                .slice(0, 1024)
-            : null,
-      }),
-    ]);
+    const rawUserAgent = request.headers['user-agent'];
+    const activity = {
+      ipAddress: request.ip?.slice(0, 64) ?? null,
+      userAgent:
+        typeof rawUserAgent === 'string'
+          ? rawUserAgent
+              .replace(/[\u0000-\u001f\u007f]/g, ' ')
+              .trim()
+              .slice(0, 1024)
+          : null,
+    };
+    if (isSessionActivityDue(session, activity)) {
+      await this.sessions.recordActivity(session.id, activity);
+    }
     const effectivePermissions = [
       ...new Set([...edgeCtx.permissions, ...permissions]),
     ];

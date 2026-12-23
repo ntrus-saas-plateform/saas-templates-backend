@@ -321,17 +321,20 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
       conds.push(`status = $${params.length}`);
     }
     const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_resource_plans ${where}`,
-      params,
-      client,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_resource_plans ${where} ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-      client,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_resource_plans ${where}`,
+        countParams,
+        client,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_resource_plans ${where} ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+        client,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapPlan(r)), total: Number(countRows[0]?.c ?? 0) };
   }
 
@@ -443,17 +446,20 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
       conds.push(`status = $${params.length}`);
     }
     const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_infrastructure_resources ${where}`,
-      params,
-      client,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_infrastructure_resources ${where} ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-      client,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_infrastructure_resources ${where}`,
+        countParams,
+        client,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_infrastructure_resources ${where} ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+        client,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapInfra(r)), total: Number(countRows[0]?.c ?? 0) };
   }
 
@@ -596,17 +602,20 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
       conds.push(`status = $${params.length}`);
     }
     const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_database_resources ${where}`,
-      params,
-      client,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_database_resources ${where} ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-      client,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_database_resources ${where}`,
+        countParams,
+        client,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_database_resources ${where} ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+        client,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapDb(r)), total: Number(countRows[0]?.c ?? 0) };
   }
 

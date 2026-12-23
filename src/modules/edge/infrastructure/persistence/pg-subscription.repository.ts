@@ -1340,22 +1340,29 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
       ? `WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = $1)`
       : '';
     const trialParams = verticalId ? [verticalId] : [];
-    const totalRows = await this.q<{ count: string }>(
-      `SELECT COUNT(*)::text AS count FROM edge_subscriptions ${subScope}`,
-      subParams,
-    );
-    const byStatus = await this.q<{ status: string; count: string }>(
-      `SELECT status, COUNT(*)::text AS count FROM edge_subscriptions ${subScope} GROUP BY status`,
-      subParams,
-    );
-    const trials = await this.q<{ count: string }>(
-      `SELECT COUNT(*)::text AS count FROM edge_subscription_trials ${trialScope ? `${trialScope} AND status = 'ACTIVE'` : `WHERE status = 'ACTIVE'`}`,
-      trialParams,
-    );
-    const pendingAct = await this.q<{ count: string }>(
-      `SELECT COUNT(*)::text AS count FROM edge_subscriptions ${subScope ? `${subScope} AND status IN ('PENDING_ACTIVATION', 'PENDING_PROVISIONING')` : `WHERE status IN ('PENDING_ACTIVATION', 'PENDING_PROVISIONING')`}`,
-      subParams,
-    );
+    const [
+      totalRows,
+      byStatus,
+      trials,
+      pendingAct,
+    ] = await Promise.all([
+      this.q<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM edge_subscriptions ${subScope}`,
+        subParams,
+      ),
+      this.q<{ status: string; count: string }>(
+        `SELECT status, COUNT(*)::text AS count FROM edge_subscriptions ${subScope} GROUP BY status`,
+        subParams,
+      ),
+      this.q<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM edge_subscription_trials ${trialScope ? `${trialScope} AND status = 'ACTIVE'` : `WHERE status = 'ACTIVE'`}`,
+        trialParams,
+      ),
+      this.q<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM edge_subscriptions ${subScope ? `${subScope} AND status IN ('PENDING_ACTIVATION', 'PENDING_PROVISIONING')` : `WHERE status IN ('PENDING_ACTIVATION', 'PENDING_PROVISIONING')`}`,
+        subParams,
+      ),
+    ]);
     const byStatusMap: Record<string, number> = {};
     for (const row of byStatus) {
       byStatusMap[row.status] = Number(row.count);

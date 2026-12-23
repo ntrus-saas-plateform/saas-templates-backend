@@ -554,12 +554,15 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       );
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(`SELECT COUNT(*)::int AS c FROM edge_p9_alerts ${clause}`, params);
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p9_alerts ${clause} ORDER BY last_seen_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(`SELECT COUNT(*)::int AS c FROM edge_p9_alerts ${clause}`, countParams),
+      this.q(
+        `SELECT * FROM edge_p9_alerts ${clause} ORDER BY last_seen_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapAlert(r)), total: num(countRows[0]?.c) };
   }
 
@@ -696,15 +699,18 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       );
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p9_incidents ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p9_incidents ${clause} ORDER BY detected_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p9_incidents ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p9_incidents ${clause} ORDER BY detected_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapIncident(r)), total: num(countRows[0]?.c) };
   }
 
@@ -848,16 +854,19 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       where.push(`service_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p9_problems ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p9_problems ${clause} ORDER BY created_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p9_problems ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p9_problems ${clause} ORDER BY created_at DESC
+         LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapProblem(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1049,12 +1058,15 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       );
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(`SELECT COUNT(*)::int AS c FROM edge_p9_changes ${clause}`, params);
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p9_changes ${clause} ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(`SELECT COUNT(*)::int AS c FROM edge_p9_changes ${clause}`, countParams),
+      this.q(
+        `SELECT * FROM edge_p9_changes ${clause} ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapChange(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1111,16 +1123,19 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       where.push(`service_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p9_maintenance_windows ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p9_maintenance_windows ${clause}
-       ORDER BY starts_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p9_maintenance_windows ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p9_maintenance_windows ${clause}
+         ORDER BY starts_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapMaintenance(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1198,16 +1213,19 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       where.push(`status = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p9_service_requests ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p9_service_requests ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p9_service_requests ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p9_service_requests ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapRequest(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1267,16 +1285,19 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       where.push(`assigned_team IS NOT NULL AND btrim(assigned_team) <> ''`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p9_operational_tasks ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p9_operational_tasks ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p9_operational_tasks ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p9_operational_tasks ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapTask(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1565,16 +1586,19 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       );
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p9_recovery_operations ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p9_recovery_operations ${clause} ORDER BY created_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p9_recovery_operations ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p9_recovery_operations ${clause} ORDER BY created_at DESC
+         LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapRecovery(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1766,13 +1790,16 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
     const from = `FROM edge_p9_status_publications p
        JOIN edge_p9_status_components c ON c.id = p.component_id
        ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`;
-    const countRows = await this.q(`SELECT COUNT(*)::int AS c ${from}`, params);
+    const countParams = [...params];
     params.push(filter?.limit ?? 50, filter?.offset ?? 0);
-    const rows = await this.q(
-      `SELECT p.*, c.display_name AS component_name ${from}
-       ORDER BY p.created_at DESC, p.id LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(`SELECT COUNT(*)::int AS c ${from}`, countParams),
+      this.q(
+        `SELECT p.*, c.display_name AS component_name ${from}
+         ORDER BY p.created_at DESC, p.id LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return {
       items: rows.map((r) => ({
         ...this.mapPublication(r),
@@ -1856,16 +1883,19 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       where.push(`service_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p9_operational_risks ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p9_operational_risks ${clause} ORDER BY created_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p9_operational_risks ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p9_operational_risks ${clause} ORDER BY created_at DESC
+         LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return {
       items: rows.map((row) => ({
         id: str(row.id),
@@ -1902,16 +1932,19 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       where.push(`vertical_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p9_operational_exceptions ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p9_operational_exceptions ${clause} ORDER BY created_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p9_operational_exceptions ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p9_operational_exceptions ${clause} ORDER BY created_at DESC
+         LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return {
       items: rows.map((row) => this.mapOperationalException(row)),
       total: num(countRows[0]?.c),
@@ -2051,16 +2084,19 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       where.push(`status = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p9_automations ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p9_automations ${clause} ORDER BY created_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p9_automations ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p9_automations ${clause} ORDER BY created_at DESC
+         LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapAutomation(r)), total: num(countRows[0]?.c) };
   }
 
@@ -2358,16 +2394,19 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       );
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p9_notification_deliveries ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p9_notification_deliveries ${clause} ORDER BY created_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p9_notification_deliveries ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p9_notification_deliveries ${clause} ORDER BY created_at DESC
+         LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapNotification(r)), total: num(countRows[0]?.c) };
   }
 
@@ -2466,16 +2505,19 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       where.push(`service_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p9_releases ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p9_releases ${clause} ORDER BY created_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p9_releases ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p9_releases ${clause} ORDER BY created_at DESC
+         LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapRelease(r)), total: num(countRows[0]?.c) };
   }
 

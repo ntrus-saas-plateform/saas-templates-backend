@@ -160,16 +160,19 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
       where.push(`(code ILIKE $${params.length} OR name ILIKE $${params.length})`);
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_vertical_registry ${wh}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_vertical_registry ${wh}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [count, rows] = await Promise.all([
+      this.q<{ c: string }>(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_vertical_registry ${wh}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_vertical_registry ${wh}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapVertical(r)), total: Number(count[0]?.c ?? 0) };
   }
 
@@ -272,16 +275,19 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
       params.push(filter.status);
       wh += ` AND version_status = $${params.length}`;
     }
-    const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_vertical_technical_versions ${wh}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_vertical_technical_versions ${wh}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [count, rows] = await Promise.all([
+      this.q<{ c: string }>(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_vertical_technical_versions ${wh}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_vertical_technical_versions ${wh}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapVersion(r)), total: Number(count[0]?.c ?? 0) };
   }
 
@@ -389,16 +395,19 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
       where.push(`(code ILIKE $${params.length} OR name ILIKE $${params.length})`);
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_vertical_platforms ${wh}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_vertical_platforms ${wh}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [count, rows] = await Promise.all([
+      this.q<{ c: string }>(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_vertical_platforms ${wh}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_vertical_platforms ${wh}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapPlatform(r)), total: Number(count[0]?.c ?? 0) };
   }
 
@@ -538,16 +547,19 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
       where.push(`(code ILIKE $${params.length} OR name ILIKE $${params.length})`);
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_runtime_environments ${wh}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_runtime_environments ${wh}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [count, rows] = await Promise.all([
+      this.q<{ c: string }>(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_runtime_environments ${wh}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_runtime_environments ${wh}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapEnv(r)), total: Number(count[0]?.c ?? 0) };
   }
 
@@ -636,16 +648,19 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
       where.push(`(code ILIKE $${params.length} OR name ILIKE $${params.length})`);
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_deployment_profiles ${wh}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_deployment_profiles ${wh}
-       ORDER BY code ASC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [count, rows] = await Promise.all([
+      this.q<{ c: string }>(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_deployment_profiles ${wh}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_deployment_profiles ${wh}
+         ORDER BY code ASC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapProfile(r)), total: Number(count[0]?.c ?? 0) };
   }
 
@@ -777,16 +792,19 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
       where.push(`(contract_code ILIKE $${params.length})`);
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_vertical_control_contracts ${wh}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_vertical_control_contracts ${wh}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [count, rows] = await Promise.all([
+      this.q<{ c: string }>(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_vertical_control_contracts ${wh}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_vertical_control_contracts ${wh}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapContract(r)), total: Number(count[0]?.c ?? 0) };
   }
 
@@ -843,16 +861,19 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
       where.push(`result = $${params.length}`);
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_compatibility_evaluations ${wh}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_compatibility_evaluations ${wh}
-       ORDER BY evaluated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [count, rows] = await Promise.all([
+      this.q<{ c: string }>(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_compatibility_evaluations ${wh}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_compatibility_evaluations ${wh}
+         ORDER BY evaluated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapEval(r)), total: Number(count[0]?.c ?? 0) };
   }
 
@@ -902,16 +923,19 @@ export class PgRegistryRepository implements RegistryRepositoryPort {
       where.push(`resource_id = $${params.length}`);
     }
     const wh = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const count = await this.q<{ c: string }>(
-      `SELECT COUNT(*)::text AS c FROM edge_p7_registry_history ${wh}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_registry_history ${wh}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [count, rows] = await Promise.all([
+      this.q<{ c: string }>(
+        `SELECT COUNT(*)::text AS c FROM edge_p7_registry_history ${wh}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_registry_history ${wh}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapHistory(r)), total: Number(count[0]?.c ?? 0) };
   }
 

@@ -182,17 +182,20 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
       where.push(`(code ILIKE $${params.length} OR name ILIKE $${params.length})`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p7_configuration_schemas ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_configuration_schemas ${clause}
-       ORDER BY code, schema_version DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p7_configuration_schemas ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_configuration_schemas ${clause}
+         ORDER BY code, schema_version DESC
+         LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapSchema(r)), total: num(countRows[0]?.c) };
   }
 
@@ -323,16 +326,19 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
       where.push(`(code ILIKE $${params.length} OR name ILIKE $${params.length})`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p7_configuration_templates ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_configuration_templates ${clause}
-       ORDER BY code LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p7_configuration_templates ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_configuration_templates ${clause}
+         ORDER BY code LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapTemplate(r)), total: num(countRows[0]?.c) };
   }
 
@@ -527,16 +533,19 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
       where.push(`(code ILIKE $${params.length} OR name ILIKE $${params.length})`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p7_configuration_bundles ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_configuration_bundles ${clause}
-       ORDER BY code LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p7_configuration_bundles ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_configuration_bundles ${clause}
+         ORDER BY code LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapBundle(r)), total: num(countRows[0]?.c) };
   }
 
@@ -734,16 +743,19 @@ export class PgConfigurationEntitlementRepository implements ConfigurationReposi
       where.push(`vertical_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p7_tenant_configuration_assignments ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_tenant_configuration_assignments ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p7_tenant_configuration_assignments ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_tenant_configuration_assignments ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapAssignment(r)), total: num(countRows[0]?.c) };
   }
 

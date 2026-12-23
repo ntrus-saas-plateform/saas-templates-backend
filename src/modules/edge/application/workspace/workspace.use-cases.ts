@@ -24,13 +24,13 @@ export class ListAvailableWorkspacesUseCase {
   async execute(administratorId: string) {
     const memberships = await this.memberships.listByAdministrator(administratorId);
     const active = memberships.filter((m) => isMembershipActive(m.status));
-    // One vertical per activity: look them up together, not one round trip each.
-    const verticals = await Promise.all(
-      active.map((membership) => this.verticals.findById(membership.verticalId)),
+    // One vertical per activity: read them in one query, not one each.
+    const verticals = new Map(
+      (await this.verticals.findByIds(active.map((m) => m.verticalId))).map((v) => [v.id, v]),
     );
     const workspaces = [];
-    for (const [i, membership] of active.entries()) {
-      const vertical = verticals[i];
+    for (const membership of active) {
+      const vertical = verticals.get(membership.verticalId);
       if (vertical && isVerticalOperational(vertical.status)) {
         workspaces.push({ membership, vertical });
       }

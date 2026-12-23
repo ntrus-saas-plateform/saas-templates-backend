@@ -289,16 +289,19 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
       where.push(`(code ILIKE $${params.length} OR name ILIKE $${params.length})`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p7_onboarding_templates ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_onboarding_templates ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p7_onboarding_templates ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_onboarding_templates ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapTemplate(r)), total: num(countRows[0]?.c) };
   }
 
@@ -453,16 +456,19 @@ export class PgOnboardingRepository implements OnboardingRepositoryPort {
       where.push(`provisioning_request_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p7_onboarding_journeys ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_onboarding_journeys ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p7_onboarding_journeys ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_onboarding_journeys ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapJourney(r)), total: num(countRows[0]?.c) };
   }
 

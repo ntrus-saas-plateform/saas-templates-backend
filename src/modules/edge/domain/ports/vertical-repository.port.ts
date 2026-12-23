@@ -34,6 +34,7 @@ export interface UpdateVerticalParams {
 
 export interface VerticalRepositoryPort {
   findById(id: string): Promise<Vertical | null>;
+  findByIds(ids: readonly string[]): Promise<readonly Vertical[]>;
   findByCode(code: string): Promise<Vertical | null>;
   findBySlug(slug: string): Promise<Vertical | null>;
   list(params: {

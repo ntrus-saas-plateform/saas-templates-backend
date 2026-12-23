@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
+import { RevalidatedQuery } from '../../../../shared/database/revalidated-query.js';
 import type {
   CreateEdgeRoleParams,
   CreateRoleAssignmentParams,
@@ -60,6 +61,8 @@ export class PgRoleRepository implements RoleRepositoryPort {
     private readonly controlPlaneDatabase: ControlPlaneDatabaseService,
   ) {}
 
+  private readonly revalidated = new RevalidatedQuery();
+
   private get pool(): Pool {
     return this.controlPlaneDatabase.getPool();
   }
@@ -102,6 +105,83 @@ export class PgRoleRepository implements RoleRepositoryPort {
       scope: r.scope,
       createdAt: r.created_at,
     }));
+  }
+
+  async findGlobalPermissionCodesBySubject(
+    externalIdentityId: string,
+  ): Promise<readonly string[]> {
+    const [held] = await this.revalidated.rows<{ codes: string[] }>(
+      this.pool,
+      `WITH me AS (
+         SELECT id, status FROM edge_administrators WHERE external_identity_id = $1
+       ), role_ids AS (
+         SELECT a.role_id
+         FROM edge_role_assignments a
+         JOIN me ON me.id = a.administrator_id
+         JOIN edge_roles r ON r.id = a.role_id AND r.is_active = true
+         WHERE a.revoked_at IS NULL
+           AND (a.expires_at IS NULL OR a.expires_at > NOW())
+           AND a.scope_vertical_id IS NULL AND a.membership_id IS NULL
+         UNION
+         SELECT gr.role_id
+         FROM edge_administrator_group_members gm
+         JOIN me ON me.id = gm.administrator_id AND me.status = 'ACTIVE'
+         JOIN edge_administrator_groups g ON g.id = gm.group_id AND g.is_active = true
+         JOIN edge_administrator_group_roles gr ON gr.group_id = g.id
+         JOIN edge_roles r ON r.id = gr.role_id AND r.is_active = true AND r.scope = 'GLOBAL'
+         WHERE gm.revoked_at IS NULL
+           AND (gm.expires_at IS NULL OR gm.expires_at > NOW())
+       ), codes AS (
+         SELECT p.code
+         FROM edge_role_permissions rp
+         JOIN edge_permissions p ON p.id = rp.permission_id
+         WHERE rp.role_id IN (SELECT role_id FROM role_ids)
+         UNION
+         SELECT pa.permission_code
+         FROM edge_privileged_access_requests pa
+         JOIN me ON me.id = pa.requester_id
+         WHERE pa.status = 'ACTIVE'
+           AND pa.starts_at <= NOW()
+           AND (pa.expires_at IS NULL OR pa.expires_at > NOW())
+       )
+       SELECT COALESCE(array_agg(code::text ORDER BY code), ARRAY[]::text[]) AS codes FROM codes`,
+      [externalIdentityId],
+    );
+    return held.codes;
+  }
+
+  async findWorkspacePermissionCodes(
+    administratorId: string,
+    verticalId: string,
+  ): Promise<readonly string[]> {
+    const [held] = await this.revalidated.rows<{ codes: string[] }>(
+      this.pool,
+      `WITH role_ids AS (
+         SELECT a.role_id
+         FROM edge_role_assignments a
+         JOIN edge_roles r ON r.id = a.role_id AND r.is_active = true
+         WHERE a.administrator_id = $1
+           AND a.revoked_at IS NULL
+           AND (a.expires_at IS NULL OR a.expires_at > NOW())
+           AND (a.scope_vertical_id IS NULL OR a.scope_vertical_id = $2)
+         UNION
+         SELECT gr.role_id
+         FROM edge_administrator_group_members gm
+         JOIN edge_administrators ad ON ad.id = gm.administrator_id AND ad.status = 'ACTIVE'
+         JOIN edge_administrator_groups g ON g.id = gm.group_id AND g.is_active = true
+         JOIN edge_administrator_group_roles gr ON gr.group_id = g.id
+         JOIN edge_roles r ON r.id = gr.role_id AND r.is_active = true AND r.scope = 'GLOBAL'
+         WHERE gm.administrator_id = $1
+           AND gm.revoked_at IS NULL
+           AND (gm.expires_at IS NULL OR gm.expires_at > NOW())
+       )
+       SELECT COALESCE(array_agg(DISTINCT p.code::text ORDER BY p.code::text), ARRAY[]::text[]) AS codes
+       FROM edge_role_permissions rp
+       JOIN edge_permissions p ON p.id = rp.permission_id
+       WHERE rp.role_id IN (SELECT role_id FROM role_ids)`,
+      [administratorId, verticalId],
+    );
+    return held.codes;
   }
 
   async findPermissionCodesByRoleIds(

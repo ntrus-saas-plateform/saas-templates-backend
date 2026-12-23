@@ -56,6 +56,19 @@ export interface RoleRepositoryPort {
   listActiveGroupRoleIdsForAdministrator?(
     administratorId: string,
   ): Promise<readonly string[]>;
+  /**
+   * Permissions an administrator holds outside any vertical (direct roles, groups,
+   * active privileged access), read in one round trip. Says nothing about the state of
+   * the account: the caller still has to check it.
+   */
+  findGlobalPermissionCodesBySubject(
+    externalIdentityId: string,
+  ): Promise<readonly string[]>;
+  /** Permissions held in one vertical: global roles, groups and that vertical's roles only. */
+  findWorkspacePermissionCodes(
+    administratorId: string,
+    verticalId: string,
+  ): Promise<readonly string[]>;
 }
 
 export const ROLE_REPOSITORY_PORT = Symbol('EDGE_ROLE_REPOSITORY_PORT');

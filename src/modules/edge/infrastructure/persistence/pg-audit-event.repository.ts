@@ -104,17 +104,20 @@ export class PgAuditEventRepository implements AuditEventRepositoryPort {
       clauses.push(`created_at < ($${values.length}::date + INTERVAL '1 day')`);
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-    const count = await this.pool.query<{ count: string }>(
-      `SELECT COUNT(*)::text AS count FROM edge_audit_events ${where}`,
-      values,
-    );
+    const countParams = [...values];
     values.push(params.limit, offset);
-    const result = await this.pool.query<Row>(
-      `SELECT * FROM edge_audit_events ${where}
-       ORDER BY created_at DESC
-       LIMIT $${values.length - 1} OFFSET $${values.length}`,
-      values,
-    );
+    const [count, result] = await Promise.all([
+      this.pool.query<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM edge_audit_events ${where}`,
+        countParams,
+      ),
+      this.pool.query<Row>(
+        `SELECT * FROM edge_audit_events ${where}
+         ORDER BY created_at DESC
+         LIMIT $${values.length - 1} OFFSET $${values.length}`,
+        values,
+      ),
+    ]);
     return {
       items: result.rows.map((r) => this.map(r)),
       total: Number(count.rows[0]?.count ?? 0),

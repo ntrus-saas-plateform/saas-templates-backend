@@ -688,17 +688,20 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     const sortCol = SEARCH_SORT_COLUMNS[filter.sortBy ?? 'created_at'] ?? 'created_at';
     const sortDir = filter.sortDir === 'asc' ? 'ASC' : 'DESC';
 
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p8_tenants ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p8_tenants ${clause}
-       ORDER BY ${sortCol} ${sortDir} NULLS LAST
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p8_tenants ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p8_tenants ${clause}
+         ORDER BY ${sortCol} ${sortDir} NULLS LAST
+         LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapTenant(r)), total: num(countRows[0]?.c) };
   }
 
@@ -954,16 +957,19 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       where.push(`status = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p8_lifecycle_requests ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p8_lifecycle_requests ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p8_lifecycle_requests ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p8_lifecycle_requests ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapLifecycleRequest(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1103,13 +1109,16 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       where.push(`status = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(`SELECT COUNT(*)::int AS c FROM edge_p8_exceptions ${clause}`, params);
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p8_exceptions ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(`SELECT COUNT(*)::int AS c FROM edge_p8_exceptions ${clause}`, countParams),
+      this.q(
+        `SELECT * FROM edge_p8_exceptions ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapException(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1260,16 +1269,19 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       where.push(`status = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p8_migration_requests ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p8_migration_requests ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p8_migration_requests ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p8_migration_requests ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapMigrationRequest(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1404,16 +1416,19 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       where.push(`status = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p8_recovery_requests ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p8_recovery_requests ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p8_recovery_requests ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p8_recovery_requests ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapRecoveryRequest(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1548,16 +1563,19 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       where.push(`status = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p8_termination_requests ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p8_termination_requests ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p8_termination_requests ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p8_termination_requests ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapTerminationRequest(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1719,16 +1737,19 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       where.push(`status = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p8_reconciliation_findings ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p8_reconciliation_findings ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p8_reconciliation_findings ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p8_reconciliation_findings ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapFinding(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1787,16 +1808,19 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       where.push(`vertical_tenant_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p8_activity_events ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p8_activity_events ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p8_activity_events ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p8_activity_events ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapActivity(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1810,65 +1834,72 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       : '';
     const tenantIdSub = `(SELECT id FROM edge_p8_tenants ${tenantScope})`;
 
-    const summaryRows = await this.q<{
-      total: number;
-      active: number;
-      provisioning: number;
-      suspended: number;
-      degraded: number;
-      pending_review: number;
-    }>(
-      `SELECT
-         COUNT(*)::int AS total,
-         COUNT(*) FILTER (WHERE administrative_status = 'ACTIVE')::int AS active,
-         COUNT(*) FILTER (WHERE technical_status IN (${provisioningList}))::int AS provisioning,
-         COUNT(*) FILTER (WHERE administrative_status = 'SUSPENDED')::int AS suspended,
-         COUNT(*) FILTER (
-           WHERE health_status IN ('DEGRADED','CRITICAL') OR technical_status = 'DEGRADED'
-         )::int AS degraded,
-         COUNT(*) FILTER (WHERE administrative_status = 'PENDING_REVIEW')::int AS pending_review
-       FROM edge_p8_tenants ${tenantScope}`,
-    );
-
     const exceptionScope = verticalId ? ` AND tenant_registry_id IN ${tenantIdSub}` : '';
-    const exceptionRows = await this.q<{ c: number }>(
-      `SELECT COUNT(*)::int AS c FROM edge_p8_exceptions
-       WHERE status IN ('APPROVED','ACTIVE')${exceptionScope}`,
-    );
-    const findingRows = await this.q<{ c: number }>(
-      `SELECT COUNT(*)::int AS c FROM edge_p8_reconciliation_findings
-       WHERE status IN (${openFindingList})${exceptionScope}`,
-    );
-
-    const byVertical = await this.q<{ vertical_id: string; vertical_code: string | null; count: number }>(
-      `SELECT vertical_id, MAX(vertical_code) AS vertical_code, COUNT(*)::int AS count
-       FROM edge_p8_tenants
-       ${tenantScope}
-       GROUP BY vertical_id
-       ORDER BY count DESC`,
-    );
-    const byRegion = await this.q<{ region: string; count: number }>(
-      `SELECT COALESCE(region, 'UNKNOWN') AS region, COUNT(*)::int AS count
-       FROM edge_p8_tenants
-       ${tenantScope}
-       GROUP BY COALESCE(region, 'UNKNOWN')
-       ORDER BY count DESC`,
-    );
-    const byClassification = await this.q<{ classification: string; count: number }>(
-      `SELECT classification, COUNT(*)::int AS count
-       FROM edge_p8_tenants
-       ${tenantScope}
-       GROUP BY classification
-       ORDER BY count DESC`,
-    );
-    const byAdministrativeStatus = await this.q<{ status: string; count: number }>(
-      `SELECT administrative_status AS status, COUNT(*)::int AS count
-       FROM edge_p8_tenants
-       ${tenantScope}
-       GROUP BY administrative_status
-       ORDER BY count DESC`,
-    );
-
+    const [
+      summaryRows,
+      exceptionRows,
+      findingRows,
+      byVertical,
+      byRegion,
+      byClassification,
+      byAdministrativeStatus,
+    ] = await Promise.all([
+      this.q<{
+        total: number;
+        active: number;
+        provisioning: number;
+        suspended: number;
+        degraded: number;
+        pending_review: number;
+      }>(
+        `SELECT
+           COUNT(*)::int AS total,
+           COUNT(*) FILTER (WHERE administrative_status = 'ACTIVE')::int AS active,
+           COUNT(*) FILTER (WHERE technical_status IN (${provisioningList}))::int AS provisioning,
+           COUNT(*) FILTER (WHERE administrative_status = 'SUSPENDED')::int AS suspended,
+           COUNT(*) FILTER (
+             WHERE health_status IN ('DEGRADED','CRITICAL') OR technical_status = 'DEGRADED'
+           )::int AS degraded,
+           COUNT(*) FILTER (WHERE administrative_status = 'PENDING_REVIEW')::int AS pending_review
+         FROM edge_p8_tenants ${tenantScope}`,
+      ),
+      this.q<{ c: number }>(
+        `SELECT COUNT(*)::int AS c FROM edge_p8_exceptions
+         WHERE status IN ('APPROVED','ACTIVE')${exceptionScope}`,
+      ),
+      this.q<{ c: number }>(
+        `SELECT COUNT(*)::int AS c FROM edge_p8_reconciliation_findings
+         WHERE status IN (${openFindingList})${exceptionScope}`,
+      ),
+      this.q<{ vertical_id: string; vertical_code: string | null; count: number }>(
+        `SELECT vertical_id, MAX(vertical_code) AS vertical_code, COUNT(*)::int AS count
+         FROM edge_p8_tenants
+         ${tenantScope}
+         GROUP BY vertical_id
+         ORDER BY count DESC`,
+      ),
+      this.q<{ region: string; count: number }>(
+        `SELECT COALESCE(region, 'UNKNOWN') AS region, COUNT(*)::int AS count
+         FROM edge_p8_tenants
+         ${tenantScope}
+         GROUP BY COALESCE(region, 'UNKNOWN')
+         ORDER BY count DESC`,
+      ),
+      this.q<{ classification: string; count: number }>(
+        `SELECT classification, COUNT(*)::int AS count
+         FROM edge_p8_tenants
+         ${tenantScope}
+         GROUP BY classification
+         ORDER BY count DESC`,
+      ),
+      this.q<{ status: string; count: number }>(
+        `SELECT administrative_status AS status, COUNT(*)::int AS count
+         FROM edge_p8_tenants
+         ${tenantScope}
+         GROUP BY administrative_status
+         ORDER BY count DESC`,
+      ),
+    ]);
     const summary = summaryRows[0];
     return {
       total: num(summary?.total),
@@ -2441,16 +2472,19 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
       where.push(`status = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q<{ c: number }>(
-      `SELECT COUNT(*)::int AS c FROM edge_p8_bulk_operations ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p8_bulk_operations ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q<{ c: number }>(
+        `SELECT COUNT(*)::int AS c FROM edge_p8_bulk_operations ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p8_bulk_operations ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapBulk(r)), total: num(countRows[0]?.c) };
   }
 
@@ -2895,16 +2929,19 @@ export class PgTenantManagementRepository implements TenantManagementRepositoryP
     const clause = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const limit = Math.min(filter.limit ?? 50, 200);
     const offset = filter.offset ?? 0;
-    const countRows = await this.q<{ c: number }>(
-      `SELECT COUNT(*)::int AS c FROM edge_p8_legal_hold_requests ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p8_legal_hold_requests ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q<{ c: number }>(
+        `SELECT COUNT(*)::int AS c FROM edge_p8_legal_hold_requests ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p8_legal_hold_requests ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return {
       items: rows.map((r) => this.mapLegalHoldChangeRequest(r)),
       total: num(countRows[0]?.c),

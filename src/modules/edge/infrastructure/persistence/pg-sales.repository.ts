@@ -492,17 +492,20 @@ export class PgSalesRepository implements SalesRepositoryPort {
       );
     }
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q<{ c: string }>(
-      `SELECT count(*)::text AS c FROM edge_sales_commercial_accounts ${whereSql}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_sales_commercial_accounts ${whereSql}
-       ORDER BY updated_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q<{ c: string }>(
+        `SELECT count(*)::text AS c FROM edge_sales_commercial_accounts ${whereSql}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_sales_commercial_accounts ${whereSql}
+         ORDER BY updated_at DESC
+         LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapAccount(r)), total: Number(countRows[0]?.c ?? 0) };
   }
 
@@ -787,17 +790,20 @@ export class PgSalesRepository implements SalesRepositoryPort {
       );
     }
     const whereSql = `WHERE ${where.join(' AND ')}`;
-    const countRows = await this.q<{ c: string }>(
-      `SELECT count(*)::text AS c FROM edge_sales_contacts ${whereSql}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_sales_contacts ${whereSql}
-       ORDER BY updated_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q<{ c: string }>(
+        `SELECT count(*)::text AS c FROM edge_sales_contacts ${whereSql}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_sales_contacts ${whereSql}
+         ORDER BY updated_at DESC
+         LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapContact(r)), total: Number(countRows[0]?.c ?? 0) };
   }
 
@@ -883,17 +889,20 @@ export class PgSalesRepository implements SalesRepositoryPort {
       where.push(`vertical_id = $${params.length}`);
     }
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q<{ c: string }>(
-      `SELECT count(*)::text AS c FROM edge_sales_leads ${whereSql}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_sales_leads ${whereSql}
-       ORDER BY received_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q<{ c: string }>(
+        `SELECT count(*)::text AS c FROM edge_sales_leads ${whereSql}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_sales_leads ${whereSql}
+         ORDER BY received_at DESC
+         LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapLead(r)), total: Number(countRows[0]?.c ?? 0) };
   }
 
@@ -1421,17 +1430,20 @@ export class PgSalesRepository implements SalesRepositoryPort {
       where.push(`owner_administrator_id = $${params.length}`);
     }
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q<{ c: string }>(
-      `SELECT count(*)::text AS c FROM edge_sales_opportunities ${whereSql}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_sales_opportunities ${whereSql}
-       ORDER BY updated_at DESC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q<{ c: string }>(
+        `SELECT count(*)::text AS c FROM edge_sales_opportunities ${whereSql}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_sales_opportunities ${whereSql}
+         ORDER BY updated_at DESC
+         LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return {
       items: rows.map((r) => this.mapOpportunity(r)),
       total: Number(countRows[0]?.c ?? 0),

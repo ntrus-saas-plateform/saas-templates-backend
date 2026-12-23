@@ -445,16 +445,19 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
       params.push(filter.status);
       where = `WHERE status = $${params.length}`;
     }
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS total FROM edge_p11_metric_definitions ${where}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p11_metric_definitions ${where}
-       ORDER BY code ASC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS total FROM edge_p11_metric_definitions ${where}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p11_metric_definitions ${where}
+         ORDER BY code ASC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapDefinition(r)), total: num(countRows[0]?.total) };
   }
 
@@ -936,16 +939,19 @@ export class PgRevenueRepository implements RevenueOperationsRepositoryPort {
       params.push(filter.status);
       where = 'WHERE status = $1';
     }
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS total FROM edge_p11_commission_plans ${where}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(filter?.limit ?? 50, filter?.offset ?? 0);
-    const rows = await this.q(
-      `SELECT * FROM edge_p11_commission_plans ${where}
-       ORDER BY created_at DESC, id LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS total FROM edge_p11_commission_plans ${where}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p11_commission_plans ${where}
+         ORDER BY created_at DESC, id LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapPlan(r)), total: num(countRows[0]?.total) };
   }
 

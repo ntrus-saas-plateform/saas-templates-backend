@@ -288,16 +288,19 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
       where.push(`(code ILIKE $${params.length} OR name ILIKE $${params.length})`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p7_reconciliation_policies ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_reconciliation_policies ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p7_reconciliation_policies ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_reconciliation_policies ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapPolicy(r)), total: num(countRows[0]?.c) };
   }
 
@@ -428,16 +431,19 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
       where.push(`provisioning_request_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p7_reconciliation_runs ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_reconciliation_runs ${clause}
-       ORDER BY started_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p7_reconciliation_runs ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_reconciliation_runs ${clause}
+         ORDER BY started_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapRun(r)), total: num(countRows[0]?.c) };
   }
 
@@ -564,16 +570,19 @@ export class PgReconciliationRepository implements ReconciliationRepositoryPort 
       where.push(`observation_class = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p7_reconciliation_findings ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_reconciliation_findings ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p7_reconciliation_findings ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_reconciliation_findings ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapFinding(r)), total: num(countRows[0]?.c) };
   }
 

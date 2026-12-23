@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Pool } from 'pg';
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
+import { RevalidatedQuery } from '../../../../shared/database/revalidated-query.js';
 import type {
   CreateVerticalCatalogParams,
   VerticalCatalogRepositoryPort,
@@ -51,6 +52,8 @@ const CATALOG_COLUMNS = `
 export class PgVerticalCatalogRepository implements VerticalCatalogRepositoryPort {
   constructor(private readonly controlPlaneDatabase: ControlPlaneDatabaseService) {}
 
+  private readonly revalidated = new RevalidatedQuery();
+
   private get pool(): Pool {
     return this.controlPlaneDatabase.getPool();
   }
@@ -86,19 +89,23 @@ export class PgVerticalCatalogRepository implements VerticalCatalogRepositoryPor
       clauses.push(`COALESCE(lifecycle_status, 'DRAFT') = $${values.length}`);
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-    const count = await this.pool.query<{ count: string }>(
-      `SELECT COUNT(*)::text AS count FROM edge_verticals ${where}`,
-      values,
-    );
+    const countParams = [...values];
     values.push(params.limit, offset);
-    const result = await this.pool.query<Row>(
-      `SELECT ${CATALOG_COLUMNS} FROM edge_verticals ${where}
-       ORDER BY created_at DESC
-       LIMIT $${values.length - 1} OFFSET $${values.length}`,
-      values,
-    );
+    const [count, rows] = await Promise.all([
+      this.pool.query<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM edge_verticals ${where}`,
+        countParams,
+      ),
+      this.revalidated.rows<Row>(
+        this.pool,
+        `SELECT ${CATALOG_COLUMNS} FROM edge_verticals ${where}
+         ORDER BY created_at DESC
+         LIMIT $${values.length - 1} OFFSET $${values.length}`,
+        values,
+      ),
+    ]);
     return {
-      items: result.rows.map((r) => this.map(r)),
+      items: rows.map((r) => this.map(r)),
       total: Number(count.rows[0]?.count ?? 0),
     };
   }
@@ -219,8 +226,8 @@ export class PgVerticalCatalogRepository implements VerticalCatalogRepositoryPor
       defaultVersionId: row.default_version_id,
       iconRef: row.icon_ref,
       metadata: row.metadata ?? {},
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
+      createdAt: new Date(row.created_at),
+      updatedAt: new Date(row.updated_at),
       createdBy: row.created_by,
       updatedBy: row.updated_by,
       rowVersion: row.row_version,

@@ -874,21 +874,21 @@ export class SalesOverviewUseCase {
   constructor(private readonly sales: SalesRepositoryPort) {}
   async execute(verticalId?: string) {
     const scope = verticalId ? { verticalId } : {};
-    const [accounts, leads, tasks] = await Promise.all([
+    const [accounts, leads, tasks, pending, pendingReview] = await Promise.all([
       this.sales.listAccounts({ ...scope, limit: 1 }),
       this.sales.listSalesLeads({ ...scope, limit: 1 }),
       this.sales.listTasks({ ...scope, status: 'OPEN' }),
+      this.sales.listSalesLeads({
+        ...scope,
+        status: SalesLeadStatus.RECEIVED,
+        limit: 1,
+      }),
+      this.sales.listSalesLeads({
+        ...scope,
+        status: SalesLeadStatus.PENDING_REVIEW,
+        limit: 1,
+      }),
     ]);
-    const pending = await this.sales.listSalesLeads({
-      ...scope,
-      status: SalesLeadStatus.RECEIVED,
-      limit: 1,
-    });
-    const pendingReview = await this.sales.listSalesLeads({
-      ...scope,
-      status: SalesLeadStatus.PENDING_REVIEW,
-      limit: 1,
-    });
     return {
       accountsTotal: accounts.total,
       leadsTotal: leads.total,

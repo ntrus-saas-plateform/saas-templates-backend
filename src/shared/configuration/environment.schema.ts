@@ -113,7 +113,7 @@ export const environmentSchema = z.object({
   MAX_PAYLOAD_SIZE: z.string().default('1mb'),
 
   // Database pool
-  DB_POOL_MAX: z.coerce.number().int().positive().default(10),
+  DB_POOL_MAX: z.coerce.number().int().positive().default(20),
   DB_POOL_MIN: z.coerce.number().int().nonnegative().default(8),
   DB_POOL_IDLE_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
   DB_POOL_CONNECTION_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),

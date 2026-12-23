@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
+import { RevalidatedQuery } from '../../../../shared/database/revalidated-query.js';
 import type {
   CreateVerticalParams,
   UpdateVerticalParams,
@@ -33,28 +34,47 @@ interface Row {
   updated_by: string | null;
 }
 
+/** The catalogue fields of the same table (metadata, copy) are read by the catalogue repository. */
+const VERTICAL_COLUMNS = `
+  id, code, slug, display_name, description, status, icon_ref, visual_identity_ref,
+  image_ref, theme_colors, translations, keycloak_organization_id,
+  configuration_version, activated_at, suspended_at, deactivated_at, suspension_reason,
+  created_at, updated_at, created_by, updated_by`;
+
 @Injectable()
 export class PgVerticalRepository implements VerticalRepositoryPort {
   constructor(private readonly controlPlaneDatabase: ControlPlaneDatabaseService) {}
+
+  private readonly revalidated = new RevalidatedQuery();
 
   private get pool(): Pool {
     return this.controlPlaneDatabase.getPool();
   }
 
+  async findByIds(ids: readonly string[]): Promise<readonly Vertical[]> {
+    if (!ids.length) return [];
+    const rows = await this.revalidated.rows<Row>(
+      this.pool,
+      `SELECT ${VERTICAL_COLUMNS} FROM edge_verticals WHERE id = ANY($1::uuid[]) ORDER BY id`,
+      [[...ids].sort()],
+    );
+    return rows.map((r) => this.map(r));
+  }
+
   async findById(id: string): Promise<Vertical | null> {
-    const result = await this.pool.query<Row>(`SELECT * FROM edge_verticals WHERE id = $1`, [id]);
+    const result = await this.pool.query<Row>(`SELECT ${VERTICAL_COLUMNS} FROM edge_verticals WHERE id = $1`, [id]);
     return result.rows[0] ? this.map(result.rows[0]) : null;
   }
 
   async findByCode(code: string): Promise<Vertical | null> {
-    const result = await this.pool.query<Row>(`SELECT * FROM edge_verticals WHERE code = $1`, [
+    const result = await this.pool.query<Row>(`SELECT ${VERTICAL_COLUMNS} FROM edge_verticals WHERE code = $1`, [
       code,
     ]);
     return result.rows[0] ? this.map(result.rows[0]) : null;
   }
 
   async findBySlug(slug: string): Promise<Vertical | null> {
-    const result = await this.pool.query<Row>(`SELECT * FROM edge_verticals WHERE slug = $1`, [
+    const result = await this.pool.query<Row>(`SELECT ${VERTICAL_COLUMNS} FROM edge_verticals WHERE slug = $1`, [
       slug,
     ]);
     return result.rows[0] ? this.map(result.rows[0]) : null;
@@ -82,19 +102,23 @@ export class PgVerticalRepository implements VerticalRepositoryPort {
       );
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-    const count = await this.pool.query<{ count: string }>(
-      `SELECT COUNT(*)::text AS count FROM edge_verticals ${where}`,
-      values,
-    );
+    const countParams = [...values];
     values.push(params.limit, offset);
-    const result = await this.pool.query<Row>(
-      `SELECT * FROM edge_verticals ${where}
-       ORDER BY created_at DESC
-       LIMIT $${values.length - 1} OFFSET $${values.length}`,
-      values,
-    );
+    const [count, rows] = await Promise.all([
+      this.pool.query<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM edge_verticals ${where}`,
+        countParams,
+      ),
+      this.revalidated.rows<Row>(
+        this.pool,
+        `SELECT ${VERTICAL_COLUMNS} FROM edge_verticals ${where}
+         ORDER BY created_at DESC
+         LIMIT $${values.length - 1} OFFSET $${values.length}`,
+        values,
+      ),
+    ]);
     return {
-      items: result.rows.map((r) => this.map(r)),
+      items: rows.map((r) => this.map(r)),
       total: Number(count.rows[0]?.count ?? 0),
     };
   }
@@ -221,12 +245,12 @@ export class PgVerticalRepository implements VerticalRepositoryPort {
       translations: row.translations ?? {},
       keycloakOrganizationId: row.keycloak_organization_id,
       configurationVersion: row.configuration_version,
-      activatedAt: row.activated_at,
-      suspendedAt: row.suspended_at,
-      deactivatedAt: row.deactivated_at,
+      activatedAt: row.activated_at && new Date(row.activated_at),
+      suspendedAt: row.suspended_at && new Date(row.suspended_at),
+      deactivatedAt: row.deactivated_at && new Date(row.deactivated_at),
       suspensionReason: row.suspension_reason,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
+      createdAt: new Date(row.created_at),
+      updatedAt: new Date(row.updated_at),
       createdBy: row.created_by,
       updatedBy: row.updated_by,
     };

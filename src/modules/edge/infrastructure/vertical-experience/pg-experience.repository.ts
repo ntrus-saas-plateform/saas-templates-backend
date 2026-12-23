@@ -186,16 +186,19 @@ export class PgExperienceRepository implements ExperienceRepositoryPort {
       where.push(`(code ILIKE $${params.length} OR name ILIKE $${params.length})`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p7_experience_profiles ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_experience_profiles ${clause}
-       ORDER BY code LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p7_experience_profiles ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_experience_profiles ${clause}
+         ORDER BY code LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapProfile(r)), total: num(countRows[0]?.c) };
   }
 
@@ -425,16 +428,19 @@ export class PgExperienceRepository implements ExperienceRepositoryPort {
       where.push(`(code ILIKE $${params.length} OR name ILIKE $${params.length})`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p7_experience_applications ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_experience_applications ${clause}
-       ORDER BY code LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p7_experience_applications ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_experience_applications ${clause}
+         ORDER BY code LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapApplication(r)), total: num(countRows[0]?.c) };
   }
 
@@ -680,16 +686,19 @@ export class PgExperienceRepository implements ExperienceRepositoryPort {
       where.push(`vertical_id = $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p7_tenant_experience_assignments ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p7_tenant_experience_assignments ${clause}
-       ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p7_tenant_experience_assignments ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p7_tenant_experience_assignments ${clause}
+         ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapAssignment(r)), total: num(countRows[0]?.c) };
   }
 

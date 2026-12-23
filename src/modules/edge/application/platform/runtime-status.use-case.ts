@@ -74,9 +74,11 @@ export class RuntimeStatusUseCase {
 
   async execute(): Promise<RuntimeStatusReport> {
     const checkedAt = new Date().toISOString();
-    const businessBackend = await this.probeBusinessBackend();
-    const { items } = await this.verticals.list({ page: 1, limit: 100 });
-    const { refs, error: refLookupError } = await this.loadTenantRefs();
+    const [businessBackend, { items }, { refs, error: refLookupError }] = await Promise.all([
+      this.probeBusinessBackend(),
+      this.verticals.list({ page: 1, limit: 100 }),
+      this.loadTenantRefs(),
+    ]);
 
     const verticals = await Promise.all(
       items

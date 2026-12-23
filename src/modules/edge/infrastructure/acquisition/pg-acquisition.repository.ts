@@ -768,16 +768,19 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       where.push(`(title ILIKE $${params.length} OR code ILIKE $${params.length} OR slug ILIKE $${params.length})`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p10_vertical_presentations ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p10_vertical_presentations ${clause}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p10_vertical_presentations ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p10_vertical_presentations ${clause}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapVerticalPresentation(r)), total: num(countRows[0]?.c) };
   }
 
@@ -799,25 +802,28 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       );
     }
     const clause = `WHERE ${where.join(' AND ')}`;
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c
-       FROM edge_p10_vertical_presentations p
-       INNER JOIN edge_p10_vertical_content_versions cv
-         ON cv.id = p.current_published_version_id
-       ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT p.*
-       FROM edge_p10_vertical_presentations p
-       INNER JOIN edge_p10_vertical_content_versions cv
-         ON cv.id = p.current_published_version_id
-       ${clause}
-       ORDER BY p.title ASC
-       LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c
+         FROM edge_p10_vertical_presentations p
+         INNER JOIN edge_p10_vertical_content_versions cv
+           ON cv.id = p.current_published_version_id
+         ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT p.*
+         FROM edge_p10_vertical_presentations p
+         INNER JOIN edge_p10_vertical_content_versions cv
+           ON cv.id = p.current_published_version_id
+         ${clause}
+         ORDER BY p.title ASC
+         LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapVerticalPresentation(r)), total: num(countRows[0]?.c) };
   }
 
@@ -955,16 +961,19 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       where.push(`(name ILIKE $${params.length} OR code ILIKE $${params.length})`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p10_segment_presentations ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p10_segment_presentations ${clause}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p10_segment_presentations ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p10_segment_presentations ${clause}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapSegmentPresentation(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1077,16 +1086,19 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       where.push(`(title ILIKE $${params.length} OR code ILIKE $${params.length})`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p10_plan_presentations ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p10_plan_presentations ${clause}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p10_plan_presentations ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p10_plan_presentations ${clause}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapPlanPresentation(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1160,16 +1172,19 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       );
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p10_prospects ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p10_prospects ${clause}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p10_prospects ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p10_prospects ${clause}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapProspect(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1297,16 +1312,19 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       where.push(`email_normalized ILIKE $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p10_acquisition_leads ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p10_acquisition_leads ${clause}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p10_acquisition_leads ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p10_acquisition_leads ${clause}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapLead(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1468,16 +1486,19 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       where.push(`(name ILIKE $${params.length} OR code ILIKE $${params.length})`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p10_form_schemas ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p10_form_schemas ${clause}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p10_form_schemas ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p10_form_schemas ${clause}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapFormSchema(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1789,16 +1810,19 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       where.push(`application_number ILIKE $${params.length}`);
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p10_applications ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p10_applications ${clause}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p10_applications ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p10_applications ${clause}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapApplication(r)), total: num(countRows[0]?.c) };
   }
 
@@ -1982,16 +2006,19 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     }
     this.pushApplicationVerticalScope(where, params, filter?.verticalId);
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p10_document_references ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p10_document_references ${clause}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p10_document_references ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p10_document_references ${clause}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return {
       items: rows.map((r) => this.mapDocumentReference(r)),
       total: num(countRows[0]?.c),
@@ -2270,16 +2297,19 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     }
     this.pushProspectVerticalScope(where, params, filter?.verticalId);
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p10_quote_requests ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p10_quote_requests ${clause}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p10_quote_requests ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p10_quote_requests ${clause}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return {
       items: rows.map((r) => this.mapQuoteRequest(r)),
       total: num(countRows[0]?.c),
@@ -2540,16 +2570,19 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     }
     this.pushProspectVerticalScope(where, params, filter?.verticalId);
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p10_subscription_handoffs ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p10_subscription_handoffs ${clause}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p10_subscription_handoffs ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p10_subscription_handoffs ${clause}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return {
       items: rows.map((r) => this.mapSubscriptionHandoff(r)),
       total: num(countRows[0]?.c),
@@ -2576,16 +2609,19 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
     }
     this.pushProspectVerticalScope(where, params, filter?.verticalId);
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p10_checkout_sessions ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p10_checkout_sessions ${clause}
-       ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p10_checkout_sessions ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p10_checkout_sessions ${clause}
+         ORDER BY updated_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return {
       items: rows.map((r) => this.mapCheckoutSession(r)),
       total: num(countRows[0]?.c),
@@ -2962,16 +2998,19 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       );
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const countRows = await this.q(
-      `SELECT COUNT(*)::int AS c FROM edge_p10_analytics_events ${clause}`,
-      params,
-    );
+    const countParams = [...params];
     params.push(limit, offset);
-    const rows = await this.q(
-      `SELECT * FROM edge_p10_analytics_events ${clause}
-       ORDER BY occurred_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
+    const [countRows, rows] = await Promise.all([
+      this.q(
+        `SELECT COUNT(*)::int AS c FROM edge_p10_analytics_events ${clause}`,
+        countParams,
+      ),
+      this.q(
+        `SELECT * FROM edge_p10_analytics_events ${clause}
+         ORDER BY occurred_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+    ]);
     return { items: rows.map((r) => this.mapAnalyticsEvent(r)), total: num(countRows[0]?.c) };
   }
 

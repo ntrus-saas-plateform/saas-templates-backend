@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
+import { RevalidatedQuery } from '../../../../shared/database/revalidated-query.js';
 import type {
   CreateMembershipParams,
   MembershipRepositoryPort,
@@ -31,6 +32,8 @@ export class PgMembershipRepository implements MembershipRepositoryPort {
   constructor(
     private readonly controlPlaneDatabase: ControlPlaneDatabaseService,
   ) {}
+
+  private readonly revalidated = new RevalidatedQuery();
 
   private get pool(): Pool {
     return this.controlPlaneDatabase.getPool();
@@ -76,11 +79,12 @@ export class PgMembershipRepository implements MembershipRepositoryPort {
   async listByAdministrator(
     administratorId: string,
   ): Promise<readonly VerticalMembership[]> {
-    const result = await this.pool.query<Row>(
+    const rows = await this.revalidated.rows<Row>(
+      this.pool,
       `SELECT * FROM edge_memberships WHERE administrator_id = $1 ORDER BY created_at DESC`,
       [administratorId],
     );
-    return result.rows.map((r) => this.map(r));
+    return rows.map((r) => this.map(r));
   }
 
   async create(
@@ -153,12 +157,12 @@ export class PgMembershipRepository implements MembershipRepositoryPort {
       status: row.status,
       invitationId: row.invitation_id,
       invitedBy: row.invited_by,
-      activatedAt: row.activated_at,
-      suspendedAt: row.suspended_at,
-      revokedAt: row.revoked_at,
+      activatedAt: row.activated_at && new Date(row.activated_at),
+      suspendedAt: row.suspended_at && new Date(row.suspended_at),
+      revokedAt: row.revoked_at && new Date(row.revoked_at),
       reason: row.reason,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
+      createdAt: new Date(row.created_at),
+      updatedAt: new Date(row.updated_at),
     };
   }
 }

@@ -25,12 +25,9 @@ describe('EdgeAuthGuard', () => {
   let administrators: {
     findByExternalIdentityId: ReturnType<typeof vi.fn>;
     recordSuccessfulAccess: ReturnType<typeof vi.fn>;
-    listActivePrivilegedPermissions: ReturnType<typeof vi.fn>;
   };
   let roles: {
-    listActiveAssignmentsForAdministrator: ReturnType<typeof vi.fn>;
-    listActiveGroupRoleIdsForAdministrator: ReturnType<typeof vi.fn>;
-    findPermissionCodesByRoleIds: ReturnType<typeof vi.fn>;
+    findGlobalPermissionCodesBySubject: ReturnType<typeof vi.fn>;
   };
   let iam: {
     iamPolicyActiveList: ReturnType<typeof vi.fn>;
@@ -46,12 +43,9 @@ describe('EdgeAuthGuard', () => {
     administrators = {
       findByExternalIdentityId: vi.fn(),
       recordSuccessfulAccess: vi.fn().mockResolvedValue(undefined),
-      listActivePrivilegedPermissions: vi.fn().mockResolvedValue([]),
     };
     roles = {
-      listActiveAssignmentsForAdministrator: vi.fn().mockResolvedValue([]),
-      listActiveGroupRoleIdsForAdministrator: vi.fn().mockResolvedValue([]),
-      findPermissionCodesByRoleIds: vi.fn().mockResolvedValue([]),
+      findGlobalPermissionCodesBySubject: vi.fn().mockResolvedValue([]),
     };
     iam = {
       iamPolicyActiveList: vi.fn().mockResolvedValue([]),
@@ -146,17 +140,15 @@ describe('EdgeAuthGuard', () => {
     );
   });
 
-  it('merges active temporary privileges into the Edge effective permissions', async () => {
+  it('gives the request the permissions read for its identity', async () => {
     administrators.findByExternalIdentityId.mockResolvedValue({
       id: 'administrator-1',
       email: 'admin@example.com',
       status: 'ACTIVE',
     });
-    administrators.listActivePrivilegedPermissions.mockResolvedValue([
+    roles.findGlobalPermissionCodesBySubject.mockResolvedValue([
       'platform:administrators:deactivate',
     ]);
-    roles.listActiveAssignmentsForAdministrator.mockResolvedValue([]);
-    roles.findPermissionCodesByRoleIds.mockResolvedValue([]);
     const edgeContext = {
       set: vi.fn(),
     };
@@ -172,43 +164,13 @@ describe('EdgeAuthGuard', () => {
     );
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(roles.findGlobalPermissionCodesBySubject).toHaveBeenCalledWith(
+      'subject-1',
+    );
     expect(edgeContext.set).toHaveBeenCalledWith(
       expect.objectContaining({
         permissions: ['platform:administrators:deactivate'],
       }),
-    );
-  });
-
-  it('resolves permissions inherited from active administrator groups', async () => {
-    administrators.findByExternalIdentityId.mockResolvedValue({
-      id: 'administrator-1',
-      email: 'admin@example.com',
-      status: 'ACTIVE',
-    });
-    roles.listActiveGroupRoleIdsForAdministrator.mockResolvedValue([
-      'group-role-1',
-    ]);
-    roles.findPermissionCodesByRoleIds.mockResolvedValue([
-      'security:sessions:read',
-    ]);
-    const edgeContext = { set: vi.fn() };
-    guard = new EdgeAuthGuard(
-      {
-        getAllAndOverride: vi.fn().mockReturnValue(false),
-      } as unknown as Reflector,
-      jwtValidation as unknown as EdgeJwtValidationService,
-      edgeContext as unknown as EdgeContextService,
-      administrators as unknown as AdministratorRepositoryPort,
-      roles as unknown as RoleRepositoryPort,
-      iam as unknown as IamAdvancedRepositoryPort,
-    );
-
-    await expect(guard.canActivate(context)).resolves.toBe(true);
-    expect(roles.findPermissionCodesByRoleIds).toHaveBeenCalledWith([
-      'group-role-1',
-    ]);
-    expect(edgeContext.set).toHaveBeenCalledWith(
-      expect.objectContaining({ permissions: ['security:sessions:read'] }),
     );
   });
 
@@ -234,7 +196,7 @@ describe('EdgeAuthGuard', () => {
     await expect(guard.canActivate(context)).rejects.toMatchObject({
       message: 'Multi-factor authentication is required',
     });
-    expect(administrators.findByExternalIdentityId).not.toHaveBeenCalled();
+    expect(administrators.recordSuccessfulAccess).not.toHaveBeenCalled();
 
     jwtValidation.validateToken.mockResolvedValue({
       subjectId: 'subject-1',
@@ -284,7 +246,7 @@ describe('EdgeAuthGuard', () => {
     } as unknown as ExecutionContext;
 
     await expect(serviceGuard.canActivate(serviceContext)).resolves.toBe(true);
-    expect(administrators.findByExternalIdentityId).not.toHaveBeenCalled();
+    expect(administrators.recordSuccessfulAccess).not.toHaveBeenCalled();
     expect(iam.serviceIdentityRecordUse).toHaveBeenCalledWith(
       'service-1',
       expect.any(Date),
@@ -331,7 +293,7 @@ describe('EdgeAuthGuard', () => {
     await expect(serviceGuard.canActivate(context)).rejects.toMatchObject({
       message: 'Service identities are not authorized for this Edge route',
     });
-    expect(administrators.findByExternalIdentityId).not.toHaveBeenCalled();
+    expect(administrators.recordSuccessfulAccess).not.toHaveBeenCalled();
   });
 
   it('enforces Edge step-up metadata after JWT validation', async () => {
@@ -360,6 +322,6 @@ describe('EdgeAuthGuard', () => {
     await expect(stepUpGuard.canActivate(context)).rejects.toMatchObject({
       message: 'Step-up authentication required',
     });
-    expect(administrators.findByExternalIdentityId).not.toHaveBeenCalled();
+    expect(administrators.recordSuccessfulAccess).not.toHaveBeenCalled();
   });
 });
