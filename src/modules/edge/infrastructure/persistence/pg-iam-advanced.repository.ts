@@ -976,7 +976,7 @@ export class PgIamAdvancedRepository implements IamAdvancedRepositoryPort {
       `UPDATE edge_iam_notifications
        SET delivery_status=$2,delivery_attempts=delivery_attempts+1,
            last_attempt_at=$3,last_error=$4,
-           delivered_at=CASE WHEN $2='SENT' THEN $3 ELSE delivered_at END
+           delivered_at=CASE WHEN $2::varchar='SENT' THEN $3 ELSE delivered_at END
        WHERE id=$1`,
       [
         input.id,

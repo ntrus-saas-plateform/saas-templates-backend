@@ -1286,7 +1286,7 @@ export class PgSiteRepository implements SiteRepositoryPort {
     const rows = await this.q(
       `UPDATE edge_site_newsletter_subscribers
        SET status = $2,
-           unsubscribed_at = CASE WHEN $2 = 'unsubscribed' THEN COALESCE(unsubscribed_at, NOW()) ELSE unsubscribed_at END,
+           unsubscribed_at = CASE WHEN $2::varchar = 'unsubscribed' THEN COALESCE(unsubscribed_at, NOW()) ELSE unsubscribed_at END,
            updated_at = NOW()
        WHERE id = $1
        RETURNING *`,

@@ -582,9 +582,9 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
     const rows = await this.q(
       `UPDATE edge_p9_alerts SET
          status = $2,
-         acknowledged_by = CASE WHEN $2 = 'ACKNOWLEDGED' THEN COALESCE($3, acknowledged_by) ELSE acknowledged_by END,
-         acknowledged_at = CASE WHEN $2 = 'ACKNOWLEDGED' THEN NOW() ELSE acknowledged_at END,
-         resolved_at = CASE WHEN $2 = 'RESOLVED' THEN NOW() ELSE resolved_at END,
+         acknowledged_by = CASE WHEN $2::varchar = 'ACKNOWLEDGED' THEN COALESCE($3, acknowledged_by) ELSE acknowledged_by END,
+         acknowledged_at = CASE WHEN $2::varchar = 'ACKNOWLEDGED' THEN NOW() ELSE acknowledged_at END,
+         resolved_at = CASE WHEN $2::varchar = 'RESOLVED' THEN NOW() ELSE resolved_at END,
          suppression_reason = COALESCE($4, suppression_reason),
          updated_at = NOW(),
          version = version + 1
@@ -739,10 +739,10 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
          commander_id = COALESCE($6, commander_id),
          assigned_to = COALESCE($7, assigned_to),
          evidence = CASE WHEN $8::text IS NULL OR $8::text = 'null' THEN evidence ELSE $8::jsonb END,
-         acknowledged_at = CASE WHEN $2 = 'ACKNOWLEDGED' THEN COALESCE(acknowledged_at, NOW()) ELSE acknowledged_at END,
-         mitigated_at = CASE WHEN $2 = 'MITIGATING' THEN COALESCE(mitigated_at, NOW()) ELSE mitigated_at END,
-         resolved_at = CASE WHEN $2 = 'RESOLVED' THEN COALESCE(resolved_at, NOW()) ELSE resolved_at END,
-         closed_at = CASE WHEN $2 = 'CLOSED' THEN COALESCE(closed_at, NOW()) ELSE closed_at END,
+         acknowledged_at = CASE WHEN $2::varchar = 'ACKNOWLEDGED' THEN COALESCE(acknowledged_at, NOW()) ELSE acknowledged_at END,
+         mitigated_at = CASE WHEN $2::varchar = 'MITIGATING' THEN COALESCE(mitigated_at, NOW()) ELSE mitigated_at END,
+         resolved_at = CASE WHEN $2::varchar = 'RESOLVED' THEN COALESCE(resolved_at, NOW()) ELSE resolved_at END,
+         closed_at = CASE WHEN $2::varchar = 'CLOSED' THEN COALESCE(closed_at, NOW()) ELSE closed_at END,
          updated_at = NOW(),
          version = version + 1
        WHERE id = $1${versionClause}
@@ -987,8 +987,8 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       `UPDATE edge_p9_changes SET
          status = $2,
          outcome = COALESCE($3, outcome),
-         actual_start_at = CASE WHEN $2 = 'EXECUTING' THEN COALESCE(actual_start_at, NOW()) ELSE actual_start_at END,
-         actual_end_at = CASE WHEN $2 IN ('COMPLETED','FAILED','ROLLED_BACK') THEN COALESCE(actual_end_at, NOW()) ELSE actual_end_at END,
+         actual_start_at = CASE WHEN $2::varchar = 'EXECUTING' THEN COALESCE(actual_start_at, NOW()) ELSE actual_start_at END,
+         actual_end_at = CASE WHEN $2::varchar IN ('COMPLETED','FAILED','ROLLED_BACK') THEN COALESCE(actual_end_at, NOW()) ELSE actual_end_at END,
          updated_at = NOW(),
          version = version + 1
        WHERE id = $1${versionClause}
@@ -1014,7 +1014,7 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       `UPDATE edge_p9_changes SET
          status = $2,
          approver_id = $3,
-         approved_at = CASE WHEN $2 = 'APPROVED' THEN NOW() ELSE NULL END,
+         approved_at = CASE WHEN $2::varchar = 'APPROVED' THEN NOW() ELSE NULL END,
          rejected_reason = $4,
          updated_at = NOW(),
          version = version + 1
@@ -1793,7 +1793,7 @@ export class PgOperationsRepository implements ServiceOperationsRepositoryPort {
       `UPDATE edge_p9_status_publications SET
          status = $2,
          approver_id = $3,
-         published_at = CASE WHEN $2 = 'PUBLISHED' THEN NOW() ELSE NULL END
+         published_at = CASE WHEN $2::varchar = 'PUBLISHED' THEN NOW() ELSE NULL END
        WHERE id = $1
        RETURNING *`,
       [id, status, approverId],

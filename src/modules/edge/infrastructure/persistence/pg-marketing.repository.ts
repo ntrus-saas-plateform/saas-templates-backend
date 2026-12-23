@@ -404,7 +404,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
     const rows = await this.q(
       `INSERT INTO edge_marketing_campaign_approvals (
          campaign_id, campaign_version, approval_type, decision, decided_by, decided_at, notes
-       ) VALUES ($1,$2,$3,$4,$5, CASE WHEN $4 = 'PENDING' THEN NULL ELSE NOW() END, $6)
+       ) VALUES ($1,$2,$3,$4,$5, CASE WHEN $4::varchar = 'PENDING' THEN NULL ELSE NOW() END, $6)
        RETURNING id, decision, approval_type`,
       [
         input.campaignId,
@@ -711,8 +711,8 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
          consent_text_version, proof_ref
        ) VALUES (
          $1,$2,$3,$4,
-         CASE WHEN $4 = 'GRANTED' THEN NOW() ELSE NULL END,
-         CASE WHEN $4 = 'WITHDRAWN' THEN NOW() ELSE NULL END,
+         CASE WHEN $4::varchar = 'GRANTED' THEN NOW() ELSE NULL END,
+         CASE WHEN $4::varchar = 'WITHDRAWN' THEN NOW() ELSE NULL END,
          $5,$6,$7
        ) RETURNING id`,
       [

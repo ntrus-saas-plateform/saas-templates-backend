@@ -679,7 +679,7 @@ export class PgInfrastructureRepository implements InfrastructureRepositoryPort 
       `INSERT INTO edge_p7_resource_backups (
         resource_id, database_resource_id, provider_backup_id, backup_type, status,
         integrity_verified, restorable_verified, encrypted, size_bytes, evidence, completed_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb, CASE WHEN $5 IN ('SUCCEEDED','VERIFIED') THEN NOW() ELSE NULL END)
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb, CASE WHEN $5::varchar IN ('SUCCEEDED','VERIFIED') THEN NOW() ELSE NULL END)
       RETURNING *`,
       [
         row.resourceId,

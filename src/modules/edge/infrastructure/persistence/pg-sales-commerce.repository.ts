@@ -581,9 +581,9 @@ export class PgSalesCommerceRepository implements SalesCommerceRepositoryPort {
     const rows = await this.q(
       `UPDATE edge_sales_quotes
        SET status = $2,
-           issued_at = CASE WHEN $2 = 'ISSUED' THEN NOW() ELSE issued_at END,
-           accepted_at = CASE WHEN $2 = 'ACCEPTED' THEN NOW() ELSE accepted_at END,
-           rejected_at = CASE WHEN $2 = 'REJECTED' THEN NOW() ELSE rejected_at END,
+           issued_at = CASE WHEN $2::varchar = 'ISSUED' THEN NOW() ELSE issued_at END,
+           accepted_at = CASE WHEN $2::varchar = 'ACCEPTED' THEN NOW() ELSE accepted_at END,
+           rejected_at = CASE WHEN $2::varchar = 'REJECTED' THEN NOW() ELSE rejected_at END,
            updated_at = NOW()
        WHERE id = $1
        RETURNING *`,

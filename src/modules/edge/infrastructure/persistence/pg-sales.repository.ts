@@ -930,8 +930,8 @@ export class PgSalesRepository implements SalesRepositoryPort {
            team_id = COALESCE($8, team_id),
            qualification = CASE WHEN $9::jsonb IS NULL THEN qualification ELSE $9::jsonb END,
            reviewed_at = CASE WHEN reviewed_at IS NULL THEN NOW() ELSE reviewed_at END,
-           accepted_at = CASE WHEN $2 = 'ACCEPTED' THEN NOW() ELSE accepted_at END,
-           qualified_at = CASE WHEN $2 = 'SALES_QUALIFIED' THEN NOW() ELSE qualified_at END,
+           accepted_at = CASE WHEN $2::varchar = 'ACCEPTED' THEN NOW() ELSE accepted_at END,
+           qualified_at = CASE WHEN $2::varchar = 'SALES_QUALIFIED' THEN NOW() ELSE qualified_at END,
            updated_at = NOW()
          WHERE id = $1
          RETURNING *`,
@@ -1518,9 +1518,9 @@ export class PgSalesRepository implements SalesRepositoryPort {
            probability = COALESCE($4, probability),
            loss_reason_code = COALESCE($5, loss_reason_code),
            loss_reason_text = COALESCE($6, loss_reason_text),
-           won_at = CASE WHEN $3 = 'WON' THEN NOW() ELSE won_at END,
-           lost_at = CASE WHEN $3 = 'LOST' THEN NOW() ELSE lost_at END,
-           closed_at = CASE WHEN $3 IN ('WON','LOST') THEN NOW() ELSE closed_at END,
+           won_at = CASE WHEN $3::varchar = 'WON' THEN NOW() ELSE won_at END,
+           lost_at = CASE WHEN $3::varchar = 'LOST' THEN NOW() ELSE lost_at END,
+           closed_at = CASE WHEN $3::varchar IN ('WON','LOST') THEN NOW() ELSE closed_at END,
            updated_at = NOW()
          WHERE id = $1
          RETURNING *`,
