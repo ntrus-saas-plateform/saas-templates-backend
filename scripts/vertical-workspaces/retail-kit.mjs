@@ -30,6 +30,7 @@ export const benefits = (id, title, lead, items, look = {}) =>
 export const settings = { defaultLocale: 'fr', locales: ['fr', 'en', 'sw'], markets: [], salesModes: ['QUOTE'] };
 
 const UNSPLASH = 'Licence Unsplash (photographie d’ambiance, voir public/media/home/README.md du site)';
+const FOOD = 'Licence Unsplash (auteurs et sources dans public/media/commerce/README.md du site)';
 const GENERATED = 'Visuel Okapi Edge généré par IA pour le site (voir docs/visuels-a-generer.md du site)';
 const PHOTOS = {
   magasin: ['/media/home/industry-retail.jpg', UNSPLASH, 'Magasin avec ses rayons et sa table de présentation | Store with its shelves and display table | Duka lenye rafu na meza ya maonyesho'],
@@ -64,6 +65,11 @@ const PHOTOS = {
   accord: ['/media/home/story-04.jpg', UNSPLASH, 'Poignée de main entre deux partenaires | Handshake between two partners | Washirika wawili wakipeana mikono'],
   salon: ['/media/home/solution-02.jpg', UNSPLASH, 'Accueil d’une cliente dans un salon de beauté | Welcoming a customer in a beauty salon | Mapokezi ya mteja katika saluni ya urembo'],
   recolte: ['/media/industry/agriculture.webp', GENERATED, 'Récolte et produits de la terre | Harvest and farm produce | Mavuno na mazao ya shamba'],
+  marche: ['/media/commerce/marche-tomates.webp', FOOD, 'Commerçante devant ses tomates et ses piments frais | Shopkeeper with fresh tomatoes and peppers | Mfanyabiashara na nyanya na pilipili mbichi'],
+  vrac: ['/media/commerce/vrac-haricots.webp', FOOD, 'Haricots versés à la main dans un sac | Beans poured by hand into a sack | Maharagwe yakimiminwa kwa mkono kwenye gunia'],
+  clientele: ['/media/commerce/supermarche-cliente.webp', FOOD, 'Cliente avec son chariot dans une allée de supermarché | Customer with a trolley in a supermarket aisle | Mteja na toroli kwenye njia ya supermarket'],
+  legumes: ['/media/commerce/supermarche-legumes.webp', FOOD, 'Rayon de légumes frais bien rempli | Well-stocked fresh vegetable shelves | Rafu za mboga mbichi zilizojaa'],
+  grandesurface: ['/media/commerce/supermarche-rayons.webp', FOOD, 'Intérieur d’un supermarché moderne et ses rayons | Inside a modern supermarket and its departments | Ndani ya supermarket ya kisasa na rafu zake'],
 };
 /** The visuals of a product, chosen by code in the site's own library. */
 export const photos = (...codes) =>

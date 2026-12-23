@@ -9,7 +9,7 @@ import * as D from './data.mjs';
 export { settings } from '../retail-kit.mjs';
 export const VERTICAL_CODE = 'GROCERY';
 export const SLUG = 'okapi-grocery';
-export const MEDIA = photos('recolte', 'entrepot', 'allees', 'boutique', 'colis', 'comptes', 'magasinier', 'caisse', 'terrain', 'analyse', 'cliente', 'groupe', 'projet', 'solutions', 'accord');
+export const MEDIA = photos('marche', 'vrac', 'entrepot', 'boutique', 'colis', 'comptes', 'magasinier', 'caisse', 'terrain', 'analyse', 'cliente', 'groupe', 'projet', 'solutions', 'accord');
 
 const NAME = 'Okapi Grocery';
 
@@ -22,12 +22,12 @@ export const identity = (m) => ({
   corners: 'ROUND',
   pattern: 'DOTS',
   logoMediaId: null,
-  coverMediaId: m.recolte,
+  coverMediaId: m.marche,
 });
 
 const OPENINGS = {
   shops: ['boutique', 'IMMERSIVE_HERO'],
-  units: ['allees', 'IMMERSIVE_HERO'],
+  units: ['vrac', 'IMMERSIVE_HERO'],
   features: ['entrepot', 'IMMERSIVE_HERO'],
   workflows: ['magasinier'],
   management: ['comptes'],
@@ -43,12 +43,12 @@ export const pages = (m) => withOpenings(sheets(m), m, OPENINGS);
 const sheets = (m) => ({
   home: page(`${NAME} | ${NAME} | ${NAME}`, 0,
     `${NAME} — Gestion d’épicerie et de gros alimentaire | ${NAME} — Grocery and food wholesale management | ${NAME} — Usimamizi wa duka la vyakula na jumla`,
-    'Vrac, conditionnements, lots, dates, consignes, pertes, caisse et vente en gros pour épiceries, supérettes et distributeurs. | Bulk, packaging, batches, dates, deposits, waste, till and wholesale for groceries, mini-markets and distributors. | Za kupima, vifungashio, makundi, tarehe, amana, upotevu, kaunta na jumla kwa maduka, superette na wasambazaji.', m.recolte, [
+    'Vrac, conditionnements, lots, dates, consignes, pertes, caisse et vente en gros pour épiceries, supérettes et distributeurs. | Bulk, packaging, batches, dates, deposits, waste, till and wholesale for groceries, mini-markets and distributors. | Za kupima, vifungashio, makundi, tarehe, amana, upotevu, kaunta na jumla kwa maduka, superette na wasambazaji.', m.marche, [
       s('ouverture', 'IMMERSIVE_HERO', {
         eyebrow: t('Épiceries, supérettes, boissons, produits frais, grossistes | Groceries, mini-markets, drinks, fresh food, wholesalers | Maduka ya vyakula, superette, vinywaji, bidhaa safi, jumla'),
         title: t('Un sac de riz, cinquante clients | One bag of rice, fifty customers | Gunia moja la mchele, wateja hamsini'),
         lead: t('Acheté au sac, vendu au kilo, compté au gramme. Okapi Grocery fait le lien entre ce que vous achetez, ce que vous vendez et ce qui vous reste. | Bought by the bag, sold by the kilo, counted by the gram. Okapi Grocery links what you buy, what you sell and what you have left. | Hununuliwa kwa gunia, huuzwa kwa kilo, huhesabiwa kwa gramu. Okapi Grocery huunganisha unachonunua, unachouza na kinachobaki.'),
-        media: m.recolte, primaryLink: DEMO,
+        media: m.marche, primaryLink: DEMO,
         secondaryLink: go('page:units', 'Voir comment on compte | See how we count | Ona tunavyohesabu'),
       }, { spacing: 'SPACIOUS' }),
       table('unites', 'Le même produit, plusieurs façons de le vendre | The same product, several ways to sell it | Bidhaa ileile, njia nyingi za kuiuza', null, ['Produit | Product | Bidhaa', 'Vous l’achetez | You buy it | Unanunua', 'Vous le vendez | You sell it | Unauza'], D.UNITS, SURFACE),
@@ -79,7 +79,7 @@ const sheets = (m) => ({
       body: [lists('commerces', 'Votre commerce | Your business | Biashara yako', null, D.SHOPS), table('besoins', 'Par où commencer | Where to start | Pa kuanzia', null, ['Vous êtes | You are | Wewe ni', 'Votre priorité | Your priority | Kipaumbele chako'], D.PROFILES, SURFACE), table('choisir', 'Grocery, ou un autre produit Okapi ? | Grocery, or another Okapi product? | Grocery, au bidhaa nyingine ya Okapi?', null, ['Produit | Product | Bidhaa', 'Fait pour | Made for | Kwa ajili ya'], D.COMPARE)],
       cta: 'Parlez-nous de votre rue | Tell us about your street | Tuambie kuhusu mtaa wako' },
     units: { title: 'Mesures | Units | Vipimo', order: 15, seo: 'Vrac, conditionnements, dates et consignes | Bulk, packaging, dates and deposits | Za kupima, vifungashio, tarehe na amana',
-      description: 'Vente au poids, conversions, lots et dates, froid, emballages consignés et suivi des pertes. | Sale by weight, conversions, batches and dates, cold storage, returnable packaging and waste. | Uuzaji kwa uzito, ubadilishaji, makundi na tarehe, baridi, vifungashio vya amana na upotevu.', media: 'allees',
+      description: 'Vente au poids, conversions, lots et dates, froid, emballages consignés et suivi des pertes. | Sale by weight, conversions, batches and dates, cold storage, returnable packaging and waste. | Uuzaji kwa uzito, ubadilishaji, makundi na tarehe, baridi, vifungashio vya amana na upotevu.', media: 'vrac',
       hero: ['Poids, unités, dates | Weight, units, dates | Uzito, vipimo, tarehe', 'Six choses qu’un logiciel ordinaire ne sait pas compter | Six things ordinary software cannot count | Mambo sita ambayo programu ya kawaida haiwezi kuhesabu', 'Et qui décident pourtant de vos gains. | And yet they decide what you earn. | Na bado huamua faida yako.'],
       body: [lists('soins', 'Le métier, dans le détail | The trade, in detail | Kazi, kwa undani', null, D.CARE), flow('vrac', 'Vendre au poids | Selling by weight | Kuuza kwa uzito', 'Huit gestes, sans complication. | Eight actions, no fuss. | Hatua nane, bila usumbufu.', D.BULK, SURFACE), flow('consigne', 'Une bouteille consignée, aller et retour | A returnable bottle, there and back | Chupa ya amana, kwenda na kurudi', 'Elle part pleine, revient vide, et reste comptée. | It leaves full, returns empty, and stays counted. | Hutoka imejaa, hurudi tupu, na hubaki imehesabiwa.', D.DEPOSIT, { layout: 'TIMELINE' })],
       cta: 'Pesons le pour ensemble | Let’s weigh it up together | Tupime pamoja' },

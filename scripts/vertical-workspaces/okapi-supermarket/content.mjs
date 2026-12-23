@@ -9,7 +9,7 @@ import * as D from './data.mjs';
 export { settings } from '../retail-kit.mjs';
 export const VERTICAL_CODE = 'SUPERMARKET';
 export const SLUG = 'okapi-supermarket';
-export const MEDIA = photos('entrepot', 'recolte', 'allees', 'caisse', 'encaissement', 'magasinier', 'comptes', 'equipe', 'terrain', 'analyse', 'groupe', 'projet', 'solutions', 'colis');
+export const MEDIA = photos('clientele', 'legumes', 'grandesurface', 'allees', 'caisse', 'encaissement', 'magasinier', 'comptes', 'equipe', 'terrain', 'analyse', 'groupe', 'projet', 'solutions', 'colis');
 
 const NAME = 'Okapi Supermarket';
 
@@ -22,12 +22,12 @@ export const identity = (m) => ({
   corners: 'SHARP',
   pattern: 'DIAGONAL',
   logoMediaId: null,
-  coverMediaId: m.entrepot,
+  coverMediaId: m.clientele,
 });
 
 const OPENINGS = {
   stores: ['encaissement', 'IMMERSIVE_HERO'],
-  departments: ['recolte', 'IMMERSIVE_HERO'],
+  departments: ['grandesurface', 'IMMERSIVE_HERO'],
   features: ['allees', 'IMMERSIVE_HERO'],
   workflows: ['magasinier'],
   management: ['comptes'],
@@ -43,17 +43,17 @@ export const pages = (m) => withOpenings(sheets(m), m, OPENINGS);
 const sheets = (m) => ({
   home: page(`${NAME} | ${NAME} | ${NAME}`, 0,
     `${NAME} — Gestion de supermarché et d’hypermarché | ${NAME} — Supermarket and hypermarket management | ${NAME} — Usimamizi wa supermarket na hypermarket`,
-    'Rayons, frais, pesée, achats, promotions, démarque, caisses et multi-magasins pour la grande distribution. | Departments, fresh goods, weighing, purchasing, promotions, shrinkage, tills and multi-store for large retail. | Rafu, bidhaa safi, kupima, ununuzi, promosheni, upotevu, kaunta na maduka mengi kwa biashara kubwa.', m.entrepot, [
+    'Rayons, frais, pesée, achats, promotions, démarque, caisses et multi-magasins pour la grande distribution. | Departments, fresh goods, weighing, purchasing, promotions, shrinkage, tills and multi-store for large retail. | Rafu, bidhaa safi, kupima, ununuzi, promosheni, upotevu, kaunta na maduka mengi kwa biashara kubwa.', m.clientele, [
       s('ouverture', 'IMMERSIVE_HERO', {
         eyebrow: t('Supermarchés, hypermarchés, enseignes et chaînes | Supermarkets, hypermarkets, banners and chains | Supermarket, hypermarket, chapa na mitandao'),
         title: t('Quinze magasins sous un seul toit | Fifteen stores under one roof | Maduka kumi na tano chini ya paa moja'),
         lead: t('La boucherie n’obéit pas aux règles du textile. Okapi Supermarket respecte chaque rayon et vous rend une vue d’ensemble. | The butchery does not follow the rules of clothing. Okapi Supermarket respects every department and gives you the whole picture. | Rafu ya nyama haifuati kanuni za nguo. Okapi Supermarket huheshimu kila rafu na kukupa picha kamili.'),
-        media: m.entrepot, primaryLink: DEMO,
+        media: m.clientele, primaryLink: DEMO,
         secondaryLink: go('page:departments', 'Visiter les rayons | Visit the departments | Tembelea rafu'),
       }, { spacing: 'SPACIOUS' }),
       showcase('journee', 'Une journée de grande surface | A day in a large store | Siku moja katika duka kubwa', [
         it('5 h, le quai | 5 am, the dock | Saa 11 alfajiri, mapokezi', 'Les palettes sont contrôlées avant que le jour se lève. | Pallets are checked before daybreak. | Magodoro hukaguliwa kabla ya mapambazuko.', { media: m.magasinier }),
-        it('8 h, les rayons | 8 am, the aisles | Saa 2 asubuhi, rafu', 'Tout est plein, étiqueté, à la bonne date. | Everything is full, labelled and in date. | Yote yamejaa, yana lebo na tarehe sahihi.', { media: m.terrain }),
+        it('8 h, les rayons | 8 am, the aisles | Saa 2 asubuhi, rafu', 'Tout est plein, étiqueté, à la bonne date. | Everything is full, labelled and in date. | Yote yamejaa, yana lebo na tarehe sahihi.', { media: m.legumes }),
         it('18 h, les caisses | 6 pm, the tills | Saa 12 jioni, kaunta', 'La file avance et chaque ticket est juste. | The queue moves and every receipt is right. | Foleni inasonga na kila risiti ni sahihi.', { media: m.caisse }),
       ]),
       challenges('Ce qu’un directeur nous confie | What store managers tell us | Wanachotuambia mameneja', [
@@ -84,7 +84,7 @@ const sheets = (m) => ({
       body: [lists('formats', 'Reconnaissez votre magasin | Recognise your store | Tambua duka lako', null, D.STORES), table('priorites', 'Votre premier chantier | Your first project | Kazi yako ya kwanza', null, ['Vous avez | You have | Una', 'On commence par | We start with | Tunaanza na'], D.PROFILES, SURFACE), notice('Votre métier principal est de vendre en gros à des professionnels ? Okapi Wholesale ou Okapi Distribution vous conviendront mieux. | Is your main business wholesale to professionals? Okapi Wholesale or Okapi Distribution will suit you better. | Biashara yako kuu ni jumla kwa wafanyabiashara? Okapi Wholesale au Okapi Distribution zitakufaa zaidi.')],
       cta: 'Combien de rayons avez-vous ? | How many departments do you have? | Una rafu ngapi?' },
     departments: { title: 'Rayons | Departments | Rafu', order: 15, seo: 'Départements, produits frais et pesés | Departments, fresh and weighed goods | Idara, bidhaa safi na za kupima',
-      description: 'Quinze départements et leurs contraintes : poids, froid, dates, tailles, consignes, responsables et objectifs. | Fifteen departments and their constraints: weight, cold, dates, sizes, deposits, managers and targets. | Idara kumi na tano na mahitaji yake: uzito, baridi, tarehe, ukubwa, amana, wasimamizi na malengo.', media: 'recolte',
+      description: 'Quinze départements et leurs contraintes : poids, froid, dates, tailles, consignes, responsables et objectifs. | Fifteen departments and their constraints: weight, cold, dates, sizes, deposits, managers and targets. | Idara kumi na tano na mahitaji yake: uzito, baridi, tarehe, ukubwa, amana, wasimamizi na malengo.', media: 'grandesurface',
       hero: ['Quinze départements | Fifteen departments | Idara kumi na tano', 'Le poisson n’attend pas, le jean si | Fish cannot wait, jeans can | Samaki hawasubiri, jinzi husubiri', 'Une seule façon de gérer ne suffit pas. Voici ce qui change d’un rayon à l’autre. | One way of managing is not enough. Here is what changes from one department to the next. | Njia moja ya kusimamia haitoshi. Hivi ndivyo rafu zinavyotofautiana.'],
       body: [table('departements', 'Le tour du magasin | A tour of the store | Ziara ya duka', null, ['Département | Department | Idara', 'On y trouve | What is there | Kilichopo', 'Ce qui compte | What matters | Kinachojalisha'], D.DEPARTMENTS), lists('regles', 'Tenir un rayon | Running a department | Kuendesha rafu', null, D.AISLE, SURFACE), flow('dates', 'Avant la date | Before the date | Kabla ya tarehe', 'Sept étapes pour vendre à temps et jeter moins. | Seven steps to sell in time and throw away less. | Hatua saba za kuuza kwa wakati na kupunguza taka.', D.EXPIRY, { layout: 'TIMELINE' })],
       cta: 'Choisissez votre rayon le plus difficile | Pick your hardest department | Chagua rafu yako ngumu zaidi' },
