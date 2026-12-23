@@ -1664,7 +1664,7 @@ export class PgMarketingRepository implements MarketingRepositoryPort {
       where.push(`scope_type = $${params.length}`);
     }
     if (opts?.verticalId) {
-      // Workspace switch scope — snapshots produits appartenant à la verticale (sans filtre = plateforme).
+      // Workspace switch scope — snapshots de la verticale (sans filtre = plateforme).
       params.push(opts.verticalId);
       where.push(
         `scope_id IN (SELECT id FROM edge_verticals WHERE id = $${params.length})`,

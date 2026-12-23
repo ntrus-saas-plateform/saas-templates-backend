@@ -2955,7 +2955,7 @@ export class PgAcquisitionRepository implements AcquisitionRepositoryPort {
       where.push(`prospect_id = $${params.length}`);
     }
     if (filter?.verticalId) {
-      // Workspace switch scope — événements des prospects de la verticale (produit → verticale).
+      // Workspace switch scope — événements des prospects de la verticale.
       params.push(filter.verticalId);
       where.push(
         `prospect_id IN (SELECT id FROM edge_p10_prospects WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = $${params.length}))`,

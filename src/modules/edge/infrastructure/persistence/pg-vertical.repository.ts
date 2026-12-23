@@ -76,7 +76,9 @@ export class PgVerticalRepository implements VerticalRepositoryPort {
     if (params.search?.trim()) {
       values.push(`%${params.search.trim()}%`);
       clauses.push(
-        `(code ILIKE $${values.length} OR slug ILIKE $${values.length} OR display_name ILIKE $${values.length})`,
+        `(code ILIKE $${values.length} OR slug ILIKE $${values.length} OR display_name ILIKE $${values.length}
+          OR translations->'fr'->>'displayName' ILIKE $${values.length}
+          OR translations->'sw'->>'displayName' ILIKE $${values.length})`,
       );
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';

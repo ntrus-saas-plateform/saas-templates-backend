@@ -79,7 +79,7 @@ class IssueCollector {
     }
     const m = this.ctx.media.get(id);
     if (!m) {
-      this.error(path, 'Ce média n’appartient pas à la collection du produit');
+      this.error(path, 'Ce média n’appartient pas à la collection de la verticale');
       return;
     }
     if (!m.verified || !m.rights) {
@@ -137,7 +137,7 @@ class IssueCollector {
     ) {
       this.error(
         path,
-        `La page « ${v.target.slice(5)} » n’existe pas dans ce produit`,
+        `La page « ${v.target.slice(5)} » n’existe pas dans cette verticale`,
       );
     }
     this.localized(v.label, true, path);
@@ -233,7 +233,7 @@ export function salesPosture(
     (p) => p.lifecycle === 'PUBLISHED' && p.availability === 'AVAILABLE',
   );
   if (!available)
-    reasons.push('Aucun produit publié et disponible au catalogue');
+    reasons.push('Verticale non publiée ou indisponible au catalogue');
   if (!facts.plans.length) reasons.push('Aucune formule publiée');
   else if (
     !facts.plans.some((p) => p.priceMode === 'AUTHORITATIVE' && p.prices.length)
@@ -275,7 +275,7 @@ export function marketPosture(
       subscribable: false,
       mode: 'CONTACT',
       formSlug: null,
-      reasons: ['Pays non déclaré dans les marchés du produit'],
+      reasons: ['Pays non déclaré dans les marchés de la verticale'],
       provenance: 'VERTICAL',
     };
   }
@@ -361,7 +361,7 @@ export function readiness(input: {
       studio('pages'),
       when(
         !home || !sectionsOf(home).length,
-        'La page d’accueil du produit est vide',
+        'La page d’accueil de la verticale est vide',
       ),
       pages.flatMap((p) => toFix(errorsOf(p), `Page « ${p.key} »`)),
     ),
@@ -369,7 +369,7 @@ export function readiness(input: {
       'VISUAL',
       'Visuels',
       studio('media'),
-      when(!media.length, 'Aucun média dans la collection du produit'),
+      when(!media.length, 'Aucun média dans la collection de la verticale'),
       [
         ...when(
           unverified,
@@ -392,11 +392,11 @@ export function readiness(input: {
     ),
     dim(
       'CAPABILITY',
-      'Produit technique',
+      'Fiche catalogue',
       '/edge/catalog',
       when(
         !facts.verticals.some((p) => p.lifecycle === 'PUBLISHED'),
-        'Aucun produit publié dans le catalogue technique',
+        'La verticale n’est pas publiée au catalogue',
       ),
     ),
     dim(
@@ -432,7 +432,7 @@ export function readiness(input: {
         !pages.some((p) =>
           sectionsOf(p).some((x) => x.type === 'LEGAL_NOTICE'),
         ),
-        'Aucune mention légale propre au produit',
+        'Aucune mention légale propre à la verticale',
       ),
     ),
     dim(

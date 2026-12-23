@@ -131,7 +131,7 @@ export class VerticalWorkspaceService {
         documents.some((d) => d.live)
       ) {
         throw conflict(
-          'L’adresse publique ne change plus une fois le produit publié',
+          'L’adresse publique ne change plus une fois la verticale publiée',
         );
       }
     }
@@ -144,7 +144,7 @@ export class VerticalWorkspaceService {
     }
     if (!(await this.repo.updateWorkspace(workspace.id, patch, actorId))) {
       throw conflict(
-        'Cette adresse publique est déjà utilisée par un autre produit',
+        'Cette adresse publique est déjà utilisée par une autre verticale',
       );
     }
     await this.record('workspace_updated', workspace, workspace.id, actorId, {
@@ -190,7 +190,7 @@ export class VerticalWorkspaceService {
       actorId,
     );
     if (key === HOME)
-      throw conflict('La page d’accueil du produit ne peut pas être archivée');
+      throw conflict('La page d’accueil de la verticale ne peut pas être archivée');
     if (document.live || document.scheduled) {
       throw conflict('Retirez d’abord cette page du site');
     }
@@ -541,7 +541,7 @@ export class VerticalWorkspaceService {
       actorId,
     );
     if (!media)
-      throw notFound('Média introuvable dans la collection du produit');
+      throw notFound('Média introuvable dans la collection de la verticale');
     await this.record('media_updated', workspace, id, actorId, {
       code: media.code,
       origin: media.origin,
@@ -558,7 +558,7 @@ export class VerticalWorkspaceService {
     );
     const target = media.find((m) => m.id === id);
     if (!target)
-      throw notFound('Média introuvable dans la collection du produit');
+      throw notFound('Média introuvable dans la collection de la verticale');
     const onSite = documents.filter((d) => d.live || d.scheduled);
     const versions = await Promise.all(
       onSite.map((d) => this.repo.versions(d.id)),
@@ -616,7 +616,7 @@ export class VerticalWorkspaceService {
     const [found] = await this.repo.live(slug);
     const bundle =
       found && (await this.bundle(found.workspace, found.documents, false));
-    if (!bundle) throw notFound('Produit non publié');
+    if (!bundle) throw notFound('Verticale non publiée');
     return bundle;
   }
 
@@ -721,7 +721,7 @@ export class VerticalWorkspaceService {
 
   private async load(verticalId: string, actorId: string) {
     const workspace = await this.repo.ensure(verticalId, actorId);
-    if (!workspace) throw notFound('Produit introuvable');
+    if (!workspace) throw notFound('Verticale introuvable');
     const [documents, media] = await Promise.all([
       this.repo.documents(workspace.id),
       this.repo.media(verticalId),

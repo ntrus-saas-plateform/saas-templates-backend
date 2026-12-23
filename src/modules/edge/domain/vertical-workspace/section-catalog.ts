@@ -24,7 +24,7 @@ export type SectionType = {
   group:
     | 'Ouverture'
     | 'Récit'
-    | 'Produit'
+    | 'Verticale'
     | 'Commercial'
     | 'Preuves'
     | 'Information';
@@ -122,7 +122,7 @@ export const SECTION_TYPES: readonly SectionType[] = [
     type: 'IMMERSIVE_HERO',
     label: 'Hero immersif',
     group: 'Ouverture',
-    description: 'Visuel plein cadre et promesse du produit.',
+    description: 'Visuel plein cadre et promesse de la verticale.',
     layouts: [
       { id: 'LEFT', label: 'Texte à gauche' },
       { id: 'BOTTOM', label: 'Texte en bas' },
@@ -149,7 +149,7 @@ export const SECTION_TYPES: readonly SectionType[] = [
     type: 'VIDEO_HERO',
     label: 'Hero vidéo',
     group: 'Ouverture',
-    description: 'Film du produit avec image de remplacement.',
+    description: 'Film de la verticale avec image de remplacement.',
     layouts: one,
     fields: [
       ...head,
@@ -161,9 +161,9 @@ export const SECTION_TYPES: readonly SectionType[] = [
   },
   {
     type: 'VERTICAL_OVERVIEW',
-    label: 'Présentation du produit',
+    label: 'Présentation de la verticale',
     group: 'Récit',
-    description: 'Ce que fait le produit, avec ses points clés.',
+    description: 'Ce que fait la verticale, avec ses points clés.',
     layouts: [
       { id: 'COLUMNS', label: 'Deux colonnes' },
       { id: 'STACKED', label: 'Empilé' },
@@ -179,7 +179,7 @@ export const SECTION_TYPES: readonly SectionType[] = [
     type: 'INDUSTRY_CHALLENGES',
     label: 'Défis du métier',
     group: 'Récit',
-    description: 'Problème rencontré et réponse du produit.',
+    description: 'Problème rencontré et réponse de la verticale.',
     layouts: [
       { id: 'PAIRS', label: 'Défi / réponse' },
       { id: 'CARDS', label: 'Cartes' },
@@ -238,7 +238,7 @@ export const SECTION_TYPES: readonly SectionType[] = [
   {
     type: 'FEATURE_SHOWCASE',
     label: 'Fonctionnalités illustrées',
-    group: 'Produit',
+    group: 'Verticale',
     description: 'Fonctionnalités avec un visuel chacune.',
     layouts: [
       { id: 'ALTERNATING', label: 'Alterné' },
@@ -258,7 +258,7 @@ export const SECTION_TYPES: readonly SectionType[] = [
   {
     type: 'CAPABILITY_GRID',
     label: 'Domaines fonctionnels',
-    group: 'Produit',
+    group: 'Verticale',
     description: 'Couverture fonctionnelle par domaine.',
     layouts: [
       { id: 'GRID', label: 'Grille' },
@@ -272,8 +272,8 @@ export const SECTION_TYPES: readonly SectionType[] = [
   {
     type: 'APPLICATION_SHOWCASE',
     label: 'Applications',
-    group: 'Produit',
-    description: 'Applications publiées dans le registre du produit.',
+    group: 'Verticale',
+    description: 'Applications publiées dans le registre de la verticale.',
     layouts: one,
     fields: head,
     source: 'APPLICATIONS',
@@ -281,7 +281,7 @@ export const SECTION_TYPES: readonly SectionType[] = [
   {
     type: 'DASHBOARD_GALLERY',
     label: 'Galerie d’écrans',
-    group: 'Produit',
+    group: 'Verticale',
     description: 'Captures ; les prototypes sont signalés au visiteur.',
     layouts: [
       { id: 'GRID', label: 'Grille' },
@@ -301,7 +301,7 @@ export const SECTION_TYPES: readonly SectionType[] = [
   {
     type: 'MOBILE_EXPERIENCE',
     label: 'Expérience mobile',
-    group: 'Produit',
+    group: 'Verticale',
     description: 'Usage sur téléphone ou tablette.',
     layouts: sides,
     fields: [
@@ -313,7 +313,7 @@ export const SECTION_TYPES: readonly SectionType[] = [
   {
     type: 'WORKFLOW_SHOWCASE',
     label: 'Parcours métier',
-    group: 'Produit',
+    group: 'Verticale',
     description: 'Étapes d’un processus réel du métier.',
     layouts: [
       { id: 'TIMELINE', label: 'Frise' },
@@ -337,7 +337,7 @@ export const SECTION_TYPES: readonly SectionType[] = [
   {
     type: 'DETAIL_LISTS',
     label: 'Listes détaillées par thème',
-    group: 'Produit',
+    group: 'Verticale',
     description:
       'Contenu complet d’un domaine : un bloc par thème, un point par ligne.',
     layouts: [
@@ -514,7 +514,7 @@ export const SECTION_TYPES: readonly SectionType[] = [
     type: 'FAQ',
     label: 'Questions fréquentes',
     group: 'Information',
-    description: 'Questions propres au produit.',
+    description: 'Questions propres à la verticale.',
     layouts: one,
     fields: [
       ...head,
@@ -546,7 +546,7 @@ export const SECTION_TYPES: readonly SectionType[] = [
     type: 'RESOURCES',
     label: 'Ressources',
     group: 'Information',
-    description: 'Guides et documents du produit.',
+    description: 'Guides et documents de la verticale.',
     layouts: one,
     fields: [
       ...head,
@@ -569,7 +569,7 @@ export const SECTION_TYPES: readonly SectionType[] = [
   },
   {
     type: 'LEGAL_NOTICE',
-    label: 'Mention légale du produit',
+    label: 'Mention légale de la verticale',
     group: 'Information',
     description: 'Limites d’usage et obligations propres au métier.',
     layouts: one,

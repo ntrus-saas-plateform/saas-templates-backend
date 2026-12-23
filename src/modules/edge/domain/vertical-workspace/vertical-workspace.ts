@@ -269,7 +269,7 @@ function fieldValue(f: SectionField, v: unknown, path: string): unknown {
       if (!target && !Object.keys(label).length) return null;
       if (target && !LINK_TARGET.test(target)) {
         fail(
-          `${path} : destination refusée (page du produit, page du site ou adresse https)`,
+          `${path} : destination refusée (page de la verticale, page du site ou adresse https)`,
         );
       }
       return { label, target };

@@ -1331,7 +1331,7 @@ export class PgSubscriptionRepository implements SubscriptionRepositoryPort {
   }
 
   async getOverviewStats(verticalId?: string): Promise<OverviewStats> {
-    // Workspace switch scope — produits de cette verticale uniquement (sans filtre = plateforme).
+    // Workspace switch scope — cette verticale uniquement (sans filtre = plateforme).
     const subScope = verticalId
       ? `WHERE vertical_id IN (SELECT id FROM edge_verticals WHERE id = $1)`
       : '';

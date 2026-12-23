@@ -72,7 +72,7 @@ export class VerticalFormService {
     const [vertical] = await this.requests.verticals(verticalId);
     if (!vertical)
       throw conflict(
-        'Créez d’abord le produit technique de ce vertical au catalogue',
+        'Complétez d’abord la fiche catalogue de cette verticale',
       );
     const code = `${workspace.publicSlug}-${key}`.slice(0, 100);
     if ((await this.requests.forms(verticalId)).some((f) => f.code === code)) {
@@ -224,7 +224,7 @@ export class VerticalFormService {
     if (!workspace)
       throw new DomainError(
         ErrorCode.RESOURCE_NOT_FOUND,
-        'Produit introuvable',
+        'Verticale introuvable',
       );
     return workspace;
   }

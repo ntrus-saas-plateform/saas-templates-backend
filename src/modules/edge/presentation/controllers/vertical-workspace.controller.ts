@@ -514,7 +514,7 @@ export class EdgeVerticalWorkspaceController {
     if (!permissions.some((p) => held.includes(p))) {
       throw new DomainError(
         ErrorCode.FORBIDDEN,
-        'Vous n’avez pas ce droit sur ce produit',
+        'Vous n’avez pas ce droit sur cette verticale',
       );
     }
     return ctx.administratorId!;

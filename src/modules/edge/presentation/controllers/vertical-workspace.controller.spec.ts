@@ -41,11 +41,11 @@ describe('rights per vertical', () => {
     const { controller, service } = open(['read', 'content', 'publish']);
     await controller.overview('pharmacy');
     await expect(controller.overview('restaurant')).rejects.toThrow(
-      'ce produit',
+      'cette verticale',
     );
     await expect(
       controller.publish('restaurant', 'page', 'home', { revision: 1 }),
-    ).rejects.toThrow('ce produit');
+    ).rejects.toThrow('cette verticale');
     expect(service.publish).not.toHaveBeenCalled();
   });
 
@@ -62,7 +62,7 @@ describe('rights per vertical', () => {
     await controller.saveDraft('pharmacy', 'PAGE', 'home', body);
     await expect(
       controller.saveDraft('pharmacy', 'SETTINGS', 'settings', body),
-    ).rejects.toThrow('ce produit');
+    ).rejects.toThrow('cette verticale');
     await expect(
       controller.publish('pharmacy', 'PAGE', 'home', body),
     ).rejects.toThrow();

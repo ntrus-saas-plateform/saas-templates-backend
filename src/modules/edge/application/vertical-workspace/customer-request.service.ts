@@ -395,7 +395,7 @@ export class CustomerRequestService {
       found?.documents.find((d) => d.kind === kind && (!key || d.key === key));
     const settings = has('SETTINGS');
     if (!found || !settings || !has('IDENTITY') || !has('PAGE', 'home')) {
-      throw notFound('Produit non publié');
+      throw notFound('Verticale non publiée');
     }
     const facts = await this.workspaces.facts(found.workspace.verticalId);
     return {
@@ -413,7 +413,7 @@ export class CustomerRequestService {
     const version =
       publication &&
       (await this.acquisition.getFormVersion(publication.formVersionId));
-    if (!version) throw notFound('Aucun formulaire en ligne pour ce produit');
+    if (!version) throw notFound('Aucun formulaire en ligne pour cette verticale');
     return version;
   }
 
