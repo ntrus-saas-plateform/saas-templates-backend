@@ -133,7 +133,7 @@ export const PRICE_DRIVERS = [
   it('Vos capacités | Your capabilities | Uwezo wako', 'La vente en gros, l’intelligence, les automatisations et l’accompagnement. | Wholesale, intelligence, automations and support. | Jumla, intelligence, otomatiki na msaada.'),
 ];
 export const drivers = (extra = PRICE_DRIVERS) =>
-  benefits('tarif', 'Ce qui détermine votre tarif | What determines your price | Kinachoamua bei yako', 'Votre tarif est confirmé dans une proposition. | Your price is confirmed in a proposal. | Bei yako huthibitishwa katika pendekezo.', extra);
+  benefits('tarif', 'Ce qui détermine votre tarif | What determines your price | Kinachoamua bei yako', 'Le prix dépend du niveau que vous choisissez. | The price depends on the level you choose. | Bei hutegemea kiwango unachochagua.', extra);
 
 export const notice = (body, title = 'Vous gardez la décision | You keep the decision | Uamuzi ni wako') =>
   s('limites', 'LEGAL_NOTICE', { title: t(title), body: t(body) }, { spacing: 'COMPACT' });

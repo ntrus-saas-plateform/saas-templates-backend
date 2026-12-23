@@ -279,7 +279,7 @@ const sheets = (m) => ({
       lists('niveaux', 'Quatre niveaux | Four levels | Viwango vinne', null, X.OFFERS),
       table('segments', 'Par où commencer | Where to start | Pa kuanzia', null, ['Votre établissement | Your establishment | Biashara yako', 'Vos besoins principaux | Your main needs | Mahitaji yako makuu'], X.SEGMENTS, SURFACE),
       lists('options', 'À ajouter selon vos besoins | Add as you need | Ongeza unavyohitaji', null, X.OPTIONS, { layout: 'COLUMNS' }),
-      s('tarif', 'VERTICAL_BENEFITS', { title: t('Ce qui détermine votre tarif | What determines your price | Kinachoamua bei yako'), lead: t('Votre tarif est confirmé dans une proposition. | Your price is confirmed in a proposal. | Bei yako huthibitishwa katika pendekezo.'), items: X.PRICE_DRIVERS }, SURFACE),
+      s('tarif', 'VERTICAL_BENEFITS', { title: t('Ce qui détermine votre tarif | What determines your price | Kinachoamua bei yako'), lead: t('Le prix dépend du niveau que vous choisissez. | The price depends on the level you choose. | Bei hutegemea kiwango unachochagua.'), items: X.PRICE_DRIVERS }, SURFACE),
       cta('Composons votre offre | Let’s build your offer | Tutengeneze ofa yako'),
     ],
   ),

@@ -159,7 +159,7 @@ const sheets = (m) => ({
       lists('niveaux', 'Quatre niveaux | Four levels | Viwango vinne', null, D.OFFERS),
       table('segments', 'Quel niveau pour vous ? | Which level for you? | Kiwango gani kwako?', null, ['Votre entreprise | Your business | Biashara yako', 'Ce qu’il vous faut | What you need | Unachohitaji'], D.SEGMENTS, SURFACE),
       drivers(),
-      cta('Demandez votre proposition | Request your proposal | Omba pendekezo lako'),
+      cta('Choisissez l’offre de votre magasin | Choose the plan for your store | Chagua mpango wa duka lako'),
     ]),
   'getting-started': page('Mise en place | Getting started | Kuanza', 100, seo('Mise en place | Getting started | Kuanza'),
     'Diagnostic, catalogue, plan du magasin, règles commerciales, reprise des données, formation et ouverture. | Diagnosis, catalogue, store map, commercial rules, data migration, training and opening. | Uchunguzi, orodha, ramani ya duka, kanuni, kuhamisha data, mafunzo na ufunguzi.', m.solutions, [

@@ -283,7 +283,7 @@ const sheets = (m) => ({
       hero('Quatre niveaux | Four levels | Viwango vinne', 'Un petit commerce ne paie pas pour un réseau de distribution | A small shop does not pay for a distribution network | Duka dogo halilipii mtandao wa usambazaji', 'Prenez le niveau qui correspond à votre activité d’aujourd’hui. | Take the level that matches your business today. | Chagua kiwango kinacholingana na biashara yako ya leo.', { secondaryLink: CONTACT }),
       lists('niveaux', 'Quatre niveaux | Four levels | Viwango vinne', null, X.OFFERS),
       table('segments', 'Par où commencer | Where to start | Pa kuanzia', null, ['Votre entreprise | Your business | Biashara yako', 'Ce que nous proposons | What we propose | Tunachopendekeza'], X.SEGMENTS, SURFACE),
-      s('tarif', 'VERTICAL_BENEFITS', { title: t('Ce qui détermine votre tarif | What determines your price | Kinachoamua bei yako'), lead: t('Votre tarif est confirmé dans une proposition. | Your price is confirmed in a proposal. | Bei yako huthibitishwa katika pendekezo.'), items: X.PRICE_DRIVERS }),
+      s('tarif', 'VERTICAL_BENEFITS', { title: t('Ce qui détermine votre tarif | What determines your price | Kinachoamua bei yako'), lead: t('Le prix dépend du niveau que vous choisissez. | The price depends on the level you choose. | Bei hutegemea kiwango unachochagua.'), items: X.PRICE_DRIVERS }),
       cta('Composons votre offre | Let’s build your offer | Tutengeneze ofa yako'),
     ],
   ),
