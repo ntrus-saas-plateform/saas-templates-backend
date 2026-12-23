@@ -12,7 +12,8 @@ export const APP_CONFIG = Symbol('APP_CONFIG');
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.env',
+      // The first file wins: values of this machine only, never committed.
+      envFilePath: ['.env.local', '.env'],
       validate: (config) => parseEnvironment(config as Record<string, string | undefined>),
     }),
   ],

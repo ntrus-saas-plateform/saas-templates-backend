@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { PublicReadsInterceptor } from './presentation/interceptors/public-reads.interceptor.js';
 import { MessagingModule } from '../../shared/messaging/messaging.module.js';
 import { EXTRA_INTEGRATION_EVENT_HANDLERS } from '../../core/domain/ports/integration-event-handler.port.js';
 import { EdgePersistenceModule } from './infrastructure/persistence/edge-persistence.module.js';
@@ -173,6 +175,7 @@ import { EdgeIndustryClassificationController } from './presentation/controllers
     EdgePartnerOpportunityController,
   ],
   providers: [
+    { provide: APP_INTERCEPTOR, useClass: PublicReadsInterceptor },
     ...edgeApplicationProviders,
     ...tenantDomainProviders,
     ...verticalWorkspaceProviders,

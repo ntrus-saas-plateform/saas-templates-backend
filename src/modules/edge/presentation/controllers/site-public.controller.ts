@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query, StreamableFile, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { SharedRead } from '../interceptors/public-reads.interceptor.js';
 import { EdgeRoute, Public } from '../../../../shared/auth/decorators.js';
 import { EdgeAuthGuard } from '../../../../shared/auth/edge-auth.guard.js';
 import { EdgeOptionalWorkspaceGuard } from '../../../../shared/auth/edge-optional-workspace.guard.js';
@@ -54,6 +55,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('bundle')
   @ApiOperation({ summary: 'Published corporate site CMS bundle' })
   async bundle(@Query('locale') locale?: string) {
@@ -62,6 +64,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('verticals')
   async verticals() {
     return {
@@ -71,6 +74,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('verticals/:slug')
   async vertical(@Param('slug') slug: string) {
     return { data: await this.getEntity.execute({ kind: 'vertical', slug }) };
@@ -78,6 +82,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('industries')
   async industries() {
     return {
@@ -87,6 +92,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('industries/:slug')
   async industry(@Param('slug') slug: string) {
     return { data: await this.getEntity.execute({ kind: 'industry', slug }) };
@@ -94,6 +100,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('segments')
   async segments() {
     return {
@@ -103,6 +110,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('segments/:slug')
   async segment(@Param('slug') slug: string) {
     return { data: await this.getEntity.execute({ kind: 'segment', slug }) };
@@ -110,6 +118,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('solutions')
   async solutions() {
     return {
@@ -119,6 +128,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('solutions/:slug')
   async solution(@Param('slug') slug: string) {
     return { data: await this.getEntity.execute({ kind: 'solution', slug }) };
@@ -126,6 +136,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('resources')
   async resources(@Query('verticalSlug') verticalSlug?: string) {
     return {
@@ -138,6 +149,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('resources/:slug')
   async resource(@Param('slug') slug: string) {
     return { data: await this.getEntity.execute({ kind: 'resource', slug }) };
@@ -145,6 +157,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('pages/:pageKey')
   async page(@Param('pageKey') pageKey: string) {
     return { data: await this.getEntity.execute({ kind: 'page', slug: pageKey }) };
@@ -152,6 +165,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('pricing/:verticalSlug')
   async pricing(@Param('verticalSlug') verticalSlug: string) {
     return { data: await this.getEntity.execute({ kind: 'pricing', slug: verticalSlug }) };
@@ -159,6 +173,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('media')
   async media(@Query('verticalSlug') verticalSlug?: string) {
     return {
@@ -186,6 +201,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('partners')
   async partners() {
     return {
@@ -195,6 +211,7 @@ export class EdgeSitePublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('partners/:slug')
   async partner(@Param('slug') slug: string) {
     return { data: await this.getPartner.execute(slug, true) };

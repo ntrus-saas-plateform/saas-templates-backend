@@ -507,7 +507,7 @@ export class ListPublicBusinessProfilesUseCase {
   ): Promise<PaginatedPublicBusinessProfiles> {
     const locale = (query.locale ?? 'en').trim() || 'en';
     const publication = query.publication ?? 'publishable';
-    const rows = await this.profiles.list();
+    const rows = await this.profiles.list({ locale });
     const filteredRows =
       publication === 'all' ? [...rows] : rows.filter((p) => isPublishable(p));
     const [verticals, sectorCode] = await Promise.all([
@@ -546,7 +546,7 @@ export class GetPublicBusinessProfileBySlugUseCase {
     const locale = (input.locale ?? 'en').trim() || 'en';
     const publication = input.publication ?? 'publishable';
     const needle = input.slug.trim().toLowerCase();
-    const rows = await this.profiles.list();
+    const rows = await this.profiles.list({ locale });
     const match = rows.find((p) => {
       if (publication !== 'all' && !isPublishable(p)) return false;
       return profileSlugOf(p).toLowerCase() === needle;

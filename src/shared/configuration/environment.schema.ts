@@ -6,6 +6,10 @@ export const environmentSchema = z.object({
   HOST: z.string().min(1).default('0.0.0.0'),
   /** Override displayed/called API base URL (Swagger, banner). Example: https://api.example.com */
   PUBLIC_BASE_URL: z.string().url().optional(),
+  /** Address of the public site told when console content changes, e.g. https://www.example.com/api/edge-refresh */
+  SITE_REFRESH_URL: z.string().url().optional(),
+  /** Shared with the site (same variable there). */
+  SITE_REFRESH_SECRET: z.string().min(24).optional(),
   PUBLIC_BASE_URL_PROTOCOL: z.enum(['http', 'https']).default('http'),
   SERVICE_NAME: z.string().min(1).default('platform-core'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),

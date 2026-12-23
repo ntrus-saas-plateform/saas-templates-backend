@@ -27,7 +27,11 @@ export interface UpdateProfileParams {
 export interface ProfileRepositoryPort {
   findById(id: string): Promise<BusinessProfileTemplate | null>;
   findByCode(code: string): Promise<BusinessProfileTemplate | null>;
-  list(params?: { verticalId?: string }): Promise<readonly BusinessProfileTemplate[]>;
+  list(params?: {
+    verticalId?: string;
+    /** Only the editorial of this language (English when it has none). */
+    locale?: string;
+  }): Promise<readonly BusinessProfileTemplate[]>;
   create(params: CreateProfileParams): Promise<BusinessProfileTemplate>;
   update(id: string, params: UpdateProfileParams): Promise<BusinessProfileTemplate>;
 }

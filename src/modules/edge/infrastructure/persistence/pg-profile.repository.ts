@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
+import { RevalidatedQuery } from '../../../../shared/database/revalidated-query.js';
 import { ControlPlaneDatabaseService } from '../../../../shared/database/control-plane-database.service.js';
 import { DomainError, ErrorCode } from '../../../../core/domain/errors/domain-error.js';
 import type {
@@ -27,6 +28,8 @@ interface Row {
 
 @Injectable()
 export class PgProfileRepository implements ProfileRepositoryPort {
+  private readonly revalidated = new RevalidatedQuery();
+
   constructor(private readonly controlPlaneDatabase: ControlPlaneDatabaseService) {}
 
   private get pool(): Pool {
@@ -49,13 +52,42 @@ export class PgProfileRepository implements ProfileRepositoryPort {
     return result.rows[0] ? this.map(result.rows[0]) : null;
   }
 
-  async list(params?: { verticalId?: string }): Promise<readonly BusinessProfileTemplate[]> {
+  async list(params?: {
+    verticalId?: string;
+    locale?: string;
+  }): Promise<readonly BusinessProfileTemplate[]> {
     if (params?.verticalId) {
       const result = await this.pool.query<Row>(
         `SELECT * FROM edge_business_profile_templates WHERE vertical_id = $1 ORDER BY code`,
         [params.verticalId],
       );
       return result.rows.map((r) => this.map(r));
+    }
+    if (params?.locale) {
+      // The editorial is most of the weight, in every language: only the one shown travels.
+      const locale = params.locale.trim().toLowerCase().slice(0, 2);
+      const rows = await this.revalidated.rows<Row>(
+        this.pool,
+        `SELECT id, code, name, description, vertical_id, segment_id, status, version, attributes_schema,
+                CASE WHEN jsonb_typeof(metadata->'editorial') = 'object'
+                  THEN jsonb_set(metadata, '{editorial}',
+                    CASE WHEN COALESCE(metadata #> ARRAY['editorial', $1::text], '{}'::jsonb) NOT IN ('{}'::jsonb, 'null'::jsonb)
+                      THEN jsonb_build_object($1::text, metadata #> ARRAY['editorial', $1::text])
+                      ELSE jsonb_build_object('en', metadata #> '{editorial,en}')
+                    END)
+                  ELSE metadata
+                END AS metadata,
+                created_at, updated_at
+         FROM edge_business_profile_templates ORDER BY code`,
+        [locale],
+      );
+      return rows.map((row) =>
+        this.map({
+          ...row,
+          created_at: new Date(row.created_at),
+          updated_at: new Date(row.updated_at),
+        }),
+      );
     }
     const result = await this.pool.query<Row>(
       `SELECT * FROM edge_business_profile_templates ORDER BY code`,

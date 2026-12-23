@@ -1,6 +1,7 @@
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { SharedRead } from '../interceptors/public-reads.interceptor.js';
 import { EdgeRoute, Public } from '../../../../shared/auth/decorators.js';
 import { EdgeAuthGuard } from '../../../../shared/auth/edge-auth.guard.js';
 import { EdgeOptionalWorkspaceGuard } from '../../../../shared/auth/edge-optional-workspace.guard.js';
@@ -17,6 +18,7 @@ import {
 @ApiTags('business-profiles-public')
 @EdgeRoute()
 @UseGuards(EdgeAuthGuard, EdgeOptionalWorkspaceGuard, EdgePermissionGuard)
+@SharedRead()
 @Controller({ path: 'business-profiles', version: '1' })
 export class BusinessProfilesPublicController {
   constructor(
@@ -76,6 +78,7 @@ export class BusinessProfilesPublicController {
 @ApiTags('industry-sectors-public')
 @EdgeRoute()
 @UseGuards(EdgeAuthGuard, EdgeOptionalWorkspaceGuard, EdgePermissionGuard)
+@SharedRead()
 @Controller({ path: 'industry-sectors', version: '1' })
 export class IndustrySectorsPublicController {
   constructor(private readonly listSectors: ListPublicIndustrySectorsUseCase) {}
@@ -92,6 +95,7 @@ export class IndustrySectorsPublicController {
 @ApiTags('industry-verticals-public')
 @EdgeRoute()
 @UseGuards(EdgeAuthGuard, EdgeOptionalWorkspaceGuard, EdgePermissionGuard)
+@SharedRead()
 @Controller({ path: 'industry-verticals', version: '1' })
 export class IndustryVerticalsPublicController {
   constructor(
@@ -118,6 +122,7 @@ export class IndustryVerticalsPublicController {
 @ApiTags('business-profile-categories-public')
 @EdgeRoute()
 @UseGuards(EdgeAuthGuard, EdgeOptionalWorkspaceGuard, EdgePermissionGuard)
+@SharedRead()
 @Controller({ path: 'business-profile-categories', version: '1' })
 export class BusinessProfileCategoriesPublicController {
   constructor(

@@ -13,6 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { SharedRead } from '../interceptors/public-reads.interceptor.js';
 import {
   DomainError,
   ErrorCode,
@@ -531,6 +532,7 @@ export class EdgeVerticalWorkspacePublicController {
     private readonly requests: CustomerRequestService,
   ) {}
 
+  @SharedRead()
   @Get()
   async list() {
     return { data: await this.workspaces.publicVerticals() };
@@ -585,6 +587,7 @@ export class EdgeVerticalWorkspacePublicController {
     return typeof body?.token === 'string' ? body.token.slice(0, 100) : '';
   }
 
+  @SharedRead()
   @Get(':slug')
   async get(@Param('slug') slug: string) {
     return { data: await this.workspaces.publicVertical(slug.slice(0, 80)) };

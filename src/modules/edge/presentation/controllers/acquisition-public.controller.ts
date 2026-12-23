@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { SharedRead } from '../interceptors/public-reads.interceptor.js';
 import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { EdgeRoute, Public } from '../../../../shared/auth/decorators.js';
@@ -112,6 +113,7 @@ export class AcquisitionPublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('edge/acquisition/public/verticals')
   @ApiOperation({ summary: 'Public vertical discovery (CommercialAvailability filtered)' })
   async publicVerticals(
@@ -125,6 +127,7 @@ export class AcquisitionPublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('edge/acquisition/public/verticals/:slug')
   async publicVerticalBySlug(
     @Param('slug') slug: string,
@@ -137,6 +140,7 @@ export class AcquisitionPublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('edge/acquisition/public/plans')
   async publicPlans(
     @Query() query: PublicPlansQueryDto,
@@ -154,6 +158,7 @@ export class AcquisitionPublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('edge/acquisition/public/segments')
   @ApiOperation({ summary: 'Public published segment presentations' })
   async publicSegments(
@@ -171,6 +176,7 @@ export class AcquisitionPublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('edge/acquisition/public/catalog')
   @ApiOperation({ summary: 'Public PUBLISHED commercial catalog (plans/packages/addons)' })
   async publicCatalog(
@@ -189,6 +195,7 @@ export class AcquisitionPublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('edge/acquisition/public/pricing')
   @ApiOperation({
     summary:
@@ -205,6 +212,7 @@ export class AcquisitionPublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('edge/acquisition/public/ecosystem')
   @ApiOperation({
     summary:
@@ -225,6 +233,7 @@ export class AcquisitionPublicController {
 
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @SharedRead()
   @Get('edge/acquisition/public/get-started-catalog')
   @ApiOperation({
     summary:
