@@ -45,7 +45,7 @@ describe('resolvePublicRates', () => {
 });
 
 describe('GetPublicPricingUseCase', () => {
-  it('returns published plans with amounts of published price books only', async () => {
+  it('returns published plans only, each with its published amounts', async () => {
     const plan = (id: string, status: string) => ({
       id,
       code: id.toUpperCase(),
@@ -62,44 +62,15 @@ describe('GetPublicPricingUseCase', () => {
     });
     const commercial = {
       listPlans: async () => [plan('lite', 'PUBLISHED'), plan('draft', 'DRAFT')],
-      listPriceBooks: async () => [
-        { id: 'pb-pub', status: 'PUBLISHED', currency: 'USD' },
-        { id: 'pb-draft', status: 'DRAFT', currency: 'USD' },
+      listPublishedPlanPrices: async () => [
+        {
+          planId: 'lite',
+          verticalId: 'prod-1',
+          currency: 'USD',
+          amount: '25.00',
+          billingFrequency: 'MONTHLY',
+        },
       ],
-      listPriceBookEntries: async (id: string) =>
-        id === 'pb-pub'
-          ? [
-              {
-                id: 'e1',
-                priceBookId: id,
-                commercialItemType: 'PLAN',
-                commercialItemId: 'lite',
-                currency: 'USD',
-                amount: '25.00',
-                billingFrequency: 'MONTHLY',
-                conditions: { priceSource: 'MEASURED' },
-              },
-              {
-                id: 'e2',
-                priceBookId: id,
-                commercialItemType: 'PLAN',
-                commercialItemId: 'draft',
-                currency: 'USD',
-                amount: '99.00',
-                billingFrequency: 'MONTHLY',
-              },
-            ]
-          : [
-              {
-                id: 'e3',
-                priceBookId: id,
-                commercialItemType: 'PLAN',
-                commercialItemId: 'lite',
-                currency: 'USD',
-                amount: '1.00',
-                billingFrequency: 'MONTHLY',
-              },
-            ],
     };
     const billing = { listFxRates: async () => [fx('USD', 'CDF', '2850', 1)] };
     const result = await new GetPublicPricingUseCase(

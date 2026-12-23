@@ -64,6 +64,7 @@ function buildUseCases(input: {
   profiles?: BusinessProfileTemplate[];
   verticals?: VerticalCatalog[];
   compat?: VerticalCompatibility[];
+  priced?: string[];
 }) {
   const profiles = input.profiles ?? [];
   const verticals = input.verticals ?? [];
@@ -113,13 +114,23 @@ function buildUseCases(input: {
     verticalRepo,
     compatibilityRepo,
     experienceRepo,
+    {
+      listPublishedPlanPrices: async () =>
+        (input.priced ?? []).map((verticalId) => ({
+          planId: `plan-${verticalId}`,
+          verticalId,
+          currency: 'USD',
+          amount: '29.00',
+          billingFrequency: 'MONTHLY',
+        })),
+    },
   );
   const getStarted = new GetPublicGetStartedCatalogUseCase(ecosystem);
   return { ecosystem, getStarted };
 }
 
 describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', () => {
-  it('exposes marketingSlug on verticals and profile_vertical relationships', async () => {
+  it('gives each vertical its own address, and profile_vertical relationships', async () => {
     const pharmacy = profile({
       id: 'prof-pharmacy',
       code: 'INDEPENDENT_RETAIL_PHARMACY',
@@ -172,6 +183,7 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
     });
 
     const { ecosystem, getStarted } = buildUseCases({
+      priced: [syntix.id],
       profiles: [pharmacy, restaurantProfile],
       verticals: [syntix, restaurantVertical],
       compat: [
@@ -208,9 +220,12 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
 
     const bundle = await ecosystem.execute();
     expect(bundle.verticals.map((p) => p.slug).sort()).toEqual([
-      'restaurant',
+      'okapi-restaurant',
       'syntix-pharma',
     ]);
+    // Announced from the published amounts, whatever the metadata says.
+    expect(bundle.verticals.find((p) => p.id === syntix.id)?.hasPricing).toBe(true);
+    expect(bundle.verticals.find((p) => p.id === restaurantVertical.id)?.hasPricing).toBe(false);
     expect(
       bundle.relationships.filter((r) => r.type === 'profile_vertical'),
     ).toEqual(
@@ -221,7 +236,7 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
         }),
         expect.objectContaining({
           fromSlug: 'restaurant',
-          toSlug: 'restaurant',
+          toSlug: 'okapi-restaurant',
         }),
       ]),
     );
@@ -243,7 +258,7 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
     // Only activities described by published metadata are offered
     expect(catalog.activities.some((a) => a.id === 'construction')).toBe(false);
     expect(catalog.activities.find((a) => a.id === 'restaurant')?.verticals[0]?.slug).toBe(
-      'restaurant',
+      'okapi-restaurant',
     );
   });
 

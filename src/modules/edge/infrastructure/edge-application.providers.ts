@@ -8298,18 +8298,20 @@ const otherProviders: Provider[] = [
   },
   {
     provide: GetPublicEcosystemBundleUseCase,
-    useFactory: (profiles, catalogs, compatibilities, experience) =>
+    useFactory: (profiles, catalogs, compatibilities, experience, commercial) =>
       new GetPublicEcosystemBundleUseCase(
         profiles,
         catalogs,
         compatibilities,
         experience,
+        commercial,
       ),
     inject: [
       PROFILE_REPOSITORY_PORT,
       VERTICAL_CATALOG_REPOSITORY_PORT,
       COMPATIBILITY_REPOSITORY_PORT,
       EXPERIENCE_REPOSITORY_PORT,
+      COMMERCIAL_REPOSITORY_PORT,
     ],
   },
   {

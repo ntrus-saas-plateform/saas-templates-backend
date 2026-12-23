@@ -189,7 +189,7 @@ const PRODUCTS = [
   },
   {
     code: 'HOSPITALITY',
-    slug: 'okapi-hospitality',
+    slug: 'okapi-hotel-hospitality',
     name: 'Okapi Hospitality',
     tagline: L('Une chambre annoncée prête est vraiment prête', 'A room announced as ready really is'),
     summary: L(
@@ -261,7 +261,7 @@ const PRODUCTS = [
   },
   {
     code: 'EQUIPMENT_RENTAL',
-    slug: 'okapi-rental',
+    slug: 'okapi-equipment-rental',
     name: 'Okapi Rental',
     tagline: L('Chaque machine a un statut sûr', 'Every machine has a status you can trust'),
     summary: L(

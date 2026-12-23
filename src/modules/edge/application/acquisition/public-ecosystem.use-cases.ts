@@ -11,6 +11,7 @@ import {
 import { CatalogLifecycleStatus } from '../../domain/vertical/vertical-catalog.entity.js';
 import type { CompatibilityRepositoryPort } from '../../domain/ports/compatibility-repository.port.js';
 import type { VerticalCatalogRepositoryPort } from '../../domain/ports/vertical-catalog-repository.port.js';
+import type { CommercialRepositoryPort } from '../../domain/ports/commercial-repository.port.js';
 import type { ProfileRepositoryPort } from '../../domain/ports/profile-repository.port.js';
 import type { ExperienceRepositoryPort } from '../../domain/vertical-experience/experience-repository.port.js';
 import { ApplicationStatus } from '../../domain/vertical-experience/experience.types.js';
@@ -139,7 +140,7 @@ export type PublicGetStartedActivityCard = {
 };
 
 /** Verticals whose configurator page exists on the site; a price is never assumed from it. */
-const CONFIGURABLE_VERTICAL_SLUGS = new Set(['syntix-pharma', 'restaurant']);
+const CONFIGURABLE_VERTICAL_SLUGS = new Set(['okapi-pharmacy', 'okapi-restaurant']);
 
 const COMPATIBLE_STATUSES = new Set<string>([
   CompatibilityStatus.COMPATIBLE,
@@ -209,14 +210,8 @@ function profileHeadlineOf(
 
 function verticalFamily(slug: string): PublicGetStartedVerticalFamily {
   if (slug === 'okapi-pos') return 'pos';
-  if (slug === 'restaurant') return 'operations';
-  if (
-    slug === 'syntix-pharma' ||
-    slug === 'okapi-edu' ||
-    slug === 'okapi-logistics'
-  ) {
-    return 'specialized';
-  }
+  if (slug === 'okapi-restaurant') return 'operations';
+  if (slug === 'okapi-pharmacy' || slug === 'okapi-edu') return 'specialized';
   return 'other';
 }
 
@@ -268,10 +263,11 @@ export class GetPublicEcosystemBundleUseCase {
     private readonly verticals: VerticalCatalogRepositoryPort,
     private readonly compatibilities: CompatibilityRepositoryPort,
     private readonly experience: ExperienceRepositoryPort,
+    private readonly commercial: Pick<CommercialRepositoryPort, 'listPublishedPlanPrices'>,
   ) {}
 
   async execute(input?: { verticalId?: string }): Promise<PublicEcosystemBundle> {
-    const [profileRows, verticalRows, appListed] = await Promise.all([
+    const [profileRows, verticalRows, appListed, prices] = await Promise.all([
       this.profiles.list(
         input?.verticalId ? { verticalId: input.verticalId } : undefined,
       ),
@@ -281,7 +277,9 @@ export class GetPublicEcosystemBundleUseCase {
         limit: 200,
         offset: 0,
       }),
+      this.commercial.listPublishedPlanPrices(input?.verticalId),
     ]);
+    const pricedVerticalIds = new Set(prices.map((price) => price.verticalId));
 
     const activeProfiles = profileRows.filter((p) => isActiveProfile(p.status));
     const verticalById = new Map(verticalRows.map((p) => [p.id, p]));
@@ -316,18 +314,11 @@ export class GetPublicEcosystemBundleUseCase {
 
     const publicVerticals = verticalRows.map((p) => {
       const meta = asRecord(p.metadata);
-      const marketingSlug =
-        typeof meta.marketingSlug === 'string' && meta.marketingSlug.trim()
-          ? meta.marketingSlug.trim()
-          : null;
-      const slug = marketingSlug || p.slug;
+      const slug = p.slug;
       const configurable =
-        meta.configurable === true ||
-        CONFIGURABLE_VERTICAL_SLUGS.has(slug) ||
-        CONFIGURABLE_VERTICAL_SLUGS.has(p.slug);
-      const hasPricing =
-        meta.hasPricing === true ||
-        Boolean(meta.pricing);
+        meta.configurable === true || CONFIGURABLE_VERTICAL_SLUGS.has(slug);
+      // True only when a visitor can really read an amount.
+      const hasPricing = pricedVerticalIds.has(p.id);
       return {
         id: p.id,
         code: p.code,
@@ -366,10 +357,13 @@ export class GetPublicEcosystemBundleUseCase {
 
     const relationships: PublicEcosystemRelationship[] = [];
 
-    for (const vertical of verticalRows) {
+    const compatibilities = await Promise.all(
+      verticalRows.map((vertical) => this.compatibilities.listByVertical(vertical.id)),
+    );
+    for (const [index, vertical] of verticalRows.entries()) {
       const publicVertical = publicVerticalById.get(vertical.id);
       const verticalSlug = publicVertical?.slug ?? vertical.slug;
-      const comps = await this.compatibilities.listByVertical(vertical.id);
+      const comps = compatibilities[index];
       // Compatibility rows are history: only the latest decision per profile counts.
       const seenTargets = new Set<string>();
       for (const comp of [...comps].sort(

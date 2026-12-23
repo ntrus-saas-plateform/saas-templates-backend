@@ -126,6 +126,14 @@ export type CommercialReadinessEvaluation = {
   readonly createdAt: Date;
 };
 
+export type PublishedPlanPrice = {
+  planId: string;
+  verticalId: string;
+  currency: string;
+  amount: string;
+  billingFrequency: string | null;
+};
+
 export interface CommercialRepositoryPort {
   createMarket(input: {
     code: string;
@@ -328,6 +336,8 @@ export interface CommercialRepositoryPort {
     conditions?: Record<string, unknown> | null;
   }): Promise<PriceBookEntry>;
   listPriceBookEntries(priceBookId: string): Promise<readonly PriceBookEntry[]>;
+  /** Plan amounts a visitor may see: published price books of published plans, in one read. */
+  listPublishedPlanPrices(verticalId?: string): Promise<readonly PublishedPlanPrice[]>;
 
   createReadinessEvaluation(input: {
     offerType: string;

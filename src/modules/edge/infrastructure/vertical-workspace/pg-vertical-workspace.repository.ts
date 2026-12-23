@@ -415,7 +415,7 @@ export class PgVerticalWorkspaceRepository implements VerticalWorkspaceRepositor
         (SELECT coalesce(jsonb_agg(x.plan ORDER BY x.name), '[]') FROM (
            SELECT p.name, jsonb_build_object('code', p.code, 'name', coalesce(pp.title, p.name),
               'summary', coalesce(pp.summary, p.description), 'tier', p.plan_tier,
-              'priceMode', coalesce(pp.price_display_mode, 'QUOTE_REQUIRED'),
+              'priceMode', coalesce(pp.price_display_mode, 'INDICATIVE'),
               'features', CASE WHEN jsonb_typeof(to_jsonb(pp.features_display)) = 'array'
                                THEN to_jsonb(pp.features_display) ELSE '[]'::jsonb END,
               'prices', ${officialPrices('PLAN', 'p.id')}) AS plan

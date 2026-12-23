@@ -11,7 +11,6 @@
 import type {
   CommercialPlan,
   CommercialRepositoryPort,
-  PriceBookEntry,
 } from '../../domain/ports/commercial-repository.port.js';
 import type {
   BillingRepositoryPort,
@@ -115,33 +114,18 @@ export class GetPublicPricingUseCase {
   ) {}
 
   async execute(input?: { verticalId?: string }): Promise<PublicPricing> {
-    const [plans, books, fx] = await Promise.all([
+    const [plans, prices, fx] = await Promise.all([
       this.commercial.listPlans(input?.verticalId),
-      this.commercial.listPriceBooks(input?.verticalId),
+      this.commercial.listPublishedPlanPrices(input?.verticalId),
       this.billing.listFxRates(),
     ]);
 
     const publishedPlans = plans.filter((plan) => isPublished(plan.status));
-    const planIds = new Set(publishedPlans.map((plan) => plan.id));
-
     const pricesByPlan = new Map<string, PublicPlanPrice[]>();
-    for (const book of books.filter((b) => isPublished(b.status))) {
-      const entries: readonly PriceBookEntry[] = await this.commercial.listPriceBookEntries(
-        book.id,
-      );
-      for (const entry of entries) {
-        if (String(entry.commercialItemType).toUpperCase() !== 'PLAN') continue;
-        if (!planIds.has(entry.commercialItemId)) continue;
-        const source = String(entry.conditions?.priceSource ?? '').toUpperCase();
-        if (source === 'NEEDS_RESEARCH') continue;
-        const list = pricesByPlan.get(entry.commercialItemId) ?? [];
-        list.push({
-          currency: (entry.currency || book.currency).toUpperCase(),
-          amount: String(entry.amount),
-          billingFrequency: entry.billingFrequency,
-        });
-        pricesByPlan.set(entry.commercialItemId, list);
-      }
+    for (const { planId, currency, amount, billingFrequency } of prices) {
+      const list = pricesByPlan.get(planId) ?? [];
+      list.push({ currency, amount, billingFrequency });
+      pricesByPlan.set(planId, list);
     }
 
     return {

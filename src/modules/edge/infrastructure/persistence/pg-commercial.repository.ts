@@ -12,6 +12,7 @@ import type {
   IcpDefinition,
   PriceBook,
   PriceBookEntry,
+  PublishedPlanPrice,
   SolutionPackage,
 } from '../../domain/ports/commercial-repository.port.js';
 import type {
@@ -707,6 +708,28 @@ export class PgCommercialRepository implements CommercialRepositoryPort {
       [priceBookId],
     );
     return result.rows.map((r) => this.mapPriceEntry(r));
+  }
+
+  async listPublishedPlanPrices(verticalId?: string): Promise<readonly PublishedPlanPrice[]> {
+    const result = await this.pool.query(
+      `SELECT p.id AS plan_id, p.vertical_id, UPPER(COALESCE(NULLIF(e.currency, ''), b.currency)) AS currency,
+              e.amount::text AS amount, e.billing_frequency
+         FROM edge_price_book_entries e
+         JOIN edge_price_books b ON b.id = e.price_book_id AND UPPER(b.status) = 'PUBLISHED'
+         JOIN edge_commercial_plans p ON p.id = e.commercial_item_id AND UPPER(p.status) = 'PUBLISHED'
+        WHERE UPPER(e.commercial_item_type) = 'PLAN'
+          AND UPPER(COALESCE(e.conditions->>'priceSource', '')) <> 'NEEDS_RESEARCH'
+          AND ($1::uuid IS NULL OR p.vertical_id = $1::uuid)
+        ORDER BY b.code, e.created_at`,
+      [verticalId ?? null],
+    );
+    return result.rows.map((r) => ({
+      planId: r.plan_id,
+      verticalId: r.vertical_id,
+      currency: r.currency,
+      amount: r.amount,
+      billingFrequency: r.billing_frequency,
+    }));
   }
 
   async createReadinessEvaluation(input: {
