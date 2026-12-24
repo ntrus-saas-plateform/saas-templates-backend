@@ -15,7 +15,7 @@ export const lists = (id, title, lead, groups, look = {}) =>
 export const table = (id, title, lead, [a, b, c], rows, look = {}) =>
   s(id, 'REFERENCE_TABLE', { title: t(title), ...(lead ? { lead: t(lead) } : {}), columnA: t(a), columnB: t(b), ...(c ? { columnC: t(c) } : {}), rows }, look);
 export const flow = (id, title, lead, steps, look = {}) =>
-  s(id, 'WORKFLOW_SHOWCASE', { title: t(title), lead: t(lead), steps }, { layout: 'STEPS', ...look });
+  s(id, 'WORKFLOW_SHOWCASE', { title: t(title), ...(lead ? { lead: t(lead) } : {}), steps }, { layout: 'STEPS', ...look });
 export const hero = (eyebrow, title, lead, extra = {}) =>
   s('ouverture', 'EDITORIAL_HERO', { eyebrow: t(eyebrow), title: t(title), lead: t(lead), primaryLink: DEMO, ...extra });
 export const challenges = (title, pairs, look = {}) =>
@@ -32,6 +32,7 @@ export const settings = { defaultLocale: 'fr', locales: ['fr', 'en', 'sw'], mark
 const UNSPLASH = 'Licence Unsplash (photographie d’ambiance, voir public/media/home/README.md du site)';
 const FOOD = 'Licence Unsplash (auteurs et sources dans public/media/commerce/README.md du site)';
 const GENERATED = 'Visuel Okapi Edge généré par IA pour le site (voir docs/visuels-a-generer.md du site)';
+const TRADES = 'Visuel Okapi Edge généré par IA pour le site (voir public/media/trades/README.md du site)';
 const PHOTOS = {
   magasin: ['/media/home/industry-retail.jpg', UNSPLASH, 'Magasin avec ses rayons et sa table de présentation | Store with its shelves and display table | Duka lenye rafu na meza ya maonyesho'],
   rayons: ['/media/home/retail-shelves.jpg', UNSPLASH, 'Produits variés présentés sur les étagères d’un magasin | Varied products displayed on store shelves | Bidhaa mbalimbali kwenye rafu za duka'],
@@ -75,6 +76,30 @@ const PHOTOS = {
   technicien: ['/media/people/technicien-service.webp', GENERATED, 'Technicien en ville, son téléphone à la main | Technician in town with a phone in hand | Fundi mjini akiwa na simu mkononi'],
   responsable: ['/media/people/chef-operations.webp', GENERATED, 'Responsable des opérations dans son bureau | Operations manager in the office | Meneja wa shughuli ofisini kwake'],
   bureau: ['/media/people/developpeur-applications.webp', GENERATED, 'Homme souriant qui travaille sur son ordinateur | Smiling man working on a computer | Mwanaume mwenye tabasamu akifanya kazi kwenye kompyuta'],
+  barista: ['/media/trades/cafe-barista.webp', TRADES, 'Barista souriant versant le lait dans une tasse de café | Smiling barista pouring milk into a cup of coffee | Barista mwenye tabasamu akimimina maziwa kwenye kikombe cha kahawa'],
+  tasse: ['/media/trades/cafe-tasse.webp', TRADES, 'Motif de lait dessiné sur un café au comptoir | Milk pattern drawn on a coffee at the counter | Mchoro wa maziwa juu ya kahawa kwenye kaunta'],
+  grains: ['/media/trades/cafe-grains.webp', TRADES, 'Mains triant des grains de café torréfiés près de bols de dégustation | Hands sorting roasted coffee beans beside tasting bowls | Mikono ikichambua buni zilizokaangwa karibu na bakuli za kuonja'],
+  essayage: ['/media/trades/optique-essayage.webp', TRADES, 'Opticienne aidant un client à essayer une monture | Optician helping a customer try on a frame | Mtaalamu wa miwani akimsaidia mteja kujaribu fremu'],
+  opticienne: ['/media/trades/optique-conseil.webp', TRADES, 'Opticienne souriante devant un mur de montures | Smiling optician in front of a wall of frames | Mtaalamu wa miwani mwenye tabasamu mbele ya ukuta wa fremu'],
+  chambrefroide: ['/media/trades/froid-controle.webp', TRADES, 'Technicien ganté contrôlant des caisses dans une chambre froide | Gloved technician checking cases in a cold room | Fundi mwenye glavu akikagua masanduku kwenye chumba baridi'],
+  caissesfroides: ['/media/trades/froid-caisses.webp', TRADES, 'Caisses isothermes contrôlées avec un terminal portable | Insulated cases checked with a handheld device | Masanduku ya baridi yakikaguliwa kwa kifaa cha mkononi'],
+  accueilhotel: ['/media/trades/hotel-accueil.webp', TRADES, 'Réceptionniste accueillant deux voyageurs dans un hôtel | Receptionist welcoming two travellers at a hotel | Mpokeaji akiwakaribisha wasafiri wawili hotelini'],
+  reception: ['/media/trades/hotel-reception.webp', TRADES, 'Réceptionniste souriante au comptoir d’un hôtel | Smiling receptionist at a hotel desk | Mpokeaji mwenye tabasamu kwenye kaunta ya hoteli'],
+  hall: ['/media/industry/hospitality.webp', GENERATED, 'Voyageurs accueillis dans le hall d’un hôtel ouvert sur sa terrasse | Travellers welcomed in a hotel lobby opening onto its terrace | Wasafiri wakikaribishwa kwenye ukumbi wa hoteli wenye baraza'],
+  terrasse: ['/media/atmosphere/restaurant.jpg', UNSPLASH, 'Terrasse dressée face à un lac au coucher du soleil | Terrace set beside a lake at sunset | Baraza lililoandaliwa kando ya ziwa wakati wa machweo'],
+  salle: ['/media/home/industry-restaurant.jpg', UNSPLASH, 'Salle élégante avec ses tables dressées | Elegant dining room with its tables set | Ukumbi wa kifahari wenye meza zilizoandaliwa'],
+  assiette: ['/media/products/restaurant/atmosphere.jpg', UNSPLASH, 'Assiette dressée servie à table | Plated dish served at the table | Sahani iliyopambwa ikihudumiwa mezani'],
+  cuisine: ['/media/industry/food.jpg', GENERATED, 'Équipe de cuisine suivant les commandes sur un écran | Kitchen team following orders on a screen | Timu ya jikoni ikifuata oda kwenye skrini'],
+  hotesse: ['/media/people/restauratrice-salle.webp', GENERATED, 'Responsable de salle souriante en tablier | Smiling floor manager in an apron | Msimamizi wa ukumbi mwenye tabasamu akiwa na aproni'],
+  paiementcafe: ['/media/products/okapi-pos/atmosphere.jpg', UNSPLASH, 'Paiement sans contact à côté d’une tasse de café | Contactless payment beside a cup of coffee | Malipo bila kugusa karibu na kikombe cha kahawa'],
+  accueilsante: ['/media/industry/health.webp', GENERATED, 'Accueil de clients qui attendent leur rendez-vous | Front desk with customers waiting for their appointment | Mapokezi yenye wateja wanaosubiri miadi yao'],
+  officine: ['/media/people/pharmacienne-officine.webp', GENERATED, 'Pharmacienne souriante, une tablette à la main | Smiling pharmacist holding a tablet | Mfamasia mwenye tabasamu akiwa na kompyuta kibao'],
+  ligne: ['/media/trades/usine-ligne.webp', TRADES, 'Responsable de production devant une ligne d’embouteillage | Production manager at a bottling line | Msimamizi wa uzalishaji kwenye mstari wa kujaza chupa'],
+  bouteilles: ['/media/trades/usine-bouteilles.webp', TRADES, 'Bouteilles en verre avançant sur un convoyeur | Glass bottles moving along a conveyor | Chupa za kioo zikisonga kwenye mkanda'],
+  parc: ['/media/trades/location-parc.webp', TRADES, 'Signature d’un contrat devant des engins de chantier à louer | Signing a contract in front of construction machines for rent | Kusaini mkataba mbele ya mashine za ujenzi za kukodisha'],
+  contratlocation: ['/media/trades/location-contrat.webp', TRADES, 'Loueur souriant remettant un contrat à son client | Smiling rental agent handing a contract to a customer | Mkodishaji mwenye tabasamu akimpa mteja mkataba'],
+  bijoutiere: ['/media/trades/bijouterie-presentation.webp', TRADES, 'Bijoutière présentant une bague en or sur un plateau de velours | Jeweller presenting a gold ring on a velvet tray | Sonara akionyesha pete ya dhahabu kwenye trei ya mahameli'],
+  bague: ['/media/trades/bijouterie-bague.webp', TRADES, 'Bague en or posée sur un plateau de velours | Gold ring on a velvet tray | Pete ya dhahabu kwenye trei ya mahameli'],
   automobile: ['/media/industry/automotive.webp', GENERATED, 'Remise des clés d’une voiture entre un professionnel et son client | Car keys handed over between a professional and a customer | Mtaalamu akimkabidhi mteja funguo za gari'],
 };
 /** The visuals of a product, chosen by code in the site's own library. */
@@ -137,6 +162,17 @@ export const drivers = (extra = PRICE_DRIVERS) =>
 
 export const notice = (body, title = 'Vous gardez la décision | You keep the decision | Uamuzi ni wako') =>
   s('limites', 'LEGAL_NOTICE', { title: t(title), body: t(body) }, { spacing: 'COMPACT' });
+
+/** Questions a buyer asks, `[question, answer]`. */
+export const faq = (pairs, look = {}) =>
+  s('questions', 'FAQ', { title: t('Vos questions | Your questions | Maswali yako'), items: pairs.map(([q, a]) => ({ question: t(q), answer: t(a) })) }, look);
+/** What the product covers: a map on the home page. `[subject, value]` */
+export const scope = (title, lead, pairs, look = {}) =>
+  table('perimetre', title, lead, ['Domaine | Area | Eneo', 'Ce que vous maîtrisez | What you control | Unachodhibiti'], pairs.map(([a, b]) => row(a, b)), look);
+/** Alternates the look of the families of the « features » page. */
+export const families = (list) =>
+  list.map(([id, title, lead, groups], i) =>
+    lists(id, title, lead, groups, { tone: i % 2 ? 'SURFACE' : 'CANVAS', layout: i % 2 ? 'CARDS' : 'ACCORDION' }));
 
 /** `« Subject — Product »` in the three languages. */
 export const seoOf = (name) => (text) => text.split('|').map((x) => `${x.trim()} — ${name}`).join(' | ');

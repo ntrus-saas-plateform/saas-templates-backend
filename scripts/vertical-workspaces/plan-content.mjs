@@ -1,9 +1,9 @@
 /**
  * Writes what each plan contains (segment, summary, capabilities) through the console's service.
- * The 16 verticals with a published experience reuse the text of their « offers » page; the others
+ * The verticals with a product file on the site reuse the text of their « offers » page; the others
  * come from ./plan-content/. A plan already described is left alone, so changes made in the
- * console are never overwritten (--force rewrites everything).
- * Usage: node scripts/vertical-workspaces/plan-content.mjs [--apply] [--force]
+ * console are never overwritten (--force rewrites them; name the verticals to limit it).
+ * Usage: node scripts/vertical-workspaces/plan-content.mjs [--apply] [--force] [slug…]
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { LAB_ACTOR, bootContext, cid } from '../p7-lab/context.mjs';
@@ -12,6 +12,7 @@ import { B } from './plan-content/content-b.mjs';
 
 const apply = process.argv.includes('--apply');
 const force = process.argv.includes('--force');
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const TIERS = ['LITE', 'PROFESSIONAL', 'BUSINESS', 'ENTERPRISE'];
 const LOCALES = ['fr', 'en', 'sw'];
 const SITE = new URL('../../../adge-site/content/experiences/', import.meta.url);
@@ -43,7 +44,8 @@ try {
   const { parsePlanContent } = await load('domain/acquisition/plan-content');
   const listed = await app.get(VERTICAL_REPOSITORY_PORT).list({ page: 1, limit: 500 });
   const slugOf = new Map((listed.items ?? listed).map((v) => [v.id, v.slug]));
-  const plans = (await app.get(COMMERCIAL_REPOSITORY_PORT).listPlans()).filter((p) => p.status === 'PUBLISHED');
+  const plans = (await app.get(COMMERCIAL_REPOSITORY_PORT).listPlans()).filter((p) => p.status === 'PUBLISHED')
+    .filter((p) => !only.length || only.includes(slugOf.get(p.verticalId)));
   const [save, read] = [app.get(SavePlanContentUseCase), app.get(GetPlanContentUseCase)];
   const count = { written: 0, kept: 0, missing: 0 };
   const queue = [...plans];
