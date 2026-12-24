@@ -11,6 +11,14 @@ import type { ProfileRepositoryPort } from '../../domain/ports/profile-repositor
 import type { OperatingModelRepositoryPort } from '../../domain/ports/operating-model-repository.port.js';
 import type { VerticalRepositoryPort } from '../../domain/ports/vertical-repository.port.js';
 import { assertValidArchitecture } from '../../domain/market/profile-architecture.js';
+import { normalizeEstablishmentTypes } from '../../domain/market/establishment-types.js';
+
+/** What the console may write in a profile is checked before it is saved. */
+function checkedProfileMetadata(metadata?: Record<string, unknown>) {
+  if (metadata?.architecture !== undefined) assertValidArchitecture(metadata.architecture);
+  if (metadata?.establishmentTypes === undefined) return metadata;
+  return { ...metadata, establishmentTypes: normalizeEstablishmentTypes(metadata.establishmentTypes) };
+}
 
 export class CreateSegmentUseCase {
   constructor(
@@ -116,10 +124,7 @@ export class CreateProfileUseCase {
     if (await this.profiles.findByCode(input.code)) {
       throw new DomainError(ErrorCode.CONFLICT, 'Profile code already exists');
     }
-    if (input.metadata?.architecture !== undefined) {
-      assertValidArchitecture(input.metadata.architecture);
-    }
-    return this.profiles.create(input);
+    return this.profiles.create({ ...input, metadata: checkedProfileMetadata(input.metadata) });
   }
 }
 
@@ -156,16 +161,13 @@ export class UpdateProfileUseCase {
     replaceMetadata?: boolean;
     expectedVersion?: number;
   }): Promise<BusinessProfileTemplate> {
-    if (input.metadata?.architecture !== undefined) {
-      assertValidArchitecture(input.metadata.architecture);
-    }
     return this.profiles.update(input.id, {
       name: input.name,
       description: input.description,
       segmentId: input.segmentId,
       status: input.status,
       attributesSchema: input.attributesSchema,
-      metadata: input.metadata,
+      metadata: checkedProfileMetadata(input.metadata),
       replaceMetadata: input.replaceMetadata,
       expectedVersion: input.expectedVersion,
     });

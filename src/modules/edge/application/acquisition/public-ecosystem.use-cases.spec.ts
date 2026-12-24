@@ -313,6 +313,27 @@ describe('GetPublicEcosystemBundleUseCase / GetPublicGetStartedCatalogUseCase', 
     expect(catalog.activities.map((a) => a.label)).toEqual(['Some profile']);
   });
 
+  it('gives the kinds of establishment of an activity in the asked language', async () => {
+    const { getStarted } = buildUseCases({
+      profiles: [
+        profile({
+          id: 'p1',
+          code: 'PHARMACY',
+          name: 'Pharmacy',
+          metadata: {
+            establishmentTypes: [{ code: 'HOSPITAL', labels: { fr: 'Hospitalière', en: 'Hospital', sw: '' } }],
+          },
+        }),
+        profile({ id: 'p2', code: 'CAFE', name: 'Café', metadata: {} }),
+      ],
+    });
+    const { activities } = await getStarted.execute({ locale: 'en' });
+    expect(Object.fromEntries(activities.map((a) => [a.id, a.establishmentTypes]))).toEqual({
+      pharmacy: [{ code: 'HOSPITAL', label: 'Hospital' }],
+      cafe: [],
+    });
+  });
+
   it('keeps only flagged profiles once at least one is flagged', async () => {
     const { getStarted } = buildUseCases({
       profiles: [

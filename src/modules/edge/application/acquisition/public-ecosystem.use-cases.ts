@@ -4,6 +4,7 @@
  * Never invents commercial prices; empty enrichment is valid when catalog is sparse.
  */
 
+import { publicEstablishmentTypes } from '../../domain/market/establishment-types.js';
 import {
   CompatibilityStatus,
   CompatibilityTargetType,
@@ -135,6 +136,8 @@ export type PublicGetStartedActivityCard = {
   label: string;
   headline: string;
   orientation: string | null;
+  /** Kinds of establishment written in the console for this activity. */
+  establishmentTypes: { code: string; label: string }[];
   verticals: PublicGetStartedVerticalCard[];
   applications: PublicGetStartedAppCard[];
 };
@@ -599,6 +602,7 @@ export class GetPublicGetStartedCatalogUseCase {
         label,
         headline,
         orientation: profile?.orientation ?? null,
+        establishmentTypes: publicEstablishmentTypes(profile?.metadata, locale),
         verticals: verticalsByProfile.get(seed.profileSlug) ?? [],
         applications: appsByProfile.get(seed.profileSlug) ?? [],
       };
