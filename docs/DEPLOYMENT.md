@@ -32,6 +32,7 @@ pnpm start:dev
 
 - [ ] All environment variables configured
 - [ ] Secrets via secret manager (not env files)
+- [ ] `SITE_REFRESH_URL` and `SITE_REFRESH_SECRET` set (see Public site refresh)
 - [ ] SSL/TLS for PostgreSQL connections
 - [ ] Keycloak realm configured with Organizations
 - [ ] Control plane migrations applied
@@ -42,6 +43,22 @@ pnpm start:dev
 - [ ] Prometheus scraping `/metrics`
 - [ ] Log aggregation configured
 - [ ] Backup strategy in place
+
+## Public site refresh
+
+After a console save, the backend tells the public site (adge-site) to refresh its pages.
+
+| Variable | Backend | Site | Value |
+|----------|---------|------|-------|
+| `SITE_REFRESH_URL` | yes | no | `https://<site domain>/api/edge-refresh` |
+| `SITE_REFRESH_SECRET` | yes | yes | Same value on both, 24+ characters, from the secret manager |
+
+Generate the secret once: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+Use another value than the local one, and restart both services after setting it.
+
+To check: a POST to `SITE_REFRESH_URL` without the secret answers 401; after a console save,
+the backend logs no `site refresh` warning. Without these variables, the site refreshes by
+itself about every 10 minutes.
 
 ## Horizontal Scaling
 
