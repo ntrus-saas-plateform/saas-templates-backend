@@ -472,10 +472,13 @@ export class PgVerticalWorkspaceRepository implements VerticalWorkspaceRepositor
     return r.rows[0] ? toWorkspace(r.rows[0]) : null;
   }
 
+  /** Without a slug, the pages come without their sections: a list does not show them, and they weigh megabytes. */
   async live(slug?: string) {
     const r = await this.pool().query(
       `SELECT ${WORKSPACE}, jsonb_agg(jsonb_build_object('kind', d.kind, 'key', d.doc_key,
-                'content', x.content, 'versionNumber', x.version_number, 'publishedAt', x.effective_from)) AS docs
+                'content', CASE WHEN $1::text IS NULL AND d.kind = 'PAGE'
+                                THEN x.content || '{"sections":[]}'::jsonb ELSE x.content END,
+                'versionNumber', x.version_number, 'publishedAt', x.effective_from)) AS docs
          FROM edge_vertical_workspaces w
          JOIN edge_verticals v ON v.id = w.vertical_id AND v.status = 'ACTIVE'
          JOIN edge_vertical_workspace_documents d ON d.workspace_id = w.id AND d.archived_at IS NULL
